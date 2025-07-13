@@ -1,0 +1,12 @@
+{
+    "aws": {
+    "accessKeyId": null,
+    "secretAccessKey": null,
+    "region": "eu-central-1",
+    "bucketName": "images"
+  },
+  "database": {
+    "host": "xyz.amazonaws.com"
+  },
+  "logLevel": "info"
+}
