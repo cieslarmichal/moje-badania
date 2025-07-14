@@ -1,4 +1,4 @@
-FROM node:23.8.0-alpine AS base
+FROM node:24.4.0-alpine AS base
 
 RUN apk update
 RUN apk add --no-cache libc6-compat bash
@@ -7,7 +7,7 @@ WORKDIR /app
 
 FROM base AS builder
 
-RUN npm i -g turbo@2.4.4
+RUN npm i -g turbo@2.5.4
 
 COPY package*.json ./
 COPY turbo.json ./
