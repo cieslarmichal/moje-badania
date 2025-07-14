@@ -13,6 +13,7 @@ export class LoggerServiceFactory {
 
     const logger = pino({
       level: config.logLevel,
+      base: null,
       serializers: {
         req,
         res,

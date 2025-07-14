@@ -32,7 +32,7 @@ export async function userRoutes(fastify: FastifyInstance): Promise<void> {
         createdAt: new Date().toISOString(),
       };
 
-      reply.send(dummyUser);
+      return reply.send(dummyUser);
     },
   });
 }

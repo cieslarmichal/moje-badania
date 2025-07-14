@@ -24,6 +24,7 @@ export class HttpServer {
   public readonly fastifyServer: FastifyInstance;
   private readonly loggerService: LoggerService;
   private readonly config: Config;
+  private isShuttingDown = false;
 
   public constructor(config: Config, loggerService: LoggerService) {
     this.config = config;
@@ -31,8 +32,7 @@ export class HttpServer {
 
     this.fastifyServer = fastify({
       bodyLimit: 10 * 1024 * 1024,
-      logger: true,
-      disableRequestLogging: false,
+      logger: false,
       genReqId: () => crypto.randomUUID(),
       requestIdLogLabel: 'reqId',
     }).withTypeProvider<TypeBoxTypeProvider>();
@@ -57,6 +57,42 @@ export class HttpServer {
       allowedHeaders: '*',
     });
 
+    this.fastifyServer.addHook('onRequest', (request, _reply, done) => {
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+      (request as any).startTime = process.hrtime();
+
+      if (!request.url.includes('/health')) {
+        this.loggerService.info({
+          message: 'incoming request',
+          reqId: request.id,
+          req: {
+            method: request.method,
+            url: request.url,
+            userAgent: request.headers['user-agent'],
+          },
+        });
+      }
+      done();
+    });
+
+    this.fastifyServer.addHook('onSend', (request, reply, _payload, done) => {
+      if (!request.url.includes('/health')) {
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-argument
+        const [s, ns] = process.hrtime((request as any).startTime);
+        const responseTime = (s * 1e3 + ns / 1e6).toFixed(2);
+
+        this.loggerService.info({
+          message: 'request completed',
+          reqId: request.id,
+          method: request.method,
+          url: request.url,
+          statusCode: reply.statusCode,
+          responseTime: `${responseTime}ms`,
+        });
+      }
+      done();
+    });
+
     this.fastifyServer.setSerializerCompiler(() => {
       return (data): string => JSON.stringify(data);
     });
@@ -65,10 +101,29 @@ export class HttpServer {
 
     await this.registerRoutes();
 
-    await this.fastifyServer.listen({port,host});
+    await this.fastifyServer.listen({ port, host });
+
+    this.loggerService.info({
+      message: 'HTTP Server started.',
+      port,
+      host,
+    });
   }
 
   public async stop(): Promise<void> {
+    if (this.isShuttingDown) {
+      this.loggerService.warn({
+        message: 'HTTP Server is already shutting down, ignoring stop request...',
+      });
+      return;
+    }
+
+    this.isShuttingDown = true;
+
+    this.loggerService.info({
+      message: 'Stopping HTTP Server...',
+    });
+
     await this.fastifyServer.close();
 
     this.loggerService.info({
@@ -89,10 +144,13 @@ export class HttpServer {
     this.fastifyServer.setErrorHandler((error, request, reply) => {
       const serializedError = serializeError(error);
 
-      request.log.error({
+      this.loggerService.error({
+        message: 'HTTP request error',
+        reqId: request.id,
         error: serializedError,
         endpoint: `${request.method} ${request.url}`,
-      }, 'HTTP request error');
+        userAgent: request.headers['user-agent'],
+      });
 
       const responseError = {
         ...serializedError,
@@ -160,21 +218,25 @@ export class HttpServer {
   private async registerRoutes(): Promise<void> {
     await this.fastifyServer.register(userRoutes);
 
-    this.fastifyServer.get('/health', {
-      schema: {
-        response: {
-          200: {
-            type: 'object',
-            properties: {
-              status: { type: 'string' },
+    this.fastifyServer.get(
+      '/health',
+      {
+        schema: {
+          response: {
+            200: {
+              type: 'object',
+              properties: {
+                status: { type: 'string' },
+              },
             },
           },
         },
       },
-    }, async (_request, reply) => {
-      reply.send({
-        status: 'ok',
-      });
-    });
+      async (_request, reply) => {
+        reply.send({
+          status: 'ok',
+        });
+      },
+    );
   }
 }

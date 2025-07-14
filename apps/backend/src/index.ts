@@ -1,7 +1,14 @@
 import { serializeError } from './common/errors/serializeError.ts';
 import { Application } from './core/application.ts';
 
+let isShuttingDown = false;
+
 export const finalErrorHandler = async (error: unknown): Promise<void> => {
+  if (isShuttingDown) {
+    return;
+  }
+
+  isShuttingDown = true;
   const serializedError = serializeError(error);
 
   console.error({
