@@ -15,11 +15,8 @@ export const finalErrorHandler = async (error: unknown): Promise<void> => {
 };
 
 process.on('unhandledRejection', finalErrorHandler);
-
 process.on('uncaughtException', finalErrorHandler);
-
 process.on('SIGINT', finalErrorHandler);
-
 process.on('SIGTERM', finalErrorHandler);
 
 try {

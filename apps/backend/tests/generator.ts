@@ -47,64 +47,8 @@ export class Generator {
     return faker.person.lastName();
   }
 
-  public static companyName(): string {
-    return faker.company.name();
-  }
-
-  public static trainingName(): string {
-    return faker.lorem.words(3);
-  }
-
-  public static trainingDescription(): string {
-    return faker.lorem.sentences(5);
-  }
-
-  public static city(): string {
-    return faker.location.city();
-  }
-
-  public static province(): string {
-    return faker.helpers.arrayElement(['Śląskie', 'Małopolskie', 'Mazowieckie', 'Łódzkie', 'Wielkopolskie']);
-  }
-
-  public static cityType(): string {
-    return faker.helpers.arrayElement(['city', 'village']);
-  }
-
-  public static place(): string {
-    return faker.location.streetAddress();
-  }
-
-  public static latitude(): number {
-    return faker.location.latitude();
-  }
-
-  public static longitude(): number {
-    return faker.location.longitude();
-  }
-
   public static centPrice(): number {
     return Generator.number(10000, 100000);
-  }
-
-  public static categoryName(): string {
-    const categories = [
-      'Strzelectwo',
-      'Medycyna',
-      'Cyberbezpieczeństwo',
-      'Samoobrona',
-      'Drony',
-      'Prawo',
-      'Przetrwanie',
-    ];
-
-    const uniqueCategoryName = faker.helpers.arrayElement(categories) + faker.number.int({ min: 1, max: 9 }).toString();
-
-    return uniqueCategoryName;
-  }
-
-  public static taxId(): string {
-    return faker.string.numeric(10);
   }
 
   public static phone(): string {

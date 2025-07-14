@@ -2,8 +2,7 @@
     "aws": {
     "accessKeyId": null,
     "secretAccessKey": null,
-    "region": "eu-central-1",
-    "bucketName": "images"
+    "region": "eu-central-1"
   },
   "database": {
     "host": "xyz.amazonaws.com"

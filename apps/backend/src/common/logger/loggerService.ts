@@ -35,4 +35,8 @@ export class LoggerService {
 
     this.pinoLogger.debug({ ...context }, message);
   }
+
+  public getPinoLogger(): PinoLogger {
+    return this.pinoLogger;
+  }
 }

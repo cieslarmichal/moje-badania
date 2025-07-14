@@ -12,7 +12,6 @@ const configSchema = Type.Object({
     secretAccessKey: Type.String({ minLength: 1 }),
     region: Type.Union([...Object.values(awsRegions).map((role) => Type.Literal(role as AwsRegion))]),
     endpoint: Type.Optional(Type.String({ minLength: 1 })),
-    bucketName: Type.String({ minLength: 1 })
   }),
   database: Type.Object({
     host: Type.String({ minLength: 1 }),

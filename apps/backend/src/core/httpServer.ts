@@ -1,15 +1,12 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-
 import { fastifyCors } from '@fastify/cors';
 import { fastifyHelmet } from '@fastify/helmet';
 import { fastifyMultipart } from '@fastify/multipart';
-import { fastifySwagger } from '@fastify/swagger';
-import { fastifySwaggerUi } from '@fastify/swagger-ui';
 import { type TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
+import crypto from 'crypto';
 import { fastify, type FastifyInstance } from 'fastify';
 import type { FastifySchemaValidationError } from 'fastify/types/schema.js';
 
-import { type DependencyInjectionContainer } from '../common/dependencyInjection/dependencyInjectionContainer.ts';
 import { ForbiddenAccessError } from '../common/errors/forbiddenAccessError.ts';
 import { InputNotValidError } from '../common/errors/inputNotValidError.ts';
 import { OperationNotValidError } from '../common/errors/operationNotValidError.ts';
@@ -17,56 +14,34 @@ import { ResourceAlreadyExistsError } from '../common/errors/resourceAlreadyExis
 import { ResourceNotFoundError } from '../common/errors/resourceNotFoundError.ts';
 import { serializeError } from '../common/errors/serializeError.ts';
 import { UnauthorizedAccessError } from '../common/errors/unathorizedAccessError.ts';
-import { type HttpController } from '../common/http/httpController.ts';
 import { httpStatusCodes } from '../common/http/httpStatusCode.ts';
 import { type LoggerService } from '../common/logger/loggerService.ts';
-import type { ApplicationHttpController } from '../modules/applicationModule/api/httpControllers/applicationHttpController/applicationHttpController.ts';
-import { applicationSymbols } from '../modules/applicationModule/symbols.ts';
-import type { CategoryHttpController } from '../modules/trainingModule/api/httpControllers/categoryHttpController/categoryHttpController.ts';
-import type { CityHttpController } from '../modules/trainingModule/api/httpControllers/cityHttpController/cityHttpController.ts';
-import type { TrainingHttpController } from '../modules/trainingModule/api/httpControllers/trainingHttpController/trainingHttpController.ts';
-import { trainingSymbols } from '../modules/trainingModule/symbols.ts';
-import { type UserHttpController } from '../modules/userModule/api/httpControllers/userHttpController/userHttpController.ts';
-import { userSymbols } from '../modules/userModule/symbols.ts';
+import { userRoutes } from '../modules/user/routes/userRoutes.ts';
 
 import { type Config } from './config.ts';
-import { HttpRouter } from './httpRouter.ts';
 
 export class HttpServer {
   public readonly fastifyServer: FastifyInstance;
-  private readonly httpRouter: HttpRouter;
-  private readonly container: DependencyInjectionContainer;
   private readonly loggerService: LoggerService;
   private readonly config: Config;
 
-  public constructor(container: DependencyInjectionContainer) {
-    this.container = container;
+  public constructor(config: Config, loggerService: LoggerService) {
+    this.config = config;
+    this.loggerService = loggerService;
 
-    this.loggerService = this.container.get<LoggerService>(applicationSymbols.loggerService);
-
-    this.config = container.get<Config>(applicationSymbols.config);
-
-    this.fastifyServer = fastify({ bodyLimit: 10 * 1024 * 1024 }).withTypeProvider<TypeBoxTypeProvider>();
-
-    this.httpRouter = new HttpRouter(this.fastifyServer);
-  }
-
-  private getControllers(): HttpController[] {
-    return [
-      this.container.get<ApplicationHttpController>(applicationSymbols.applicationHttpController),
-      this.container.get<UserHttpController>(userSymbols.userHttpController),
-      this.container.get<TrainingHttpController>(trainingSymbols.trainingHttpController),
-      this.container.get<CategoryHttpController>(trainingSymbols.categoryHttpController),
-      this.container.get<CityHttpController>(trainingSymbols.cityHttpController),
-    ];
+    this.fastifyServer = fastify({
+      bodyLimit: 10 * 1024 * 1024,
+      logger: true,
+      disableRequestLogging: false,
+      genReqId: () => crypto.randomUUID(),
+      requestIdLogLabel: 'reqId',
+    }).withTypeProvider<TypeBoxTypeProvider>();
   }
 
   public async start(): Promise<void> {
     const { host, port } = this.config.server;
 
     this.setupErrorHandler();
-
-    await this.initSwagger();
 
     await this.fastifyServer.register(fastifyMultipart, {
       limits: {
@@ -82,55 +57,15 @@ export class HttpServer {
       allowedHeaders: '*',
     });
 
-    this.fastifyServer.addHook('onRequest', (request, _reply, done) => {
-      if (request.url.includes('/docs') || request.url.includes('/health')) {
-        done();
-        return;
-      }
-
-      this.loggerService.info({
-        message: 'HTTP request received.',
-        endpoint: `${request.method} ${request.url}`,
-      });
-
-      done();
-    });
-
-    this.fastifyServer.addHook('onSend', (request, reply, _payload, done) => {
-      if (request.url.includes('/docs') || request.url.includes('/health')) {
-        done();
-        return;
-      }
-
-      this.loggerService.info({
-        message: 'HTTP response sent.',
-        endpoint: `${request.method} ${request.url}`,
-        statusCode: reply.statusCode,
-      });
-
-      done();
-    });
-
     this.fastifyServer.setSerializerCompiler(() => {
       return (data): string => JSON.stringify(data);
     });
 
     this.addRequestPreprocessing();
 
-    this.httpRouter.registerControllers({
-      controllers: this.getControllers(),
-    });
+    await this.registerRoutes();
 
-    await this.fastifyServer.listen({
-      port,
-      host,
-    });
-
-    this.loggerService.info({
-      message: 'HTTP Server started.',
-      port,
-      host,
-    });
+    await this.fastifyServer.listen({port,host});
   }
 
   public async stop(): Promise<void> {
@@ -154,11 +89,10 @@ export class HttpServer {
     this.fastifyServer.setErrorHandler((error, request, reply) => {
       const serializedError = serializeError(error);
 
-      this.loggerService.error({
-        message: 'Caught an error in HTTP server.',
-        endpoint: `${request.method} ${request.url}`,
+      request.log.error({
         error: serializedError,
-      });
+        endpoint: `${request.method} ${request.url}`,
+      }, 'HTTP request error');
 
       const responseError = {
         ...serializedError,
@@ -201,27 +135,6 @@ export class HttpServer {
     });
   }
 
-  private async initSwagger(): Promise<void> {
-    await this.fastifyServer.register(fastifySwagger, {
-      openapi: {
-        info: {
-          title: 'Backend API',
-          version: '1.0.0',
-        },
-      },
-    });
-
-    await this.fastifyServer.register(fastifySwaggerUi, {
-      routePrefix: '/docs',
-      uiConfig: {
-        defaultModelRendering: 'model',
-        defaultModelsExpandDepth: 3,
-        defaultModelExpandDepth: 3,
-      },
-      staticCSP: true,
-    });
-  }
-
   private addRequestPreprocessing(): void {
     this.fastifyServer.addHook('preValidation', (request, _reply, next) => {
       const body = request.body as Record<string, unknown>;
@@ -242,5 +155,26 @@ export class HttpServer {
         }
       }
     }
+  }
+
+  private async registerRoutes(): Promise<void> {
+    await this.fastifyServer.register(userRoutes);
+
+    this.fastifyServer.get('/health', {
+      schema: {
+        response: {
+          200: {
+            type: 'object',
+            properties: {
+              status: { type: 'string' },
+            },
+          },
+        },
+      },
+    }, async (_request, reply) => {
+      reply.send({
+        status: 'ok',
+      });
+    });
   }
 }
