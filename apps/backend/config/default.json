@@ -5,11 +5,7 @@
     "region": "eu-central-1"
   },
   "database": {
-    "host": null,
-    "port": 5432,
-    "username": null,
-    "password": null,
-    "name": "postgres"
+    "url": null
   },
   "frontendUrl": "http://localhost:5173",
   "hashSaltRounds": 10,

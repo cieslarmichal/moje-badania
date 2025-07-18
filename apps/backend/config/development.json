@@ -1,8 +1,6 @@
 {
   "database": {
-    "host": "localhost",
-    "username": "postgres",
-    "password": "postgres"
+    "url": "postgres://postgres:postgres@localhost:5432/moje-badania"
   },
   "token": {
     "secret": "12321313423565365654546654121890008"

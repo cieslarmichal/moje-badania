@@ -1,11 +1,8 @@
 {
-    "aws": {
+  "aws": {
     "accessKeyId": null,
     "secretAccessKey": null,
     "region": "eu-central-1"
-  },
-  "database": {
-    "host": "xyz.amazonaws.com"
   },
   "logLevel": "info"
 }

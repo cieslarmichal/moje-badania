@@ -1,0 +1,82 @@
+import { eq } from 'drizzle-orm';
+
+import type { Database } from '../../../../infrastructure/database/database.ts';
+import { users } from '../../../../infrastructure/database/schema.ts';
+import type { UserRepository } from '../../domain/repositories/userRepository.ts';
+import type { CreateUserData, UpdateUserData, User } from '../../domain/types/user.ts';
+
+export class UserRepositoryImpl implements UserRepository {
+  public constructor(private readonly database: Database) {}
+
+  public async create(userData: CreateUserData): Promise<User> {
+    const [newUser] = await this.database.db
+      .insert(users)
+      .values({
+        email: userData.email,
+        password: userData.password,
+        firstName: userData.firstName,
+        lastName: userData.lastName,
+        birthDate: userData.birthDate,
+      })
+      .returning();
+
+    if (!newUser) {
+      throw new Error('Failed to create user');
+    }
+
+    return this.mapToUser(newUser);
+  }
+
+  public async findById(id: string): Promise<User | null> {
+    const [user] = await this.database.db.select().from(users).where(eq(users.id, id)).limit(1);
+
+    return user ? this.mapToUser(user) : null;
+  }
+
+  public async findByEmail(email: string): Promise<User | null> {
+    const [user] = await this.database.db.select().from(users).where(eq(users.email, email)).limit(1);
+
+    return user ? this.mapToUser(user) : null;
+  }
+
+  public async update(id: string, userData: UpdateUserData): Promise<User | null> {
+    const [updatedUser] = await this.database.db
+      .update(users)
+      .set({
+        ...userData,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, id))
+      .returning();
+
+    return updatedUser ? this.mapToUser(updatedUser) : null;
+  }
+
+  public async delete(id: string): Promise<void> {
+    await this.database.db.delete(users).where(eq(users.id, id));
+  }
+
+  public async markAsDeleted(id: string): Promise<void> {
+    await this.database.db
+      .update(users)
+      .set({
+        isDeleted: true,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, id));
+  }
+
+  private mapToUser(dbUser: typeof users.$inferSelect): User {
+    return {
+      id: dbUser.id,
+      email: dbUser.email,
+      firstName: dbUser.firstName,
+      lastName: dbUser.lastName,
+      birthDate: dbUser.birthDate,
+      isEmailVerified: dbUser.isEmailVerified,
+      isDeleted: dbUser.isDeleted,
+      createdAt: dbUser.createdAt,
+      updatedAt: dbUser.updatedAt,
+    };
+  }
+}

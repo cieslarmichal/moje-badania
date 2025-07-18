@@ -14,14 +14,7 @@ const configSchema = Type.Object({
     endpoint: Type.Optional(Type.String({ minLength: 1 })),
   }),
   database: Type.Object({
-    host: Type.String({ minLength: 1 }),
-    port: Type.Number({
-      minimum: 1,
-      maximum: 65535,
-    }),
-    username: Type.String({ minLength: 1 }),
-    password: Type.String({ minLength: 1 }),
-    name: Type.String({ minLength: 1 }),
+    url: Type.String({ minLength: 1 }),
   }),
   frontendUrl: Type.String({ minLength: 1 }),
   hashSaltRounds: Type.Number({

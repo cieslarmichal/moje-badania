@@ -5,9 +5,7 @@
     "endpoint": "http://127.0.0.1:4566"
   },
   "database": {
-    "host": "localhost",
-    "username": "postgres",
-    "password": "postgres"
+    "url": "postgres://postgres:postgres@localhost:5432/moje_badania"
   },
   "sendGrid": {
     "apiKey": "1234567890"

@@ -1,7 +1,7 @@
 services:
   localstack:
     image: localstack/localstack
-    container_name: ccd-localstack
+    container_name: moje-badania-localstack
     ports:
       - '4566:4566'
     environment:
@@ -17,16 +17,16 @@ services:
       - '/var/run/docker.sock:/var/run/docker.sock'
 
   database-postgres:
-    image: postgis/postgis:16-3.4
-    container_name: ccd-postgres
+    image: postgres:17
+    container_name: moje-badania-postgres
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: ccddb
+      POSTGRES_DB: moje-badania
     ports:
       - 5432:5432
     volumes:
-      - ccd-pgdata:/var/lib/postgresql/data
+      - moje-badania-pgdata:/var/lib/postgresql/data
 
 volumes:
-  ccd-pgdata:
+  moje-badania-pgdata:
