@@ -16,6 +16,7 @@ import { serializeError } from '../common/errors/serializeError.ts';
 import { UnauthorizedAccessError } from '../common/errors/unathorizedAccessError.ts';
 import { httpStatusCodes } from '../common/http/httpStatusCode.ts';
 import { type LoggerService } from '../common/logger/loggerService.ts';
+import type { Database } from '../infrastructure/database/database.ts';
 import { userRoutes } from '../modules/user/routes/userRoutes.ts';
 
 import { type Config } from './config.ts';
@@ -24,11 +25,13 @@ export class HttpServer {
   public readonly fastifyServer: FastifyInstance;
   private readonly loggerService: LoggerService;
   private readonly config: Config;
+  private readonly database: Database;
   private isShuttingDown = false;
 
-  public constructor(config: Config, loggerService: LoggerService) {
+  public constructor(config: Config, loggerService: LoggerService, database: Database) {
     this.config = config;
     this.loggerService = loggerService;
+    this.database = database;
 
     this.fastifyServer = fastify({
       bodyLimit: 10 * 1024 * 1024,
@@ -58,17 +61,13 @@ export class HttpServer {
     });
 
     this.fastifyServer.addHook('onRequest', (request, _reply, done) => {
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
-      (request as any).startTime = process.hrtime();
-
       if (!request.url.includes('/health')) {
         this.loggerService.info({
-          message: 'incoming request',
+          message: 'Incoming request...',
           reqId: request.id,
           req: {
             method: request.method,
             url: request.url,
-            userAgent: request.headers['user-agent'],
           },
         });
       }
@@ -77,17 +76,12 @@ export class HttpServer {
 
     this.fastifyServer.addHook('onSend', (request, reply, _payload, done) => {
       if (!request.url.includes('/health')) {
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-argument
-        const [s, ns] = process.hrtime((request as any).startTime);
-        const responseTime = (s * 1e3 + ns / 1e6).toFixed(2);
-
         this.loggerService.info({
-          message: 'request completed',
+          message: 'Request completed.',
           reqId: request.id,
           method: request.method,
           url: request.url,
           statusCode: reply.statusCode,
-          responseTime: `${responseTime}ms`,
         });
       }
       done();
@@ -104,7 +98,7 @@ export class HttpServer {
     await this.fastifyServer.listen({ port, host });
 
     this.loggerService.info({
-      message: 'HTTP Server started.',
+      message: 'HTTP server started.',
       port,
       host,
     });
@@ -113,7 +107,7 @@ export class HttpServer {
   public async stop(): Promise<void> {
     if (this.isShuttingDown) {
       this.loggerService.warn({
-        message: 'HTTP Server is already shutting down, ignoring stop request...',
+        message: 'HTTP server is already shutting down, ignoring stop request...',
       });
       return;
     }
@@ -121,13 +115,13 @@ export class HttpServer {
     this.isShuttingDown = true;
 
     this.loggerService.info({
-      message: 'Stopping HTTP Server...',
+      message: 'Stopping HTTP server...',
     });
 
     await this.fastifyServer.close();
 
     this.loggerService.info({
-      message: 'HTTP Server stopped.',
+      message: 'HTTP server stopped.',
     });
   }
 
@@ -216,27 +210,12 @@ export class HttpServer {
   }
 
   private async registerRoutes(): Promise<void> {
-    await this.fastifyServer.register(userRoutes);
+    await this.fastifyServer.register(userRoutes, { database: this.database, config: this.config });
 
-    this.fastifyServer.get(
-      '/health',
-      {
-        schema: {
-          response: {
-            200: {
-              type: 'object',
-              properties: {
-                status: { type: 'string' },
-              },
-            },
-          },
-        },
-      },
-      async (_request, reply) => {
-        reply.send({
-          status: 'ok',
-        });
-      },
-    );
+    this.fastifyServer.get('/health', async (_request, reply) => {
+      reply.send({
+        status: 'ok',
+      });
+    });
   }
 }

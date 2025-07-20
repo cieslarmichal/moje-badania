@@ -1,17 +1,25 @@
 import { eq } from 'drizzle-orm';
 
+import { UuidService } from '../../../../common/uuid/uuidService.ts';
 import type { Database } from '../../../../infrastructure/database/database.ts';
 import { users } from '../../../../infrastructure/database/schema.ts';
 import type { UserRepository } from '../../domain/repositories/userRepository.ts';
 import type { CreateUserData, UpdateUserData, User } from '../../domain/types/user.ts';
 
 export class UserRepositoryImpl implements UserRepository {
-  public constructor(private readonly database: Database) {}
+  private readonly database: Database;
+  private readonly uuidService: UuidService;
+
+  public constructor(database: Database) {
+    this.database = database;
+    this.uuidService = new UuidService();
+  }
 
   public async create(userData: CreateUserData): Promise<User> {
     const [newUser] = await this.database.db
       .insert(users)
       .values({
+        id: this.uuidService.generateUuid(),
         email: userData.email,
         password: userData.password,
         firstName: userData.firstName,
@@ -40,20 +48,9 @@ export class UserRepositoryImpl implements UserRepository {
   }
 
   public async update(id: string, userData: UpdateUserData): Promise<User | null> {
-    const [updatedUser] = await this.database.db
-      .update(users)
-      .set({
-        ...userData,
-        updatedAt: new Date(),
-      })
-      .where(eq(users.id, id))
-      .returning();
+    const [updatedUser] = await this.database.db.update(users).set(userData).where(eq(users.id, id)).returning();
 
     return updatedUser ? this.mapToUser(updatedUser) : null;
-  }
-
-  public async delete(id: string): Promise<void> {
-    await this.database.db.delete(users).where(eq(users.id, id));
   }
 
   public async markAsDeleted(id: string): Promise<void> {
@@ -61,7 +58,6 @@ export class UserRepositoryImpl implements UserRepository {
       .update(users)
       .set({
         isDeleted: true,
-        updatedAt: new Date(),
       })
       .where(eq(users.id, id));
   }
@@ -70,13 +66,13 @@ export class UserRepositoryImpl implements UserRepository {
     return {
       id: dbUser.id,
       email: dbUser.email,
+      password: dbUser.password,
       firstName: dbUser.firstName,
       lastName: dbUser.lastName,
       birthDate: dbUser.birthDate,
-      isEmailVerified: dbUser.isEmailVerified,
+      isVerified: dbUser.isVerified,
       isDeleted: dbUser.isDeleted,
       createdAt: dbUser.createdAt,
-      updatedAt: dbUser.updatedAt,
     };
   }
 }

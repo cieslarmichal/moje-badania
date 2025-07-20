@@ -9,6 +9,7 @@ export const finalErrorHandler = async (error: unknown): Promise<void> => {
   }
 
   isShuttingDown = true;
+
   const serializedError = serializeError(error);
 
   console.error({
