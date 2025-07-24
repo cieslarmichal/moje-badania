@@ -1,6 +1,6 @@
 import { ResourceNotFoundError } from '../../../../common/errors/resourceNotFoundError.ts';
-import type { UserRepository } from '../../domain/repositories/userRepository.ts';
-import type { UpdateUserData, User } from '../../domain/types/user.ts';
+import type { UpdateUserData, UserRepository } from '../../domain/repositories/userRepository.ts';
+import type { User } from '../../domain/types/user.ts';
 
 export class UpdateUserAction {
   private readonly userRepository: UserRepository;

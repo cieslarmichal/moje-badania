@@ -1,8 +1,8 @@
 import bcrypt from 'bcrypt';
 
 import { ResourceAlreadyExistsError } from '../../../../common/errors/resourceAlreadyExistsError.ts';
-import type { UserRepository } from '../../domain/repositories/userRepository.ts';
-import type { CreateUserData, User } from '../../domain/types/user.ts';
+import type { CreateUserData, UserRepository } from '../../domain/repositories/userRepository.ts';
+import type { User } from '../../domain/types/user.ts';
 
 export class CreateUserAction {
   private readonly saltRounds = 12;

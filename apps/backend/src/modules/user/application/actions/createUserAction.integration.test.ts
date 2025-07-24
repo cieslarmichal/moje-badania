@@ -6,7 +6,7 @@ import { ResourceAlreadyExistsError } from '../../../../common/errors/resourceAl
 import { createConfig } from '../../../../core/config.ts';
 import { Database } from '../../../../infrastructure/database/database.ts';
 import { users } from '../../../../infrastructure/database/schema.ts';
-import type { CreateUserData } from '../../domain/types/user.ts';
+import type { CreateUserData } from '../../domain/repositories/userRepository.ts';
 import { UserRepositoryImpl } from '../../infrastructure/repositories/userRepositoryImpl.ts';
 
 import { CreateUserAction } from './createUserAction.ts';

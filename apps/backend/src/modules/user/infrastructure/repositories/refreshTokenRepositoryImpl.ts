@@ -3,8 +3,10 @@ import { eq, lt } from 'drizzle-orm';
 import { UuidService } from '../../../../common/uuid/uuidService.ts';
 import type { Database } from '../../../../infrastructure/database/database.ts';
 import { blacklistedRefreshTokens } from '../../../../infrastructure/database/schema.ts';
-import type { RefreshTokenRepository } from '../../domain/repositories/refreshTokenRepository.ts';
-import type { CreateBlacklistedTokenData } from '../../domain/types/refreshToken.ts';
+import type {
+  CreateBlacklistedTokenData,
+  RefreshTokenRepository,
+} from '../../domain/repositories/refreshTokenRepository.ts';
 
 export class RefreshTokenRepositoryImpl implements RefreshTokenRepository {
   private readonly database: Database;

@@ -1,4 +1,8 @@
-import type { CreateBlacklistedTokenData } from '../types/refreshToken.ts';
+export interface CreateBlacklistedTokenData {
+  readonly userId: string;
+  readonly tokenHash: string;
+  readonly expiresAt: Date;
+}
 
 export interface RefreshTokenRepository {
   blacklistToken(tokenData: CreateBlacklistedTokenData): Promise<void>;
