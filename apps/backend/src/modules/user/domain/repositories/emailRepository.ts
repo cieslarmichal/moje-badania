@@ -1,9 +1,10 @@
-import type { Email, EmailStatus, EmailType } from '../types/email.ts';
+import type { EmailTemplateName } from '../../../../common/emailService/emailTemplate.ts';
+import type { Email, EmailStatus } from '../types/email.ts';
 
 export interface CreateEmailData {
+  readonly recipient: string;
+  readonly templateName: EmailTemplateName;
   readonly payload: string;
-  readonly type: EmailType;
-  readonly status?: EmailStatus;
 }
 
 export interface EmailRepository {

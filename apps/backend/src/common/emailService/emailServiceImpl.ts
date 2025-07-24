@@ -4,12 +4,7 @@ import { httpMediaTypes } from '../http/httpMediaType.ts';
 import { httpMethodNames } from '../http/httpMethodName.ts';
 import type { HttpService } from '../httpService/httpService.ts';
 
-import type { EmailService, EmailTemplateName, SendEmailPayload } from './emailService.ts';
-
-const sendGridTemplateIds: Record<EmailTemplateName, string> = {
-  resetPassword: 'd-47bd00bf7b8e40a3adb22ee434f0a319',
-  verifyEmail: 'd-d73dade1b0c54fecb40a672d7fb0fb1e',
-};
+import type { EmailService, SendEmailPayload } from './emailService.ts';
 
 export class EmailServiceImpl implements EmailService {
   private readonly config: Config;
@@ -27,7 +22,7 @@ export class EmailServiceImpl implements EmailService {
 
     const requestBody = {
       from: {
-        email: this.config.sendGrid.senderEmail,
+        email: this.config.sendGrid.fromEmail,
       },
       personalizations: [
         {
@@ -39,7 +34,7 @@ export class EmailServiceImpl implements EmailService {
           ],
         },
       ],
-      template_id: sendGridTemplateIds[template.name],
+      template_id: this.config.sendGrid.templateIds[template.name],
     };
 
     const requestHeaders = {

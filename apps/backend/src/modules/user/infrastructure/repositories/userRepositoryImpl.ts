@@ -8,18 +8,16 @@ import type { User } from '../../domain/types/user.ts';
 
 export class UserRepositoryImpl implements UserRepository {
   private readonly database: Database;
-  private readonly uuidService: UuidService;
 
   public constructor(database: Database) {
     this.database = database;
-    this.uuidService = new UuidService();
   }
 
   public async create(userData: CreateUserData): Promise<User> {
     const [newUser] = await this.database.db
       .insert(users)
       .values({
-        id: this.uuidService.generateUuid(),
+        id: UuidService.generateUuid(),
         email: userData.email,
         password: userData.password,
         firstName: userData.firstName,

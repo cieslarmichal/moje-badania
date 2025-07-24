@@ -1,5 +1,6 @@
 import { eq } from 'drizzle-orm';
 
+import type { EmailTemplateName } from '../../../../common/emailService/emailTemplate.ts';
 import { UuidService } from '../../../../common/uuid/uuidService.ts';
 import type { Database } from '../../../../infrastructure/database/database.ts';
 import { emails } from '../../../../infrastructure/database/schema.ts';
@@ -8,21 +9,20 @@ import type { Email, EmailStatus } from '../../domain/types/email.ts';
 
 export class EmailRepositoryImpl implements EmailRepository {
   private readonly database: Database;
-  private readonly uuidService: UuidService;
 
   public constructor(database: Database) {
     this.database = database;
-    this.uuidService = new UuidService();
   }
 
   public async create(emailData: CreateEmailData): Promise<Email> {
     const [email] = await this.database.db
       .insert(emails)
       .values({
-        id: this.uuidService.generateUuid(),
+        id: UuidService.generateUuid(),
+        recipient: emailData.recipient,
         payload: emailData.payload,
-        type: emailData.type,
-        status: emailData.status || 'pending',
+        templateName: emailData.templateName,
+        status: 'pending',
       })
       .returning();
 
@@ -63,8 +63,9 @@ export class EmailRepositoryImpl implements EmailRepository {
     return {
       id: dbEmail.id,
       payload: dbEmail.payload,
-      type: dbEmail.type,
-      status: dbEmail.status,
+      recipient: dbEmail.recipient,
+      templateName: dbEmail.templateName as EmailTemplateName,
+      status: dbEmail.status as EmailStatus,
       createdAt: dbEmail.createdAt,
     };
   }

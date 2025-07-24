@@ -13,18 +13,11 @@ const configSchema = Type.Object({
     region: Type.Union([...Object.values(awsRegions).map((role) => Type.Literal(role as AwsRegion))]),
     endpoint: Type.Optional(Type.String({ minLength: 1 })),
   }),
-  database: Type.Object({
-    url: Type.String({ minLength: 1 }),
-  }),
-  cookie: Type.Object({
-    secret: Type.String({ minLength: 1 }),
-  }),
+  database: Type.Object({ url: Type.String({ minLength: 1 }) }),
+  cookie: Type.Object({ secret: Type.String({ minLength: 1 }) }),
   frontendUrl: Type.String({ minLength: 1 }),
-  hashSaltRounds: Type.Number({
-    minimum: 5,
-    maximum: 12,
-  }),
-  logLevel: Type.Union([...Object.values(logLevels).map((role) => Type.Literal(role as LogLevel))]),
+  hashSaltRounds: Type.Number({ minimum: 5, maximum: 12 }),
+  logLevel: Type.Union([...Object.values(logLevels).map((level) => Type.Literal(level as LogLevel))]),
   token: Type.Object({
     access: Type.Object({
       secret: Type.String({ minLength: 1 }),
@@ -43,14 +36,15 @@ const configSchema = Type.Object({
   }),
   sendGrid: Type.Object({
     apiKey: Type.String({ minLength: 1 }),
-    senderEmail: Type.String({ minLength: 1 }),
+    fromEmail: Type.String({ minLength: 1 }),
+    templateIds: Type.Object({
+      verifyAccount: Type.String({ minLength: 1 }),
+      resetPassword: Type.String({ minLength: 1 }),
+    }),
   }),
   server: Type.Object({
     host: Type.String({ minLength: 1 }),
-    port: Type.Number({
-      minimum: 1,
-      maximum: 65535,
-    }),
+    port: Type.Number({ minimum: 1, maximum: 65535 }),
   }),
 });
 

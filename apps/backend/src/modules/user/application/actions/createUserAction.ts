@@ -1,6 +1,6 @@
 import bcrypt from 'bcrypt';
 
-import { emailTemplateName } from '../../../../common/emailService/emailService.ts';
+import type { VerifyAccountEmailTemplateData } from '../../../../common/emailService/emailTemplate.ts';
 import { OperationNotValidError } from '../../../../common/errors/operationNotValidError.ts';
 import { ResourceAlreadyExistsError } from '../../../../common/errors/resourceAlreadyExistsError.ts';
 import type { LoggerService } from '../../../../common/logger/loggerService.ts';
@@ -56,22 +56,17 @@ export class CreateUserAction {
       password: hashedPassword,
     });
 
-    const verificationLink = `${this.config.frontendUrl}/verify-email?token=example-token-${user.id}`;
+    const verificationLink = `${this.config.frontendUrl}/verify-account?token=example-token-${user.id}`;
 
-    const emailPayload = {
-      toEmail: user.email,
-      template: {
-        name: emailTemplateName.verifyEmail,
-        data: {
-          name: `${user.firstName} ${user.lastName}`,
-          emailVerificationLink: verificationLink,
-        },
-      },
+    const emailPayload: VerifyAccountEmailTemplateData = {
+      name: `${user.firstName} ${user.lastName}`,
+      verificationLink,
     };
 
     await this.emailRepository.create({
+      recipient: user.email,
+      templateName: 'verifyAccount',
       payload: JSON.stringify(emailPayload),
-      type: 'verification',
     });
 
     this.loggerService.info({

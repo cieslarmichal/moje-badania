@@ -15,7 +15,11 @@
   "logLevel": "debug",
   "sendGrid": {
     "apiKey": null,
-    "senderEmail": "michal.andrzej.cieslar@gmail.com"
+    "fromEmail": "michal.andrzej.cieslar@gmail.com",
+    "templateIds": {
+      "verifyAccount": "d-47bd00bf7b8e40a3adb22ee434f0a319",
+      "resetPassword": "d-0f8b1c3e2c44b4c8a9f0d1e2c3f4b5e6"
+    }
   },
   "server": {
     "host": "0.0.0.0",

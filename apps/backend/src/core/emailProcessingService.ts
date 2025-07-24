@@ -1,7 +1,8 @@
-import type { EmailService, EmailTemplate } from '../../../../common/emailService/emailService.ts';
-import type { LoggerService } from '../../../../common/logger/loggerService.ts';
-import type { EmailRepository } from '../../domain/repositories/emailRepository.ts';
-import type { Email } from '../../domain/types/email.ts';
+import type { EmailService } from '../common/emailService/emailService.ts';
+import type { EmailTemplateData } from '../common/emailService/emailTemplate.ts';
+import type { LoggerService } from '../common/logger/loggerService.ts';
+import type { EmailRepository } from '../modules/user/domain/repositories/emailRepository.ts';
+import type { Email } from '../modules/user/domain/types/email.ts';
 
 export class EmailProcessingService {
   private readonly emailRepository: EmailRepository;
@@ -17,7 +18,7 @@ export class EmailProcessingService {
     emailService: EmailService,
     loggerService: LoggerService,
     intervalMs = 10000, // 10 seconds
-    maxRetries = 2,
+    maxRetries = 3,
   ) {
     this.emailRepository = emailRepository;
     this.emailService = emailService;
@@ -97,28 +98,33 @@ export class EmailProcessingService {
     }
 
     try {
-      const emailData = JSON.parse(email.payload) as { toEmail: string; template: EmailTemplate };
+      const emailData = JSON.parse(email.payload) as EmailTemplateData;
 
       this.loggerService.debug({
         message: 'Sending email',
         emailId: email.id,
-        type: email.type,
+        recipient: email.recipient,
+        template: email.templateName,
         attempt: currentAttempts + 1,
       });
 
       await this.emailService.sendEmail({
-        toEmail: emailData.toEmail,
-        template: emailData.template,
+        toEmail: email.recipient,
+        template: {
+          name: email.templateName,
+          data: emailData,
+        },
       });
 
       await this.emailRepository.updateStatus(email.id, 'sent');
+
       this.retryAttempts.delete(email.id);
 
       this.loggerService.info({
         message: 'Email sent successfully',
         emailId: email.id,
-        type: email.type,
-        toEmail: emailData.toEmail,
+        recipient: email.recipient,
+        template: email.templateName,
       });
     } catch (error: unknown) {
       const nextAttempts = currentAttempts + 1;
@@ -127,7 +133,8 @@ export class EmailProcessingService {
       this.loggerService.error({
         message: 'Failed to send email',
         emailId: email.id,
-        type: email.type,
+        recipient: email.recipient,
+        template: email.templateName,
         attempt: nextAttempts,
         error: error instanceof Error ? error.message : String(error),
       });

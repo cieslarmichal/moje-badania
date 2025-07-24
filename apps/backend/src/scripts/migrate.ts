@@ -2,6 +2,7 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Pool } from 'pg';
 
+import { serializeError } from '../common/errors/serializeError.ts';
 import { createConfig } from '../core/config.ts';
 
 async function main(): Promise<void> {
@@ -28,6 +29,12 @@ async function main(): Promise<void> {
 }
 
 main().catch((error: unknown) => {
-  console.error('Unexpected error:', error);
+  const serializedError = serializeError(error);
+
+  console.error({
+    message: 'Unexpected error.',
+    context: JSON.stringify(serializedError),
+  });
+
   process.exit(1);
 });

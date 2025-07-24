@@ -23,8 +23,9 @@ export const blacklistedRefreshTokens = pgTable('blacklisted_refresh_tokens', {
 
 export const emails = pgTable('emails', {
   id: uuid().primaryKey(),
+  recipient: varchar({ length: 255 }).notNull(),
   payload: text().notNull(),
-  type: varchar({ length: 100 }).notNull(),
-  status: varchar({ length: 50 }).notNull().default('pending'),
+  templateName: varchar({ length: 32 }).notNull(),
+  status: varchar({ length: 16 }).notNull().default('pending'),
   createdAt: timestamp('created_at').notNull().defaultNow(),
 });

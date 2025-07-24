@@ -10,18 +10,16 @@ import type {
 
 export class RefreshTokenRepositoryImpl implements RefreshTokenRepository {
   private readonly database: Database;
-  private readonly uuidService: UuidService;
 
   public constructor(database: Database) {
     this.database = database;
-    this.uuidService = new UuidService();
   }
 
   public async blacklistToken(tokenData: CreateBlacklistedTokenData): Promise<void> {
     const exists = await this.isTokenBlacklisted(tokenData.tokenHash);
     if (!exists) {
       await this.database.db.insert(blacklistedRefreshTokens).values({
-        id: this.uuidService.generateUuid(),
+        id: UuidService.generateUuid(),
         userId: tokenData.userId,
         tokenHash: tokenData.tokenHash,
         expiresAt: tokenData.expiresAt,

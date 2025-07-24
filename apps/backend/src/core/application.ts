@@ -2,12 +2,12 @@ import { EmailServiceImpl } from '../common/emailService/emailServiceImpl.ts';
 import { HttpServiceImpl } from '../common/httpService/httpServiceImpl.ts';
 import { LoggerServiceFactory } from '../common/logger/loggerServiceFactory.ts';
 import { Database } from '../infrastructure/database/database.ts';
-import { EmailProcessingService } from '../modules/user/application/services/emailProcessingService.ts';
 import { TokenCleanupService } from '../modules/user/application/services/tokenCleanupService.ts';
 import { EmailRepositoryImpl } from '../modules/user/infrastructure/repositories/emailRepositoryImpl.ts';
 import { RefreshTokenRepositoryImpl } from '../modules/user/infrastructure/repositories/refreshTokenRepositoryImpl.ts';
 
 import { createConfig } from './config.ts';
+import { EmailProcessingService } from './emailProcessingService.ts';
 import { HttpServer } from './httpServer.ts';
 
 export class Application {
@@ -38,7 +38,7 @@ export class Application {
       emailService,
       loggerService,
       10000, // 10 seconds
-      2, // max retries
+      3, // max retries
     );
 
     this.tokenCleanupService.start();
