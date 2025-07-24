@@ -28,24 +28,26 @@ export class LoginUserAction {
   }
 
   public async execute(loginData: LoginData): Promise<LoginResult> {
+    const normalizedEmail = loginData.email.toLowerCase();
+
     this.loggerService.debug({
       message: 'Starting user login',
-      email: loginData.email,
+      email: normalizedEmail,
     });
 
-    const user = await this.userRepository.findByEmail(loginData.email);
+    const user = await this.userRepository.findByEmail(normalizedEmail);
 
     if (!user) {
       throw new UnauthorizedAccessError({
         reason: 'Invalid credentials',
-        email: loginData.email,
+        email: normalizedEmail,
       });
     }
 
     if (user.isDeleted) {
       throw new UnauthorizedAccessError({
         reason: 'Account has been deleted',
-        email: loginData.email,
+        email: normalizedEmail,
       });
     }
 
@@ -54,7 +56,7 @@ export class LoginUserAction {
     if (!isPasswordValid) {
       throw new UnauthorizedAccessError({
         reason: 'Invalid credentials',
-        email: loginData.email,
+        email: normalizedEmail,
       });
     }
 

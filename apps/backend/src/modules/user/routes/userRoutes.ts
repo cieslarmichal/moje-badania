@@ -14,6 +14,7 @@ import { LogoutUserAction } from '../application/actions/logoutUserAction.ts';
 import { RefreshTokenAction } from '../application/actions/refreshTokenAction.ts';
 import { UpdateUserAction } from '../application/actions/updateUserAction.ts';
 import type { User } from '../domain/types/user.ts';
+import { EmailRepositoryImpl } from '../infrastructure/repositories/emailRepositoryImpl.ts';
 import { RefreshTokenRepositoryImpl } from '../infrastructure/repositories/refreshTokenRepositoryImpl.ts';
 import { UserRepositoryImpl } from '../infrastructure/repositories/userRepositoryImpl.ts';
 
@@ -56,10 +57,11 @@ export async function userRoutes(
   };
 
   const userRepository = new UserRepositoryImpl(deps.database);
+  const emailRepository = new EmailRepositoryImpl(deps.database);
   const refreshTokenRepository = new RefreshTokenRepositoryImpl(deps.database);
   const loggerService = LoggerServiceFactory.create({ logLevel: deps.config.logLevel });
 
-  const createUserAction = new CreateUserAction(userRepository, loggerService);
+  const createUserAction = new CreateUserAction(userRepository, emailRepository, deps.config, loggerService);
   const getUserByIdAction = new GetUserByIdAction(userRepository, loggerService);
   const updateUserAction = new UpdateUserAction(userRepository, loggerService);
   const deleteUserAction = new DeleteUserAction(userRepository, loggerService);

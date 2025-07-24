@@ -11,7 +11,6 @@ import type { CreateUserData } from '../../domain/repositories/userRepository.ts
 import { RefreshTokenRepositoryImpl } from '../../infrastructure/repositories/refreshTokenRepositoryImpl.ts';
 import { UserRepositoryImpl } from '../../infrastructure/repositories/userRepositoryImpl.ts';
 
-import { CreateUserAction } from './createUserAction.ts';
 import { LoginUserAction } from './loginUserAction.ts';
 import { LogoutUserAction } from './logoutUserAction.ts';
 
@@ -19,7 +18,6 @@ describe('LogoutUserAction', () => {
   let database: Database;
   let userRepository: UserRepositoryImpl;
   let refreshTokenRepository: RefreshTokenRepositoryImpl;
-  let createUserAction: CreateUserAction;
   let loginUserAction: LoginUserAction;
   let logoutUserAction: LogoutUserAction;
   let loggerService: LoggerService;
@@ -38,7 +36,6 @@ describe('LogoutUserAction', () => {
       error: () => {},
     } as unknown as LoggerService;
 
-    createUserAction = new CreateUserAction(userRepository, loggerService);
     loginUserAction = new LoginUserAction(userRepository, config, loggerService);
     logoutUserAction = new LogoutUserAction(refreshTokenRepository, config, loggerService);
 
@@ -61,7 +58,7 @@ describe('LogoutUserAction', () => {
         birthDate: Generator.birthDate(),
       };
 
-      await createUserAction.execute(userData);
+      await userRepository.create(userData);
       const loginResult = await loginUserAction.execute({
         email: userData.email,
         password: userData.password,

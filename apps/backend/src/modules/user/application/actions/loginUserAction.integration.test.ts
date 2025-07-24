@@ -10,13 +10,11 @@ import { users } from '../../../../infrastructure/database/schema.ts';
 import type { CreateUserData } from '../../domain/repositories/userRepository.ts';
 import { UserRepositoryImpl } from '../../infrastructure/repositories/userRepositoryImpl.ts';
 
-import { CreateUserAction } from './createUserAction.ts';
 import { LoginUserAction } from './loginUserAction.ts';
 
 describe('LoginUserAction', () => {
   let database: Database;
   let userRepository: UserRepositoryImpl;
-  let createUserAction: CreateUserAction;
   let loginUserAction: LoginUserAction;
   let loggerService: LoggerService;
   let config: Config;
@@ -33,7 +31,6 @@ describe('LoginUserAction', () => {
       error: () => {},
     } as unknown as LoggerService;
 
-    createUserAction = new CreateUserAction(userRepository, loggerService);
     loginUserAction = new LoginUserAction(userRepository, config, loggerService);
 
     await database.db.delete(users);
@@ -54,7 +51,7 @@ describe('LoginUserAction', () => {
         birthDate: Generator.birthDate(),
       };
 
-      const user = await createUserAction.execute(userData);
+      const user = await userRepository.create(userData);
 
       const result = await loginUserAction.execute({
         email: userData.email,
@@ -85,7 +82,7 @@ describe('LoginUserAction', () => {
           email: 'nonexistent@example.com',
           password: 'anypassword',
         }),
-      ).rejects.toThrow(UnauthorizedAccessError);
+      ).rejects.toThrowError(UnauthorizedAccessError);
     });
 
     it('throws UnauthorizedAccessError when password is incorrect', async () => {
@@ -97,14 +94,14 @@ describe('LoginUserAction', () => {
         birthDate: Generator.birthDate(),
       };
 
-      await createUserAction.execute(userData);
+      await userRepository.create(userData);
 
       await expect(
         loginUserAction.execute({
           email: userData.email,
           password: 'wrongpassword',
         }),
-      ).rejects.toThrow(UnauthorizedAccessError);
+      ).rejects.toThrowError(UnauthorizedAccessError);
     });
 
     it('throws UnauthorizedAccessError when user is deleted', async () => {
@@ -117,7 +114,7 @@ describe('LoginUserAction', () => {
         birthDate: Generator.birthDate(),
       };
 
-      const user = await createUserAction.execute(userData);
+      const user = await userRepository.create(userData);
       await userRepository.markAsDeleted(user.id);
 
       await expect(
@@ -125,7 +122,7 @@ describe('LoginUserAction', () => {
           email: userData.email,
           password,
         }),
-      ).rejects.toThrow(UnauthorizedAccessError);
+      ).rejects.toThrowError(UnauthorizedAccessError);
     });
   });
 });

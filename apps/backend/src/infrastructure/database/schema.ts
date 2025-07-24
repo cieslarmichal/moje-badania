@@ -20,3 +20,11 @@ export const blacklistedRefreshTokens = pgTable('blacklisted_refresh_tokens', {
   tokenHash: text('token_hash').notNull().unique(),
   expiresAt: timestamp('expires_at').notNull(),
 });
+
+export const emails = pgTable('emails', {
+  id: uuid().primaryKey(),
+  payload: text().notNull(),
+  type: varchar({ length: 100 }).notNull(),
+  status: varchar({ length: 50 }).notNull().default('pending'),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+});

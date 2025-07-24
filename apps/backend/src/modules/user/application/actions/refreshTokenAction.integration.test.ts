@@ -11,7 +11,6 @@ import type { CreateUserData } from '../../domain/repositories/userRepository.ts
 import { RefreshTokenRepositoryImpl } from '../../infrastructure/repositories/refreshTokenRepositoryImpl.ts';
 import { UserRepositoryImpl } from '../../infrastructure/repositories/userRepositoryImpl.ts';
 
-import { CreateUserAction } from './createUserAction.ts';
 import { LoginUserAction } from './loginUserAction.ts';
 import { RefreshTokenAction } from './refreshTokenAction.ts';
 
@@ -19,7 +18,6 @@ describe('RefreshTokenAction', () => {
   let database: Database;
   let userRepository: UserRepositoryImpl;
   let refreshTokenRepository: RefreshTokenRepositoryImpl;
-  let createUserAction: CreateUserAction;
   let loginUserAction: LoginUserAction;
   let refreshTokenAction: RefreshTokenAction;
   let loggerService: LoggerService;
@@ -38,7 +36,6 @@ describe('RefreshTokenAction', () => {
       error: () => {},
     } as unknown as LoggerService;
 
-    createUserAction = new CreateUserAction(userRepository, loggerService);
     loginUserAction = new LoginUserAction(userRepository, config, loggerService);
     refreshTokenAction = new RefreshTokenAction(userRepository, refreshTokenRepository, config, loggerService);
 
@@ -62,7 +59,7 @@ describe('RefreshTokenAction', () => {
         birthDate: Generator.birthDate(),
       };
 
-      await createUserAction.execute(userData);
+      await userRepository.create(userData);
       const loginResult = await loginUserAction.execute({
         email: userData.email,
         password: userData.password,
@@ -110,7 +107,7 @@ describe('RefreshTokenAction', () => {
         birthDate: Generator.birthDate(),
       };
 
-      const user = await createUserAction.execute(userData);
+      const user = await userRepository.create(userData);
       const loginResult = await loginUserAction.execute({
         email: userData.email,
         password: userData.password,

@@ -8,6 +8,13 @@
       "when": 1753366985690,
       "tag": "0000_illegal_chameleon",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1753372439606,
+      "tag": "0001_purple_klaw",
+      "breakpoints": true
     }
   ]
 }

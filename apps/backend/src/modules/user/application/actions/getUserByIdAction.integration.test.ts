@@ -9,13 +9,11 @@ import { users } from '../../../../infrastructure/database/schema.ts';
 import type { CreateUserData } from '../../domain/repositories/userRepository.ts';
 import { UserRepositoryImpl } from '../../infrastructure/repositories/userRepositoryImpl.ts';
 
-import { CreateUserAction } from './createUserAction.ts';
 import { GetUserByIdAction } from './getUserByIdAction.ts';
 
 describe('GetUserByIdAction', () => {
   let database: Database;
   let userRepository: UserRepositoryImpl;
-  let createUserAction: CreateUserAction;
   let getUserByIdAction: GetUserByIdAction;
   let loggerService: LoggerService;
 
@@ -31,7 +29,6 @@ describe('GetUserByIdAction', () => {
       error: () => {},
     } as unknown as LoggerService;
 
-    createUserAction = new CreateUserAction(userRepository, loggerService);
     getUserByIdAction = new GetUserByIdAction(userRepository, loggerService);
 
     await database.db.delete(users);
@@ -51,7 +48,7 @@ describe('GetUserByIdAction', () => {
         birthDate: Generator.birthDate(),
       };
 
-      const createdUser = await createUserAction.execute(userData);
+      const createdUser = await userRepository.create(userData);
       const result = await getUserByIdAction.execute(createdUser.id);
 
       expect(result.id).toBe(createdUser.id);
@@ -75,7 +72,7 @@ describe('GetUserByIdAction', () => {
         birthDate: Generator.birthDate(),
       };
 
-      const user = await createUserAction.execute(userData);
+      const user = await userRepository.create(userData);
       await userRepository.markAsDeleted(user.id);
 
       await expect(getUserByIdAction.execute(user.id)).rejects.toThrow(ResourceNotFoundError);

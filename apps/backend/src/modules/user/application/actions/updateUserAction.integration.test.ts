@@ -9,13 +9,11 @@ import { users } from '../../../../infrastructure/database/schema.ts';
 import type { CreateUserData, UpdateUserData } from '../../domain/repositories/userRepository.ts';
 import { UserRepositoryImpl } from '../../infrastructure/repositories/userRepositoryImpl.ts';
 
-import { CreateUserAction } from './createUserAction.ts';
 import { UpdateUserAction } from './updateUserAction.ts';
 
 describe('UpdateUserAction', () => {
   let database: Database;
   let userRepository: UserRepositoryImpl;
-  let createUserAction: CreateUserAction;
   let updateUserAction: UpdateUserAction;
   let loggerService: LoggerService;
 
@@ -31,7 +29,6 @@ describe('UpdateUserAction', () => {
       error: () => {},
     } as unknown as LoggerService;
 
-    createUserAction = new CreateUserAction(userRepository, loggerService);
     updateUserAction = new UpdateUserAction(userRepository, loggerService);
 
     await database.db.delete(users);
@@ -51,7 +48,7 @@ describe('UpdateUserAction', () => {
         birthDate: Generator.birthDate(),
       };
 
-      const user = await createUserAction.execute(userData);
+      const user = await userRepository.create(userData);
 
       const updateData: UpdateUserData = {
         firstName: 'NewFirstName',

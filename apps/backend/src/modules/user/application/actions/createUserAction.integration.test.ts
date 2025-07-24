@@ -7,7 +7,9 @@ import type { LoggerService } from '../../../../common/logger/loggerService.ts';
 import { createConfig } from '../../../../core/config.ts';
 import { Database } from '../../../../infrastructure/database/database.ts';
 import { users } from '../../../../infrastructure/database/schema.ts';
+import type { EmailRepository } from '../../domain/repositories/emailRepository.ts';
 import type { CreateUserData } from '../../domain/repositories/userRepository.ts';
+import { EmailRepositoryImpl } from '../../infrastructure/repositories/emailRepositoryImpl.ts';
 import { UserRepositoryImpl } from '../../infrastructure/repositories/userRepositoryImpl.ts';
 
 import { CreateUserAction } from './createUserAction.ts';
@@ -17,11 +19,13 @@ describe('CreateUserAction', () => {
   let userRepository: UserRepositoryImpl;
   let createUserAction: CreateUserAction;
   let loggerService: LoggerService;
+  let emailRepository: EmailRepository;
 
   beforeEach(async () => {
     const config = createConfig();
     database = new Database({ url: config.database.url });
     userRepository = new UserRepositoryImpl(database);
+    emailRepository = new EmailRepositoryImpl(database);
 
     loggerService = {
       debug: () => {},
@@ -30,7 +34,7 @@ describe('CreateUserAction', () => {
       error: () => {},
     } as unknown as LoggerService;
 
-    createUserAction = new CreateUserAction(userRepository, loggerService);
+    createUserAction = new CreateUserAction(userRepository, emailRepository, config, loggerService);
 
     await database.db.delete(users);
   });
