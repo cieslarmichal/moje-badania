@@ -1,3 +1,4 @@
+import bcrypt from 'bcrypt';
 import { beforeEach, afterEach, describe, expect, it } from 'vitest';
 
 import { Generator } from '../../../../../tests/generator.ts';
@@ -50,18 +51,21 @@ describe('LogoutUserAction', () => {
 
   describe('execute', () => {
     it('blacklists refresh token successfully', async () => {
+      const password = Generator.password();
+
       const userData: CreateUserData = {
         email: Generator.email(),
-        password: Generator.password(),
+        password: await bcrypt.hash(password, config.hashSaltRounds),
         firstName: Generator.firstName(),
         lastName: Generator.lastName(),
         birthDate: Generator.birthDate(),
       };
 
       await userRepository.create(userData);
+
       const loginResult = await loginUserAction.execute({
         email: userData.email,
-        password: userData.password,
+        password,
       });
 
       await logoutUserAction.execute({

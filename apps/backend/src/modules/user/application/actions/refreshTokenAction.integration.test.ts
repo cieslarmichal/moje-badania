@@ -1,3 +1,4 @@
+import bcrypt from 'bcrypt';
 import { beforeEach, afterEach, describe, expect, it } from 'vitest';
 
 import { Generator } from '../../../../../tests/generator.ts';
@@ -51,18 +52,21 @@ describe('RefreshTokenAction', () => {
 
   describe('execute', () => {
     it('refreshes token successfully with valid refresh token', async () => {
+      const password = Generator.password();
+
       const userData: CreateUserData = {
         email: Generator.email(),
-        password: Generator.password(),
+        password: await bcrypt.hash(password, config.hashSaltRounds),
         firstName: Generator.firstName(),
         lastName: Generator.lastName(),
         birthDate: Generator.birthDate(),
       };
 
       await userRepository.create(userData);
+
       const loginResult = await loginUserAction.execute({
         email: userData.email,
-        password: userData.password,
+        password,
       });
 
       const oldTokenHash = CryptoService.hashToken(loginResult.refreshToken);
@@ -99,18 +103,21 @@ describe('RefreshTokenAction', () => {
     });
 
     it('throws UnauthorizedAccessError when user is deleted', async () => {
+      const password = Generator.password();
+
       const userData: CreateUserData = {
         email: Generator.email(),
-        password: Generator.password(),
+        password: await bcrypt.hash(password, config.hashSaltRounds),
         firstName: Generator.firstName(),
         lastName: Generator.lastName(),
         birthDate: Generator.birthDate(),
       };
 
       const user = await userRepository.create(userData);
+
       const loginResult = await loginUserAction.execute({
         email: userData.email,
-        password: userData.password,
+        password,
       });
 
       await userRepository.markAsDeleted(user.id);

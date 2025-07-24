@@ -1,3 +1,4 @@
+import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import { beforeEach, afterEach, describe, expect, it } from 'vitest';
 
@@ -43,9 +44,10 @@ describe('LoginUserAction', () => {
   describe('execute', () => {
     it('logs in user successfully with valid credentials', async () => {
       const password = Generator.password();
+
       const userData: CreateUserData = {
         email: Generator.email(),
-        password,
+        password: await bcrypt.hash(password, config.hashSaltRounds),
         firstName: Generator.firstName(),
         lastName: Generator.lastName(),
         birthDate: Generator.birthDate(),
@@ -82,13 +84,13 @@ describe('LoginUserAction', () => {
           email: 'nonexistent@example.com',
           password: 'anypassword',
         }),
-      ).rejects.toThrowError(UnauthorizedAccessError);
+      ).rejects.toThrow(UnauthorizedAccessError);
     });
 
     it('throws UnauthorizedAccessError when password is incorrect', async () => {
       const userData: CreateUserData = {
         email: Generator.email(),
-        password: Generator.password(),
+        password: await bcrypt.hash(Generator.password(), config.hashSaltRounds),
         firstName: Generator.firstName(),
         lastName: Generator.lastName(),
         birthDate: Generator.birthDate(),
@@ -101,14 +103,15 @@ describe('LoginUserAction', () => {
           email: userData.email,
           password: 'wrongpassword',
         }),
-      ).rejects.toThrowError(UnauthorizedAccessError);
+      ).rejects.toThrow(UnauthorizedAccessError);
     });
 
     it('throws UnauthorizedAccessError when user is deleted', async () => {
       const password = Generator.password();
+
       const userData: CreateUserData = {
         email: Generator.email(),
-        password,
+        password: await bcrypt.hash(Generator.password(), config.hashSaltRounds),
         firstName: Generator.firstName(),
         lastName: Generator.lastName(),
         birthDate: Generator.birthDate(),
@@ -122,7 +125,7 @@ describe('LoginUserAction', () => {
           email: userData.email,
           password,
         }),
-      ).rejects.toThrowError(UnauthorizedAccessError);
+      ).rejects.toThrow(UnauthorizedAccessError);
     });
   });
 });
