@@ -2,6 +2,9 @@
   "database": {
     "url": "postgres://postgres:postgres@localhost:5432/moje-badania"
   },
+  "cookie": {
+    "secret": "12345678901a"
+  },
   "token": {
     "access": {
       "secret": "12321313423565365654546654121890008a"
