@@ -33,7 +33,7 @@ export function createAuthenticationMiddleware(config: Config) {
     }
 
     try {
-      const payload = jwt.verify(token, config.token.secret) as TokenPayload;
+      const payload = jwt.verify(token, config.token.access.secret) as TokenPayload;
 
       request.user = {
         userId: payload.userId,

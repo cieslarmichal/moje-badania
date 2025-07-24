@@ -26,10 +26,9 @@ export class LogoutUserAction {
       });
     }
 
-    const jwtPayload = jwt.verify(data.refreshToken, this.config.token.secret) as JwtPayload & TokenPayload;
+    const jwtPayload = jwt.verify(data.refreshToken, this.config.token.refresh.secret) as JwtPayload & TokenPayload;
 
     const refreshTokenHash = CryptoService.hashToken(data.refreshToken);
-
     const expiresAt = new Date(
       jwtPayload.exp ? jwtPayload.exp * 1000 : Date.now() + this.config.token.refresh.expiresIn * 1000,
     );

@@ -22,11 +22,12 @@
     "port": 5000
   },
   "token": {
-    "secret": null,
     "access": {
+      "secret": null,
       "expiresIn": 1800
     },
     "refresh": {
+      "secret": null,
       "expiresIn": 604800
     },
     "emailVerification": {

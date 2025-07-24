@@ -26,11 +26,12 @@ const configSchema = Type.Object({
   }),
   logLevel: Type.Union([...Object.values(logLevels).map((role) => Type.Literal(role as LogLevel))]),
   token: Type.Object({
-    secret: Type.String({ minLength: 1 }),
     access: Type.Object({
+      secret: Type.String({ minLength: 1 }),
       expiresIn: Type.Number({ minimum: 3600 }),
     }),
     refresh: Type.Object({
+      secret: Type.String({ minLength: 1 }),
       expiresIn: Type.Number({ minimum: 86400 }),
     }),
     emailVerification: Type.Object({

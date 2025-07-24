@@ -52,9 +52,11 @@ export class LoginUserAction {
 
     const payload = { userId: user.id, email: user.email };
 
-    const accessToken = jwt.sign(payload, this.config.token.secret, { expiresIn: this.config.token.access.expiresIn });
+    const accessToken = jwt.sign(payload, this.config.token.access.secret, {
+      expiresIn: this.config.token.access.expiresIn,
+    });
 
-    const refreshToken = jwt.sign(payload, this.config.token.secret, {
+    const refreshToken = jwt.sign(payload, this.config.token.refresh.secret, {
       expiresIn: this.config.token.refresh.expiresIn,
     });
 

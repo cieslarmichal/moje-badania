@@ -35,7 +35,7 @@ export class RefreshTokenAction {
     }
 
     try {
-      const jwtPayload = jwt.verify(data.refreshToken, this.config.token.secret) as JwtPayload & TokenPayload;
+      const jwtPayload = jwt.verify(data.refreshToken, this.config.token.refresh.secret) as JwtPayload & TokenPayload;
 
       const refreshTokenHash = CryptoService.hashToken(data.refreshToken);
 
@@ -67,11 +67,11 @@ export class RefreshTokenAction {
       });
 
       const newPayload = { userId: user.id, email: user.email };
-      const accessToken = jwt.sign(newPayload, this.config.token.secret, {
+      const accessToken = jwt.sign(newPayload, this.config.token.access.secret, {
         expiresIn: this.config.token.access.expiresIn,
       });
 
-      const refreshToken = jwt.sign(newPayload, this.config.token.secret, {
+      const refreshToken = jwt.sign(newPayload, this.config.token.refresh.secret, {
         expiresIn: this.config.token.refresh.expiresIn,
       });
 

@@ -11,6 +11,7 @@ export class UpdateUserAction {
 
   public async execute(id: string, userData: UpdateUserData): Promise<User> {
     const user = await this.userRepository.update(id, userData);
+
     if (!user) {
       throw new ResourceNotFoundError({
         resource: 'User',
