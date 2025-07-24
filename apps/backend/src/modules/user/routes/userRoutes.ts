@@ -1,22 +1,22 @@
-import { Type } from '@sinclair/typebox';
+import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
+import { Type, type Static } from '@sinclair/typebox';
 import type { FastifyInstance } from 'fastify';
 
-import {
-  createAuthenticationMiddleware,
-  createAuthorizationMiddleware,
-  type AuthenticatedRequest,
-} from '../../../common/auth/authMiddleware.ts';
+import { createAuthenticationMiddleware, createAuthorizationMiddleware } from '../../../common/auth/authMiddleware.ts';
 import type { Config } from '../../../core/config.ts';
 import type { Database } from '../../../infrastructure/database/database.ts';
 import { CreateUserAction } from '../application/actions/createUserAction.ts';
 import { DeleteUserAction } from '../application/actions/deleteUserAction.ts';
 import { GetUserByIdAction } from '../application/actions/getUserByIdAction.ts';
 import { LoginUserAction } from '../application/actions/loginUserAction.ts';
+import { LogoutUserAction } from '../application/actions/logoutUserAction.ts';
 import { RefreshTokenAction } from '../application/actions/refreshTokenAction.ts';
 import { UpdateUserAction } from '../application/actions/updateUserAction.ts';
+import type { User } from '../domain/types/user.ts';
+import { RefreshTokenRepositoryImpl } from '../infrastructure/repositories/refreshTokenRepositoryImpl.ts';
 import { UserRepositoryImpl } from '../infrastructure/repositories/userRepositoryImpl.ts';
 
-const userResponseSchema = Type.Object({
+const userSchema = Type.Object({
   id: Type.String(),
   email: Type.String(),
   firstName: Type.String(),
@@ -27,95 +27,68 @@ const userResponseSchema = Type.Object({
   createdAt: Type.String({ format: 'date-time' }),
 });
 
-const createUserSchema = Type.Object({
-  email: Type.String({ format: 'email' }),
-  password: Type.String({ minLength: 8, maxLength: 64 }),
-  firstName: Type.String({ minLength: 1 }),
-  lastName: Type.String({ minLength: 1 }),
-  birthDate: Type.String({ format: 'date-time' }),
-});
-
-const updateUserSchema = Type.Object({
-  firstName: Type.Optional(Type.String({ minLength: 1 })),
-  lastName: Type.Optional(Type.String({ minLength: 1 })),
-  birthDate: Type.Optional(Type.String({ format: 'date-time' })),
-  isVerified: Type.Optional(Type.Boolean()),
-});
-
-const loginSchema = Type.Object({
-  email: Type.String({ format: 'email' }),
-  password: Type.String({ minLength: 1 }),
-});
-
-const loginResponseSchema = Type.Object({
-  accessToken: Type.String(),
-  refreshToken: Type.String(),
-  user: Type.Object({
-    id: Type.String(),
-    email: Type.String(),
-    firstName: Type.String(),
-    lastName: Type.String(),
-    isVerified: Type.Boolean(),
-  }),
-});
-
-const refreshTokenSchema = Type.Object({
-  refreshToken: Type.String(),
-});
-
-const refreshTokenResponseSchema = Type.Object({
-  accessToken: Type.String(),
-  refreshToken: Type.String(),
-});
-
 export async function userRoutes(
-  fastify: FastifyInstance,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  fastify: FastifyInstance<any, any, any, any, TypeBoxTypeProvider>,
   deps: { database: Database; config: Config },
 ): Promise<void> {
+  const mapUserToResponse = (user: User): Static<typeof userSchema> => ({
+    id: user.id,
+    email: user.email,
+    firstName: user.firstName,
+    lastName: user.lastName,
+    birthDate: user.birthDate.toISOString(),
+    isVerified: user.isVerified,
+    isDeleted: user.isDeleted,
+    createdAt: user.createdAt.toISOString(),
+  });
+
+  const refreshTokenCookie = {
+    name: 'refresh-token',
+    config: {
+      httpOnly: true,
+      secure: process.env['NODE_ENV'] === 'production',
+      sameSite: 'strict' as const,
+      path: '/',
+      maxAge: deps.config.token.refresh.expiresIn,
+    },
+  };
+
   const userRepository = new UserRepositoryImpl(deps.database);
+  const refreshTokenRepository = new RefreshTokenRepositoryImpl(deps.database);
   const createUserAction = new CreateUserAction(userRepository);
   const getUserByIdAction = new GetUserByIdAction(userRepository);
   const updateUserAction = new UpdateUserAction(userRepository);
   const deleteUserAction = new DeleteUserAction(userRepository);
   const loginUserAction = new LoginUserAction(userRepository, deps.config);
-  const refreshTokenAction = new RefreshTokenAction(userRepository, deps.config);
+  const refreshTokenAction = new RefreshTokenAction(userRepository, refreshTokenRepository, deps.config);
+  const logoutUserAction = new LogoutUserAction(refreshTokenRepository, deps.config);
 
   const authenticationMiddleware = createAuthenticationMiddleware(deps.config);
   const authorizationMiddleware = createAuthorizationMiddleware();
 
   fastify.post('/users', {
     schema: {
-      body: createUserSchema,
+      body: Type.Object({
+        email: Type.String({ format: 'email' }),
+        password: Type.String({ minLength: 8, maxLength: 64 }),
+        firstName: Type.String({ minLength: 1 }),
+        lastName: Type.String({ minLength: 1 }),
+        birthDate: Type.String({ format: 'date-time' }),
+      }),
       response: {
-        201: userResponseSchema,
+        201: userSchema,
       },
     },
     handler: async (request, reply) => {
-      const body = request.body as {
-        email: string;
-        password: string;
-        firstName: string;
-        lastName: string;
-        birthDate: string;
-      };
-
       const userData = {
-        ...body,
-        birthDate: new Date(body.birthDate),
+        ...request.body,
+        birthDate: new Date(request.body.birthDate),
       };
 
       const user = await createUserAction.execute(userData);
 
-      return reply.status(201).send({
-        id: user.id,
-        email: user.email,
-        firstName: user.firstName,
-        lastName: user.lastName,
-        birthDate: user.birthDate.toISOString(),
-        isVerified: user.isVerified,
-        isDeleted: user.isDeleted,
-        createdAt: user.createdAt.toISOString(),
-      });
+      return reply.status(201).send(mapUserToResponse(user));
     },
   });
 
@@ -125,25 +98,16 @@ export async function userRoutes(
         id: Type.String(),
       }),
       response: {
-        200: userResponseSchema,
+        200: userSchema,
       },
     },
     preHandler: [authenticationMiddleware, authorizationMiddleware],
     handler: async (request, reply) => {
-      const { id } = request.params as { id: string };
+      const { id } = request.params;
 
       const user = await getUserByIdAction.execute(id);
 
-      return reply.send({
-        id: user.id,
-        email: user.email,
-        firstName: user.firstName,
-        lastName: user.lastName,
-        birthDate: user.birthDate.toISOString(),
-        isVerified: user.isVerified,
-        isDeleted: user.isDeleted,
-        createdAt: user.createdAt.toISOString(),
-      });
+      return reply.send(mapUserToResponse(user));
     },
   });
 
@@ -152,82 +116,70 @@ export async function userRoutes(
       params: Type.Object({
         id: Type.String(),
       }),
-      body: updateUserSchema,
+      body: Type.Object({
+        firstName: Type.Optional(Type.String({ minLength: 1 })),
+        lastName: Type.Optional(Type.String({ minLength: 1 })),
+        birthDate: Type.Optional(Type.String({ format: 'date-time' })),
+      }),
       response: {
-        200: userResponseSchema,
+        200: userSchema,
       },
     },
     preHandler: [authenticationMiddleware, authorizationMiddleware],
-    handler: async (request: AuthenticatedRequest, reply) => {
-      const { id } = request.params as { id: string };
-      const body = request.body as {
-        firstName?: string;
-        lastName?: string;
-        birthDate?: string;
-        isVerified?: boolean;
-      };
+    handler: async (request, reply) => {
+      const { id } = request.params;
+      const { firstName, lastName, birthDate } = request.body;
 
-      const userData: {
-        firstName?: string;
-        lastName?: string;
-        birthDate?: Date;
-        isVerified?: boolean;
-      } = {};
+      const userData: { firstName?: string; lastName?: string; birthDate?: Date } = {};
 
-      if (body.firstName !== undefined) userData.firstName = body.firstName;
-      if (body.lastName !== undefined) userData.lastName = body.lastName;
-      if (body.birthDate !== undefined) userData.birthDate = new Date(body.birthDate);
-      if (body.isVerified !== undefined) userData.isVerified = body.isVerified;
+      if (firstName !== undefined) userData.firstName = firstName;
+      if (lastName !== undefined) userData.lastName = lastName;
+      if (birthDate !== undefined) userData.birthDate = new Date(birthDate);
 
       const user = await updateUserAction.execute(id, userData);
 
-      return reply.send({
-        id: user.id,
-        email: user.email,
-        firstName: user.firstName,
-        lastName: user.lastName,
-        birthDate: user.birthDate.toISOString(),
-        isVerified: user.isVerified,
-        isDeleted: user.isDeleted,
-        createdAt: user.createdAt.toISOString(),
-      });
+      return reply.send(mapUserToResponse(user));
     },
   });
 
   fastify.post('/users/login', {
     schema: {
-      body: loginSchema,
+      body: Type.Object({
+        email: Type.String({ format: 'email' }),
+        password: Type.String({ minLength: 1 }),
+      }),
       response: {
-        200: loginResponseSchema,
+        200: Type.Object({ accessToken: Type.String() }),
       },
     },
     handler: async (request, reply) => {
-      const loginData = request.body as {
-        email: string;
-        password: string;
-      };
+      const { email, password } = request.body;
 
-      const result = await loginUserAction.execute(loginData);
+      const result = await loginUserAction.execute({ email, password });
 
-      return reply.send(result);
+      reply.setCookie(refreshTokenCookie.name, result.refreshToken, refreshTokenCookie.config);
+
+      return reply.send({
+        accessToken: result.accessToken,
+      });
     },
   });
 
   fastify.post('/users/refresh-token', {
     schema: {
-      body: refreshTokenSchema,
+      body: Type.Object({ accessToken: Type.String() }),
       response: {
-        200: refreshTokenResponseSchema,
+        200: Type.Object({ accessToken: Type.String() }),
       },
     },
     handler: async (request, reply) => {
-      const refreshData = request.body as {
-        refreshToken: string;
-      };
+      const refreshToken = request.cookies[refreshTokenCookie.name];
 
-      const result = await refreshTokenAction.execute(refreshData);
+      const result = await refreshTokenAction.execute({ refreshToken });
 
-      return reply.send(result);
+      reply.setCookie(refreshTokenCookie.name, result.refreshToken, refreshTokenCookie.config);
+
+      return reply.send({ accessToken: result.accessToken });
     },
   });
 
@@ -241,10 +193,27 @@ export async function userRoutes(
       },
     },
     preHandler: [authenticationMiddleware, authorizationMiddleware],
-    handler: async (request: AuthenticatedRequest, reply) => {
-      const { id } = request.params as { id: string };
+    handler: async (request, reply) => {
+      const { id } = request.params;
 
       await deleteUserAction.execute(id);
+
+      return reply.status(204).send();
+    },
+  });
+
+  fastify.post('/users/logout', {
+    schema: {
+      response: {
+        204: Type.Null(),
+      },
+    },
+    handler: async (request, reply) => {
+      const refreshToken = request.cookies[refreshTokenCookie.name];
+
+      await logoutUserAction.execute({ refreshToken });
+
+      reply.clearCookie(refreshTokenCookie.name, { path: refreshTokenCookie.config.path });
 
       return reply.status(204).send();
     },

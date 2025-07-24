@@ -1,7 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { fastifyCors } from '@fastify/cors';
-import { fastifyHelmet } from '@fastify/helmet';
-import { fastifyMultipart } from '@fastify/multipart';
+import fastifyCookie from '@fastify/cookie';
+import fastifyCors from '@fastify/cors';
+import fastifyHelmet from '@fastify/helmet';
+import fastifyMultipart from '@fastify/multipart';
 import { type TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import crypto from 'crypto';
 import { fastify, type FastifyInstance } from 'fastify';
@@ -22,7 +23,7 @@ import { userRoutes } from '../modules/user/routes/userRoutes.ts';
 import { type Config } from './config.ts';
 
 export class HttpServer {
-  public readonly fastifyServer: FastifyInstance;
+  public readonly fastifyServer: FastifyInstance<any, any, any, any, TypeBoxTypeProvider>;
   private readonly loggerService: LoggerService;
   private readonly config: Config;
   private readonly database: Database;
@@ -50,6 +51,11 @@ export class HttpServer {
       limits: {
         fileSize: 1024 * 1024 * 1024 * 4,
       },
+    });
+
+    await this.fastifyServer.register(fastifyCookie, {
+      secret: this.config.cookie.secret,
+      hook: false,
     });
 
     await this.fastifyServer.register(fastifyHelmet);
@@ -143,7 +149,6 @@ export class HttpServer {
         reqId: request.id,
         error: serializedError,
         endpoint: `${request.method} ${request.url}`,
-        userAgent: request.headers['user-agent'],
       });
 
       const responseError = {

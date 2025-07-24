@@ -7,6 +7,9 @@
   "database": {
     "url": null
   },
+  "cookie": {
+    "secret": null
+  },
   "frontendUrl": "http://localhost:5173",
   "hashSaltRounds": 10,
   "logLevel": "debug",
@@ -21,16 +24,16 @@
   "token": {
     "secret": null,
     "access": {
-      "expiresIn": 86400
+      "expiresIn": 1800
     },
     "refresh": {
       "expiresIn": 604800
     },
     "emailVerification": {
-      "expiresIn": 86400
+      "expiresIn": 43200
     },
     "resetPassword": {
-      "expiresIn": 3600
+      "expiresIn": 1800
     }
   }
 }

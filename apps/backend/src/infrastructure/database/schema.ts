@@ -11,3 +11,13 @@ export const users = pgTable('users', {
   isDeleted: boolean('is_deleted').notNull().default(false),
   createdAt: timestamp('created_at').notNull().defaultNow(),
 });
+
+export const blacklistedRefreshTokens = pgTable('blacklisted_refresh_tokens', {
+  id: uuid().primaryKey(),
+  userId: uuid('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  tokenHash: text('token_hash').notNull().unique(),
+  blacklistedAt: timestamp('blacklisted_at').notNull().defaultNow(),
+  expiresAt: timestamp('expires_at').notNull(),
+});

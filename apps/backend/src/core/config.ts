@@ -16,6 +16,9 @@ const configSchema = Type.Object({
   database: Type.Object({
     url: Type.String({ minLength: 1 }),
   }),
+  cookie: Type.Object({
+    secret: Type.String({ minLength: 1 }),
+  }),
   frontendUrl: Type.String({ minLength: 1 }),
   hashSaltRounds: Type.Number({
     minimum: 5,

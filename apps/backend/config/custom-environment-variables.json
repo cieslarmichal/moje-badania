@@ -10,6 +10,9 @@
   "sendGrid": {
     "apiKey": "SENDGRID_API_KEY"
   },
+  "cookie": {
+    "secret": "COOKIE_SECRET"
+  },
   "token": {
     "secret": "TOKEN_SECRET"
   }
