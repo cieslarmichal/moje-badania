@@ -34,10 +34,12 @@
       "secret": null,
       "expiresIn": 604800
     },
-    "emailVerification": {
+    "accountVerification": {
+      "secret": null,
       "expiresIn": 43200
     },
     "resetPassword": {
+      "secret": null,
       "expiresIn": 1800
     }
   }

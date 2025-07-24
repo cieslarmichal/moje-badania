@@ -19,6 +19,12 @@
     },
     "refresh": {
       "secret": "REFRESH_TOKEN_SECRET"
+    },
+    "accountVerification": {
+      "secret": "ACCOUNT_VERIFICATION_TOKEN_SECRET"
+    },
+    "resetPassword": {
+      "secret": "RESET_PASSWORD_TOKEN_SECRET"
     }
   }
 }

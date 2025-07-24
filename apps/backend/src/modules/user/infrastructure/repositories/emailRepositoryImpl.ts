@@ -33,11 +33,11 @@ export class EmailRepositoryImpl implements EmailRepository {
     return this.mapToEmail(email);
   }
 
-  public async updateStatus(id: string, status: EmailStatus): Promise<Email | null> {
+  public async updateStatus(id: string, status: EmailStatus): Promise<Email> {
     const [email] = await this.database.db.update(emails).set({ status }).where(eq(emails.id, id)).returning();
 
     if (!email) {
-      return null;
+      throw new Error('Failed to update email');
     }
 
     return this.mapToEmail(email);

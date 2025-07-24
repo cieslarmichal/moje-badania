@@ -27,10 +27,12 @@ const configSchema = Type.Object({
       secret: Type.String({ minLength: 1 }),
       expiresIn: Type.Number({ minimum: 86400 }),
     }),
-    emailVerification: Type.Object({
+    accountVerification: Type.Object({
+      secret: Type.String({ minLength: 1 }),
       expiresIn: Type.Number({ minimum: 3600 }),
     }),
     resetPassword: Type.Object({
+      secret: Type.String({ minLength: 1 }),
       expiresIn: Type.Number({ minimum: 1800 }),
     }),
   }),

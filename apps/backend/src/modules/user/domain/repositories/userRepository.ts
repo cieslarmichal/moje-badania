@@ -19,6 +19,6 @@ export interface UserRepository {
   create(userData: CreateUserData): Promise<User>;
   findById(id: string): Promise<User | null>;
   findByEmail(email: string): Promise<User | null>;
-  update(id: string, userData: UpdateUserData): Promise<User | null>;
+  update(id: string, userData: UpdateUserData): Promise<User>;
   markAsDeleted(id: string): Promise<void>;
 }

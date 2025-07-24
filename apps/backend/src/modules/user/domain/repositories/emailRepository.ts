@@ -9,7 +9,7 @@ export interface CreateEmailData {
 
 export interface EmailRepository {
   create(emailData: CreateEmailData): Promise<Email>;
-  updateStatus(id: string, status: EmailStatus): Promise<Email | null>;
+  updateStatus(id: string, status: EmailStatus): Promise<Email>;
   findAllPending(): Promise<Email[]>;
   findById(id: string): Promise<Email | null>;
 }

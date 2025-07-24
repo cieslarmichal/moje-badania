@@ -45,10 +45,14 @@ export class UserRepositoryImpl implements UserRepository {
     return user ? this.mapToUser(user) : null;
   }
 
-  public async update(id: string, userData: UpdateUserData): Promise<User | null> {
+  public async update(id: string, userData: UpdateUserData): Promise<User> {
     const [updatedUser] = await this.database.db.update(users).set(userData).where(eq(users.id, id)).returning();
 
-    return updatedUser ? this.mapToUser(updatedUser) : null;
+    if (!updatedUser) {
+      throw new Error('Failed to update user');
+    }
+
+    return this.mapToUser(updatedUser);
   }
 
   public async markAsDeleted(id: string): Promise<void> {
