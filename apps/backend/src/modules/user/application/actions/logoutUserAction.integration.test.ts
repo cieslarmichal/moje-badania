@@ -3,6 +3,7 @@ import { beforeEach, afterEach, describe, expect, it } from 'vitest';
 import { Generator } from '../../../../../tests/generator.ts';
 import { CryptoService } from '../../../../common/crypto/cryptoService.ts';
 import { UnauthorizedAccessError } from '../../../../common/errors/unathorizedAccessError.ts';
+import type { LoggerService } from '../../../../common/logger/loggerService.ts';
 import { createConfig, type Config } from '../../../../core/config.ts';
 import { Database } from '../../../../infrastructure/database/database.ts';
 import { blacklistedRefreshTokens, users } from '../../../../infrastructure/database/schema.ts';
@@ -21,6 +22,7 @@ describe('LogoutUserAction', () => {
   let createUserAction: CreateUserAction;
   let loginUserAction: LoginUserAction;
   let logoutUserAction: LogoutUserAction;
+  let loggerService: LoggerService;
   let config: Config;
 
   beforeEach(async () => {
@@ -28,14 +30,21 @@ describe('LogoutUserAction', () => {
     database = new Database({ url: config.database.url });
     userRepository = new UserRepositoryImpl(database);
     refreshTokenRepository = new RefreshTokenRepositoryImpl(database);
-    createUserAction = new CreateUserAction(userRepository);
-    loginUserAction = new LoginUserAction(userRepository, config);
-    logoutUserAction = new LogoutUserAction(refreshTokenRepository, config);
+
+    loggerService = {
+      debug: () => {},
+      info: () => {},
+      warn: () => {},
+      error: () => {},
+    } as unknown as LoggerService;
+
+    createUserAction = new CreateUserAction(userRepository, loggerService);
+    loginUserAction = new LoginUserAction(userRepository, config, loggerService);
+    logoutUserAction = new LogoutUserAction(refreshTokenRepository, config, loggerService);
 
     await database.db.delete(blacklistedRefreshTokens);
     await database.db.delete(users);
   });
-
   afterEach(async () => {
     await database.db.delete(blacklistedRefreshTokens);
     await database.db.delete(users);

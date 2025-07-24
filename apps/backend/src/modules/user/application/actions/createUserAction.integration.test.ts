@@ -3,6 +3,7 @@ import { beforeEach, afterEach, describe, expect, it } from 'vitest';
 
 import { Generator } from '../../../../../tests/generator.ts';
 import { ResourceAlreadyExistsError } from '../../../../common/errors/resourceAlreadyExistsError.ts';
+import type { LoggerService } from '../../../../common/logger/loggerService.ts';
 import { createConfig } from '../../../../core/config.ts';
 import { Database } from '../../../../infrastructure/database/database.ts';
 import { users } from '../../../../infrastructure/database/schema.ts';
@@ -15,16 +16,24 @@ describe('CreateUserAction', () => {
   let database: Database;
   let userRepository: UserRepositoryImpl;
   let createUserAction: CreateUserAction;
+  let loggerService: LoggerService;
 
   beforeEach(async () => {
     const config = createConfig();
     database = new Database({ url: config.database.url });
     userRepository = new UserRepositoryImpl(database);
-    createUserAction = new CreateUserAction(userRepository);
+
+    loggerService = {
+      debug: () => {},
+      info: () => {},
+      warn: () => {},
+      error: () => {},
+    } as unknown as LoggerService;
+
+    createUserAction = new CreateUserAction(userRepository, loggerService);
 
     await database.db.delete(users);
   });
-
   afterEach(async () => {
     await database.db.delete(users);
     await database.close();

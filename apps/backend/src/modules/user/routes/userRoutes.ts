@@ -3,6 +3,7 @@ import { Type, type Static } from '@sinclair/typebox';
 import type { FastifyInstance } from 'fastify';
 
 import { createAuthenticationMiddleware, createAuthorizationMiddleware } from '../../../common/auth/authMiddleware.ts';
+import { LoggerServiceFactory } from '../../../common/logger/loggerServiceFactory.ts';
 import type { Config } from '../../../core/config.ts';
 import type { Database } from '../../../infrastructure/database/database.ts';
 import { CreateUserAction } from '../application/actions/createUserAction.ts';
@@ -56,13 +57,15 @@ export async function userRoutes(
 
   const userRepository = new UserRepositoryImpl(deps.database);
   const refreshTokenRepository = new RefreshTokenRepositoryImpl(deps.database);
-  const createUserAction = new CreateUserAction(userRepository);
-  const getUserByIdAction = new GetUserByIdAction(userRepository);
-  const updateUserAction = new UpdateUserAction(userRepository);
-  const deleteUserAction = new DeleteUserAction(userRepository);
-  const loginUserAction = new LoginUserAction(userRepository, deps.config);
-  const refreshTokenAction = new RefreshTokenAction(userRepository, refreshTokenRepository, deps.config);
-  const logoutUserAction = new LogoutUserAction(refreshTokenRepository, deps.config);
+  const loggerService = LoggerServiceFactory.create({ logLevel: deps.config.logLevel });
+
+  const createUserAction = new CreateUserAction(userRepository, loggerService);
+  const getUserByIdAction = new GetUserByIdAction(userRepository, loggerService);
+  const updateUserAction = new UpdateUserAction(userRepository, loggerService);
+  const deleteUserAction = new DeleteUserAction(userRepository, loggerService);
+  const loginUserAction = new LoginUserAction(userRepository, deps.config, loggerService);
+  const refreshTokenAction = new RefreshTokenAction(userRepository, refreshTokenRepository, deps.config, loggerService);
+  const logoutUserAction = new LogoutUserAction(refreshTokenRepository, deps.config, loggerService);
 
   const authenticationMiddleware = createAuthenticationMiddleware(deps.config);
   const authorizationMiddleware = createAuthorizationMiddleware();

@@ -3,6 +3,7 @@ import { beforeEach, afterEach, describe, expect, it } from 'vitest';
 
 import { Generator } from '../../../../../tests/generator.ts';
 import { UnauthorizedAccessError } from '../../../../common/errors/unathorizedAccessError.ts';
+import type { LoggerService } from '../../../../common/logger/loggerService.ts';
 import { createConfig, type Config } from '../../../../core/config.ts';
 import { Database } from '../../../../infrastructure/database/database.ts';
 import { users } from '../../../../infrastructure/database/schema.ts';
@@ -17,18 +18,26 @@ describe('LoginUserAction', () => {
   let userRepository: UserRepositoryImpl;
   let createUserAction: CreateUserAction;
   let loginUserAction: LoginUserAction;
+  let loggerService: LoggerService;
   let config: Config;
 
   beforeEach(async () => {
     config = createConfig();
     database = new Database({ url: config.database.url });
     userRepository = new UserRepositoryImpl(database);
-    createUserAction = new CreateUserAction(userRepository);
-    loginUserAction = new LoginUserAction(userRepository, config);
+
+    loggerService = {
+      debug: () => {},
+      info: () => {},
+      warn: () => {},
+      error: () => {},
+    } as unknown as LoggerService;
+
+    createUserAction = new CreateUserAction(userRepository, loggerService);
+    loginUserAction = new LoginUserAction(userRepository, config, loggerService);
 
     await database.db.delete(users);
   });
-
   afterEach(async () => {
     await database.db.delete(users);
     await database.close();

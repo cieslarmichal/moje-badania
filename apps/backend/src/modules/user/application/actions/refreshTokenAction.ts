@@ -3,6 +3,7 @@ import jwt, { type JwtPayload } from 'jsonwebtoken';
 import type { TokenPayload } from '../../../../common/auth/tokenPayload.ts';
 import { CryptoService } from '../../../../common/crypto/cryptoService.ts';
 import { UnauthorizedAccessError } from '../../../../common/errors/unathorizedAccessError.ts';
+import type { LoggerService } from '../../../../common/logger/loggerService.ts';
 import type { Config } from '../../../../core/config.ts';
 import type { RefreshTokenRepository } from '../../domain/repositories/refreshTokenRepository.ts';
 import type { UserRepository } from '../../domain/repositories/userRepository.ts';
@@ -20,14 +21,26 @@ export class RefreshTokenAction {
   private readonly config: Config;
   private readonly userRepository: UserRepository;
   private readonly refreshTokenRepository: RefreshTokenRepository;
+  private readonly loggerService: LoggerService;
 
-  public constructor(userRepository: UserRepository, refreshTokenRepository: RefreshTokenRepository, config: Config) {
+  public constructor(
+    userRepository: UserRepository,
+    refreshTokenRepository: RefreshTokenRepository,
+    config: Config,
+    loggerService: LoggerService,
+  ) {
     this.userRepository = userRepository;
     this.refreshTokenRepository = refreshTokenRepository;
     this.config = config;
+    this.loggerService = loggerService;
   }
 
   public async execute(data: RefreshTokenData): Promise<RefreshTokenResult> {
+    this.loggerService.debug({
+      message: 'Starting token refresh',
+      hasRefreshToken: !!data.refreshToken,
+    });
+
     if (!data.refreshToken) {
       throw new UnauthorizedAccessError({
         reason: 'Refresh token not provided',
@@ -73,6 +86,12 @@ export class RefreshTokenAction {
 
       const refreshToken = jwt.sign(newPayload, this.config.token.refresh.secret, {
         expiresIn: this.config.token.refresh.expiresIn,
+      });
+
+      this.loggerService.info({
+        message: 'Token refreshed successfully',
+        userId: user.id,
+        email: user.email,
       });
 
       return {
