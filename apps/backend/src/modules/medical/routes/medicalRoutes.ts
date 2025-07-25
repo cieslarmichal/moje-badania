@@ -2,19 +2,18 @@ import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import { Type } from '@sinclair/typebox';
 import type { FastifyInstance } from 'fastify';
 
-import { createAuthenticationMiddleware, type AuthenticatedRequest } from '../../../common/auth/authMiddleware.ts';
-import { LoggerServiceFactory } from '../../../common/logger/loggerServiceFactory.ts';
+import { createAuthenticationMiddleware } from '../../../common/auth/authMiddleware.ts';
+import type { LoggerService } from '../../../common/logger/loggerService.ts';
 import { S3ClientFactory } from '../../../common/s3/s3ClientFactory.ts';
-import { UserFileService } from '../../../common/s3/userFileService.ts';
+import { S3Service } from '../../../common/s3/s3Service.ts';
 import type { Config } from '../../../core/config.ts';
 import type { Database } from '../../../infrastructure/database/database.ts';
 
 export async function userFileRoutes(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   fastify: FastifyInstance<any, any, any, any, TypeBoxTypeProvider>,
-  deps: { database: Database; config: Config },
+  deps: { database: Database; config: Config; loggerService: LoggerService },
 ): Promise<void> {
-  const loggerService = LoggerServiceFactory.create({ logLevel: deps.config.logLevel });
   const authenticationMiddleware = createAuthenticationMiddleware(deps.config);
 
   // Initialize S3 client and user file service
@@ -25,10 +24,10 @@ export async function userFileRoutes(
     endpoint: deps.config.aws.endpoint,
   });
 
-  const userFileService = new UserFileService(s3Client, 'user-files-bucket'); // Configure bucket name
+  const s3Service = new S3Service(s3Client);
 
   // Upload file endpoint
-  fastify.post('/files/upload', {
+  fastify.post('/medical-documents', {
     schema: {
       consumes: ['multipart/form-data'],
       response: {
@@ -90,11 +89,10 @@ export async function userFileRoutes(
     },
   });
 
-  // Get file URL endpoint
-  fastify.get('/files/:fileName/url', {
+  fastify.get('/medical-documents/:documentId', {
     schema: {
       params: Type.Object({
-        fileName: Type.String({ minLength: 1 }),
+        documentId: Type.String({ minLength: 1 }),
       }),
       response: {
         200: Type.Object({
@@ -134,8 +132,7 @@ export async function userFileRoutes(
     },
   });
 
-  // List user files endpoint
-  fastify.get('/files', {
+  fastify.get('/medical-documents/', {
     schema: {
       querystring: Type.Object({
         prefix: Type.Optional(Type.String()),
@@ -200,11 +197,10 @@ export async function userFileRoutes(
     },
   });
 
-  // Delete file endpoint
-  fastify.delete('/files/:fileName', {
+  fastify.delete('/medical-documents/:documentId', {
     schema: {
       params: Type.Object({
-        fileName: Type.String({ minLength: 1 }),
+        documentId: Type.String({ minLength: 1 }),
       }),
       response: {
         204: Type.Null(),
@@ -242,42 +238,7 @@ export async function userFileRoutes(
     },
   });
 
-  // Get storage stats endpoint
-  fastify.get('/files/stats', {
-    schema: {
-      response: {
-        200: Type.Object({
-          fileCount: Type.Number(),
-          totalSize: Type.Number(),
-          lastModified: Type.Optional(Type.String({ format: 'date-time' })),
-        }),
-      },
-    },
-    preHandler: [authenticationMiddleware],
-    handler: async (request, reply) => {
-      try {
-        const userId = request.user!.userId;
-        const stats = await userFileService.getUserStorageStats(userId);
-
-        return reply.send({
-          fileCount: stats.fileCount,
-          totalSize: stats.totalSize,
-          lastModified: stats.lastModified?.toISOString(),
-        });
-      } catch (error) {
-        loggerService.error({
-          message: 'Error getting storage stats',
-          userId: request.user?.userId,
-          error: error instanceof Error ? error.message : 'Unknown error',
-        });
-
-        return reply.status(500).send({ error: 'Failed to get storage stats' });
-      }
-    },
-  });
-
-  // Delete all user files endpoint (for GDPR compliance)
-  fastify.delete('/files', {
+  fastify.delete('/medical-documents', {
     schema: {
       response: {
         204: Type.Null(),
@@ -285,26 +246,16 @@ export async function userFileRoutes(
     },
     preHandler: [authenticationMiddleware],
     handler: async (request, reply) => {
-      try {
-        const userId = request.user!.userId;
+      const userId = request.user!.userId;
 
-        await userFileService.deleteAllUserFiles(userId);
+      await userFileService.deleteAllUserFiles(userId);
 
-        loggerService.info({
-          message: 'All user files deleted successfully',
-          userId,
-        });
+      loggerService.info({
+        message: 'All user files deleted successfully',
+        userId,
+      });
 
-        return reply.status(204).send();
-      } catch (error) {
-        loggerService.error({
-          message: 'Error deleting all user files',
-          userId: request.user?.userId,
-          error: error instanceof Error ? error.message : 'Unknown error',
-        });
-
-        return reply.status(500).send({ error: 'Failed to delete all files' });
-      }
+      return reply.status(204).send();
     },
   });
 }

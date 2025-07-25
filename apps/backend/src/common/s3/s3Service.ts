@@ -14,7 +14,6 @@ import { type Readable } from 'node:stream';
 import { OperationNotValidError } from '../errors/operationNotValidError.ts';
 
 export interface UploadBlobPayload {
-  readonly bucketName: string;
   readonly blobId: string;
   readonly userId: string;
   readonly data: Readable;
@@ -22,34 +21,13 @@ export interface UploadBlobPayload {
   readonly attachmentName?: string;
 }
 
-export interface UploadBlobResult {
-  readonly location: string;
-  readonly key: string;
-}
-
-export interface GetBlobSignedUrlPayload {
-  readonly blobId: string;
-  readonly bucketName: string;
-  readonly userId: string;
-}
-
-export interface BlobExistsPayload {
-  readonly blobId: string;
-  readonly bucketName: string;
-  readonly userId: string;
-}
-
-export interface DeleteBlobPayload {
-  readonly blobId: string;
-  readonly bucketName: string;
-  readonly userId: string;
-}
-
 export class S3Service {
   private readonly s3Client: S3Client;
+  private readonly bucketName: string;
 
-  public constructor(s3Client: S3Client) {
+  public constructor(s3Client: S3Client, bucketName: string) {
     this.s3Client = s3Client;
+    this.bucketName = bucketName;
   }
 
   private getUserPrefix(userId: string): string {
@@ -60,13 +38,13 @@ export class S3Service {
     return `${this.getUserPrefix(userId)}${blobId}`;
   }
 
-  public async uploadBlob(payload: UploadBlobPayload): Promise<UploadBlobResult> {
-    const { bucketName, blobId, userId, data, contentType, attachmentName } = payload;
+  public async uploadBlob(payload: UploadBlobPayload): Promise<string> {
+    const { blobId, userId, data, contentType, attachmentName } = payload;
 
     const blobKey = this.getBlobKey(userId, blobId);
 
     const putObjectInput: PutObjectCommandInput = {
-      Bucket: bucketName,
+      Bucket: this.bucketName,
       Key: blobKey,
       Body: data,
       ContentType: contentType,
@@ -83,28 +61,18 @@ export class S3Service {
 
     const { Location } = await upload.done();
 
-    return {
-      location: Location as string,
-      key: blobKey,
-    };
+    return Location as string;
   }
 
-  public async getBlobSignedUrl(payload: GetBlobSignedUrlPayload): Promise<string> {
-    const { blobId, bucketName, userId } = payload;
-
+  public async getBlobSignedUrl(userId: string, blobId: string): Promise<string> {
     const blobKey = this.getBlobKey(userId, blobId);
 
-    const exists = await this.blobExists({
-      blobId,
-      bucketName,
-      userId,
-    });
+    const exists = await this.blobExists(userId, blobId);
 
     if (!exists) {
       throw new OperationNotValidError({
         reason: 'Resource does not exist in user storage.',
         blobId,
-        bucketName,
         userId,
       });
     }
@@ -112,7 +80,7 @@ export class S3Service {
     const url = await getSignedUrl(
       this.s3Client,
       new GetObjectCommand({
-        Bucket: bucketName,
+        Bucket: this.bucketName,
         Key: blobKey,
       }),
       { expiresIn: 86400 },
@@ -121,15 +89,13 @@ export class S3Service {
     return url;
   }
 
-  public async blobExists(payload: BlobExistsPayload): Promise<boolean> {
-    const { blobId, bucketName, userId } = payload;
-
+  public async blobExists(userId: string, blobId: string): Promise<boolean> {
     const blobKey = this.getBlobKey(userId, blobId);
 
     try {
       await this.s3Client.send(
         new HeadObjectCommand({
-          Bucket: bucketName,
+          Bucket: this.bucketName,
           Key: blobKey,
         }),
       );
@@ -139,42 +105,35 @@ export class S3Service {
     }
   }
 
-  public async deleteBlob(payload: DeleteBlobPayload): Promise<void> {
-    const { blobId, bucketName, userId } = payload;
-
+  public async deleteBlob(userId: string, blobId: string): Promise<void> {
     const blobKey = this.getBlobKey(userId, blobId);
 
-    const exists = await this.blobExists({
-      blobId,
-      bucketName,
-      userId,
-    });
+    const exists = await this.blobExists(userId, blobId);
 
     if (!exists) {
       throw new OperationNotValidError({
         reason: 'Resource does not exist in user storage.',
         blobId,
-        bucketName,
         userId,
       });
     }
 
     const command = new DeleteObjectCommand({
-      Bucket: bucketName,
+      Bucket: this.bucketName,
       Key: blobKey,
     });
 
     await this.s3Client.send(command);
   }
 
-  public async deleteAllUserFiles(bucketName: string, userId: string): Promise<void> {
+  public async deleteAllUserFiles(userId: string): Promise<void> {
     const userPrefix = this.getUserPrefix(userId);
 
     let continuationToken: string | undefined = undefined;
 
     do {
       const listCommand = new ListObjectsV2Command({
-        Bucket: bucketName,
+        Bucket: this.bucketName,
         Prefix: userPrefix,
         ContinuationToken: continuationToken,
       });
@@ -185,7 +144,7 @@ export class S3Service {
         for (const object of listResult.Contents) {
           if (object.Key) {
             const deleteCommand = new DeleteObjectCommand({
-              Bucket: bucketName,
+              Bucket: this.bucketName,
               Key: object.Key,
             });
 

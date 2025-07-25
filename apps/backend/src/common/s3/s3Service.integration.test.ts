@@ -3,6 +3,7 @@ import { createReadStream } from 'node:fs';
 import path from 'path';
 import { expect, describe, it, beforeEach, afterEach } from 'vitest';
 
+import { createConfig } from '../../core/config.ts';
 import { OperationNotValidError } from '../errors/operationNotValidError.ts';
 import { awsRegions } from '../types/awsRegion.ts';
 
@@ -14,10 +15,10 @@ describe('S3Service', () => {
   let s3Service: S3Service;
   let s3TestUtils: S3TestUtils;
 
+  const config = createConfig();
   const resourcesDirectory = path.resolve(__dirname, '../../../../../resources');
   const sampleFileName = 'sample_image.jpg';
   const blobId = randomUUID();
-  const bucketName = 'test-user-storage';
   const userId1 = randomUUID();
   const userId2 = randomUUID();
 
@@ -29,32 +30,31 @@ describe('S3Service', () => {
       endpoint: 'http://127.0.0.1:4566',
     });
 
-    s3Service = new S3Service(s3Client);
+    s3Service = new S3Service(s3Client, config.aws.bucketName);
     s3TestUtils = new S3TestUtils(s3Client);
 
-    await s3TestUtils.createBucket(bucketName);
+    await s3TestUtils.createBucket(config.aws.bucketName);
   });
 
   afterEach(async () => {
-    await s3TestUtils.deleteBucket(bucketName);
+    await s3TestUtils.deleteBucket(config.aws.bucketName);
   });
 
   describe('uploadBlob', () => {
     it('uploads file with user-specific prefix and generates blob ID', async () => {
       const filePath = path.join(resourcesDirectory, sampleFileName);
 
-      const result = await s3Service.uploadBlob({
-        bucketName,
+      const url = await s3Service.uploadBlob({
         blobId,
         userId: userId1,
         data: createReadStream(filePath),
         contentType: 'image/jpg',
       });
 
-      expect(result.location).toBeDefined();
-      expect(result.key).toBe(`users/${userId1}/${blobId}`);
+      expect(url).toBeDefined();
+      expect(url).toContain(`users/${userId1}/${blobId}`);
 
-      const exists = await s3TestUtils.objectExists(bucketName, `users/${userId1}/${blobId}`);
+      const exists = await s3TestUtils.objectExists(config.aws.bucketName, `users/${userId1}/${blobId}`);
       expect(exists).toBe(true);
     });
 
@@ -64,7 +64,6 @@ describe('S3Service', () => {
       const blobId2 = randomUUID();
 
       await s3Service.uploadBlob({
-        bucketName,
         blobId: blobId1,
         userId: userId1,
         data: createReadStream(filePath),
@@ -72,15 +71,14 @@ describe('S3Service', () => {
       });
 
       await s3Service.uploadBlob({
-        bucketName,
         blobId: blobId2,
         userId: userId2,
         data: createReadStream(filePath),
         contentType: 'image/jpg',
       });
 
-      const user1Exists = await s3TestUtils.objectExists(bucketName, `users/${userId1}/${blobId1}`);
-      const user2Exists = await s3TestUtils.objectExists(bucketName, `users/${userId2}/${blobId2}`);
+      const user1Exists = await s3TestUtils.objectExists(config.aws.bucketName, `users/${userId1}/${blobId1}`);
+      const user2Exists = await s3TestUtils.objectExists(config.aws.bucketName, `users/${userId2}/${blobId2}`);
 
       expect(user1Exists).toBe(true);
       expect(user2Exists).toBe(true);
@@ -94,18 +92,13 @@ describe('S3Service', () => {
       const testBlobId = randomUUID();
 
       await s3Service.uploadBlob({
-        bucketName,
         blobId: testBlobId,
         userId: userId1,
         data: createReadStream(filePath),
         contentType: 'image/jpg',
       });
 
-      const exists = await s3Service.blobExists({
-        bucketName,
-        blobId: testBlobId,
-        userId: userId1,
-      });
+      const exists = await s3Service.blobExists(userId1, testBlobId);
 
       expect(exists).toBe(true);
     });
@@ -115,18 +108,13 @@ describe('S3Service', () => {
       const testBlobId = randomUUID();
 
       await s3Service.uploadBlob({
-        bucketName,
         blobId: testBlobId,
         userId: userId1,
         data: createReadStream(filePath),
         contentType: 'image/jpg',
       });
 
-      const exists = await s3Service.blobExists({
-        bucketName,
-        blobId: testBlobId,
-        userId: userId2,
-      });
+      const exists = await s3Service.blobExists(userId2, testBlobId);
 
       expect(exists).toBe(false);
     });
@@ -138,31 +126,18 @@ describe('S3Service', () => {
       const testBlobId = randomUUID();
 
       await s3Service.uploadBlob({
-        bucketName,
         blobId: testBlobId,
         userId: userId1,
         data: createReadStream(filePath),
         contentType: 'image/jpg',
       });
 
-      const existsBefore = await s3Service.blobExists({
-        bucketName,
-        blobId: testBlobId,
-        userId: userId1,
-      });
+      const existsBefore = await s3Service.blobExists(userId1, testBlobId);
       expect(existsBefore).toBe(true);
 
-      await s3Service.deleteBlob({
-        bucketName,
-        blobId: testBlobId,
-        userId: userId1,
-      });
+      await s3Service.deleteBlob(userId1, testBlobId);
 
-      const existsAfter = await s3Service.blobExists({
-        bucketName,
-        blobId: testBlobId,
-        userId: userId1,
-      });
+      const existsAfter = await s3Service.blobExists(userId1, testBlobId);
       expect(existsAfter).toBe(false);
     });
 
@@ -171,26 +146,15 @@ describe('S3Service', () => {
       const testBlobId = randomUUID();
 
       await s3Service.uploadBlob({
-        bucketName,
         blobId: testBlobId,
         userId: userId1,
         data: createReadStream(filePath),
         contentType: 'image/jpg',
       });
 
-      await expect(
-        s3Service.deleteBlob({
-          bucketName,
-          blobId: testBlobId,
-          userId: userId2,
-        }),
-      ).rejects.toThrow(OperationNotValidError);
+      await expect(s3Service.deleteBlob(userId2, testBlobId)).rejects.toThrow(OperationNotValidError);
 
-      const exists = await s3Service.blobExists({
-        bucketName,
-        blobId: testBlobId,
-        userId: userId1,
-      });
+      const exists = await s3Service.blobExists(userId1, testBlobId);
       expect(exists).toBe(true);
     });
   });
@@ -201,18 +165,13 @@ describe('S3Service', () => {
       const testBlobId = randomUUID();
 
       await s3Service.uploadBlob({
-        bucketName,
         blobId: testBlobId,
         userId: userId1,
         data: createReadStream(filePath),
         contentType: 'image/jpg',
       });
 
-      const url = await s3Service.getBlobSignedUrl({
-        bucketName,
-        blobId: testBlobId,
-        userId: userId1,
-      });
+      const url = await s3Service.getBlobSignedUrl(userId1, testBlobId);
 
       expect(url).toBeDefined();
       expect(typeof url).toBe('string');
@@ -224,20 +183,13 @@ describe('S3Service', () => {
       const testBlobId = randomUUID();
 
       await s3Service.uploadBlob({
-        bucketName,
         blobId: testBlobId,
         userId: userId1,
         data: createReadStream(filePath),
         contentType: 'image/jpg',
       });
 
-      await expect(
-        s3Service.getBlobSignedUrl({
-          bucketName,
-          blobId: testBlobId,
-          userId: userId2,
-        }),
-      ).rejects.toThrow(OperationNotValidError);
+      await expect(s3Service.getBlobSignedUrl(userId2, testBlobId)).rejects.toThrow(OperationNotValidError);
     });
   });
 
@@ -249,7 +201,6 @@ describe('S3Service', () => {
       const blobId3 = randomUUID();
 
       await s3Service.uploadBlob({
-        bucketName,
         blobId: blobId1,
         userId: userId1,
         data: createReadStream(filePath),
@@ -257,7 +208,6 @@ describe('S3Service', () => {
       });
 
       await s3Service.uploadBlob({
-        bucketName,
         blobId: blobId2,
         userId: userId1,
         data: createReadStream(filePath),
@@ -265,33 +215,20 @@ describe('S3Service', () => {
       });
 
       await s3Service.uploadBlob({
-        bucketName,
         blobId: blobId3,
         userId: userId2,
         data: createReadStream(filePath),
         contentType: 'image/jpg',
       });
 
-      await s3Service.deleteAllUserFiles(bucketName, userId1);
+      await s3Service.deleteAllUserFiles(userId1);
 
-      const user1File1Exists = await s3Service.blobExists({
-        bucketName,
-        blobId: blobId1,
-        userId: userId1,
-      });
-      const user1File2Exists = await s3Service.blobExists({
-        bucketName,
-        blobId: blobId2,
-        userId: userId1,
-      });
+      const user1File1Exists = await s3Service.blobExists(userId1, blobId1);
+      const user1File2Exists = await s3Service.blobExists(userId1, blobId2);
       expect(user1File1Exists).toBe(false);
       expect(user1File2Exists).toBe(false);
 
-      const user2FileExists = await s3Service.blobExists({
-        bucketName,
-        blobId: blobId3,
-        userId: userId2,
-      });
+      const user2FileExists = await s3Service.blobExists(userId2, blobId3);
       expect(user2FileExists).toBe(true);
     });
   });
