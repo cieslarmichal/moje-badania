@@ -29,3 +29,16 @@ export const emails = pgTable('emails', {
   status: varchar({ length: 16 }).notNull().default('pending'),
   createdAt: timestamp('created_at').notNull().defaultNow(),
 });
+
+export const medicalDocuments = pgTable('medical_documents', {
+  id: uuid().primaryKey(),
+  userId: uuid('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  documentId: uuid('document_id').notNull().unique(),
+  fileName: varchar('file_name', { length: 255 }).notNull(),
+  type: varchar('type', { length: 32 }).notNull(),
+  notes: text('notes').notNull(),
+  examinedAt: timestamp('examined_at').notNull(),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+});
