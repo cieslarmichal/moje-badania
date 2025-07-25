@@ -37,7 +37,7 @@ export class RefreshTokenAction {
 
   public async execute(data: RefreshTokenData): Promise<RefreshTokenResult> {
     this.loggerService.debug({
-      message: 'Starting token refresh',
+      message: 'Refreshing tokens...',
       hasRefreshToken: !!data.refreshToken,
     });
 
@@ -89,7 +89,7 @@ export class RefreshTokenAction {
       });
 
       this.loggerService.info({
-        message: 'Token refreshed successfully',
+        message: 'Tokens refreshed successfully.',
         userId: user.id,
         email: user.email,
       });

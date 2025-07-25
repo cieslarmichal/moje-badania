@@ -1,0 +1,29 @@
+import type { MedicalRecord } from '../types/medicalRecord.ts';
+
+export interface CreateMedicalRecordData {
+  readonly userId: string;
+  readonly fileId: string;
+  readonly fileName: string;
+  readonly type: string;
+  readonly notes: string;
+  readonly examinedAt: Date;
+}
+
+export interface UpdateMedicalRecordData {
+  readonly notes?: string;
+  readonly examinedAt?: Date;
+}
+
+export interface FindManyMedicalRecordsParams {
+  readonly userId: string;
+  readonly type?: string;
+}
+
+export interface MedicalRecordRepository {
+  create(data: CreateMedicalRecordData): Promise<MedicalRecord>;
+  update(id: string, data: UpdateMedicalRecordData): Promise<MedicalRecord>;
+  findMany(params: FindManyMedicalRecordsParams): Promise<MedicalRecord[]>;
+  findById(id: string): Promise<MedicalRecord | null>;
+  delete(id: string): Promise<void>;
+  deleteByUserId(userId: string): Promise<void>;
+}

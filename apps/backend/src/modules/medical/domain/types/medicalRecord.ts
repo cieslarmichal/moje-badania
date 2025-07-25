@@ -1,7 +1,7 @@
-export interface MedicalDocument {
+export interface MedicalRecord {
   readonly id: string;
   readonly userId: string;
-  readonly documentId: string;
+  readonly fileId: string;
   readonly fileName: string;
   readonly type: string;
   readonly notes: string;

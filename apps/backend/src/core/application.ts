@@ -33,13 +33,7 @@ export class Application {
     const emailService = new EmailServiceImpl(httpService, config);
 
     this.tokenCleanupService = new TokenCleanupService(refreshTokenRepository, loggerService);
-    this.emailProcessingService = new EmailProcessingService(
-      emailRepository,
-      emailService,
-      loggerService,
-      10000, // 10 seconds
-      3, // max retries
-    );
+    this.emailProcessingService = new EmailProcessingService(emailRepository, emailService, loggerService);
 
     this.tokenCleanupService.start();
     this.emailProcessingService.start();

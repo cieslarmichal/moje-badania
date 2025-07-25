@@ -30,12 +30,12 @@ export const emails = pgTable('emails', {
   createdAt: timestamp('created_at').notNull().defaultNow(),
 });
 
-export const medicalDocuments = pgTable('medical_documents', {
+export const medicalRecords = pgTable('medical_documents', {
   id: uuid().primaryKey(),
   userId: uuid('user_id')
     .notNull()
     .references(() => users.id, { onDelete: 'cascade' }),
-  documentId: uuid('document_id').notNull().unique(),
+  fileId: uuid('file_id').notNull().unique(),
   fileName: varchar('file_name', { length: 255 }).notNull(),
   type: varchar('type', { length: 32 }).notNull(),
   notes: text('notes').notNull(),

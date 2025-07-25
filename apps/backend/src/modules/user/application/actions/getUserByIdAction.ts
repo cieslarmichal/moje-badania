@@ -14,7 +14,7 @@ export class GetUserByIdAction {
 
   public async execute(id: string): Promise<User> {
     this.loggerService.debug({
-      message: 'Starting get user by id',
+      message: 'Fetching user by id...',
       userId: id,
     });
 
@@ -37,7 +37,7 @@ export class GetUserByIdAction {
     }
 
     this.loggerService.info({
-      message: 'User retrieved successfully',
+      message: 'User fetched successfully.',
       userId: user.id,
       email: user.email,
     });

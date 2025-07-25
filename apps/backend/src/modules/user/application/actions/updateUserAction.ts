@@ -14,7 +14,7 @@ export class UpdateUserAction {
 
   public async execute(id: string, userData: UpdateUserData): Promise<User> {
     this.loggerService.debug({
-      message: 'Starting user update',
+      message: 'Updating user...',
       userId: id,
       updateData: userData,
     });
@@ -32,7 +32,7 @@ export class UpdateUserAction {
     const user = await this.userRepository.update(id, userData);
 
     this.loggerService.info({
-      message: 'User updated successfully',
+      message: 'User updated successfully.',
       userId: user.id,
       email: user.email,
       updatedFields: Object.keys(userData),

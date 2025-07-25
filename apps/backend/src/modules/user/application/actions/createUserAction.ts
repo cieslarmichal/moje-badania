@@ -31,7 +31,7 @@ export class CreateUserAction {
     const normalizedEmail = userData.email.toLowerCase();
 
     this.loggerService.debug({
-      message: 'Starting user creation',
+      message: 'Creating user...',
       email: normalizedEmail,
       firstName: userData.firstName,
       lastName: userData.lastName,
@@ -70,7 +70,7 @@ export class CreateUserAction {
     });
 
     this.loggerService.info({
-      message: 'User created successfully with verification email queued',
+      message: 'User created successfully.',
       userId: user.id,
       email: user.email,
       firstName: user.firstName,

@@ -31,7 +31,7 @@ export class LoginUserAction {
     const normalizedEmail = loginData.email.toLowerCase();
 
     this.loggerService.debug({
-      message: 'Starting user login',
+      message: 'Starting user login...',
       email: normalizedEmail,
     });
 

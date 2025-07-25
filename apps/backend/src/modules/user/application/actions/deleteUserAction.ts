@@ -16,7 +16,7 @@ export class DeleteUserAction {
 
   public async execute(id: string): Promise<void> {
     this.loggerService.debug({
-      message: 'Starting user deletion',
+      message: 'Deleting user...',
       userId: id,
     });
 
@@ -43,7 +43,7 @@ export class DeleteUserAction {
     }
 
     this.loggerService.info({
-      message: 'User deleted successfully',
+      message: 'User deleted successfully.',
       userId: id,
       email: user.email,
     });

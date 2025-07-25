@@ -1,261 +1,91 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import { Type } from '@sinclair/typebox';
 import type { FastifyInstance } from 'fastify';
+import { createWriteStream } from 'node:fs';
+import { pipeline } from 'node:stream/promises';
 
 import { createAuthenticationMiddleware } from '../../../common/auth/authMiddleware.ts';
+import { OperationNotValidError } from '../../../common/errors/operationNotValidError.ts';
 import type { LoggerService } from '../../../common/logger/loggerService.ts';
 import { S3ClientFactory } from '../../../common/s3/s3ClientFactory.ts';
 import { S3Service } from '../../../common/s3/s3Service.ts';
 import type { Config } from '../../../core/config.ts';
 import type { Database } from '../../../infrastructure/database/database.ts';
+import { UserRepositoryImpl } from '../../user/infrastructure/repositories/userRepositoryImpl.ts';
+import { UploadMedicalFileAction } from '../application/uploadMedicalFileAction.ts';
 
-export async function userFileRoutes(
+type AttachedFile = {
+  name: string;
+  filePath: string;
+  contentType: string;
+};
+
+export async function medicalRecordRoutes(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   fastify: FastifyInstance<any, any, any, any, TypeBoxTypeProvider>,
   deps: { database: Database; config: Config; loggerService: LoggerService },
 ): Promise<void> {
   const authenticationMiddleware = createAuthenticationMiddleware(deps.config);
 
-  // Initialize S3 client and user file service
-  const s3Client = S3ClientFactory.create({
-    accessKeyId: deps.config.aws.accessKeyId,
-    secretAccessKey: deps.config.aws.secretAccessKey,
-    region: deps.config.aws.region,
-    endpoint: deps.config.aws.endpoint,
-  });
+  const s3Service = new S3Service(S3ClientFactory.create(deps.config.aws), deps.config.aws.bucketName);
+  const userRepository = new UserRepositoryImpl(deps.database);
+  const uploadMedicalFileAction = new UploadMedicalFileAction(userRepository, deps.loggerService, s3Service);
 
-  const s3Service = new S3Service(s3Client);
-
-  // Upload file endpoint
-  fastify.post('/medical-documents', {
+  fastify.post('/medical-files', {
     schema: {
       consumes: ['multipart/form-data'],
       response: {
         201: Type.Object({
-          success: Type.Boolean(),
-          fileKey: Type.String(),
-          location: Type.String(),
+          fileId: Type.String(),
         }),
       },
     },
     preHandler: [authenticationMiddleware],
     handler: async (request, reply) => {
-      try {
-        const data = await request.file();
+      let attachedFiles: AttachedFile[] = [];
 
-        if (!data) {
-          return reply.status(400).send({ error: 'No file provided' });
+      if (request.isMultipart()) {
+        attachedFiles = [];
+
+        const files = request.files();
+
+        for await (const file of files) {
+          const { filename, file: data } = file;
+
+          const filePath = `/tmp/${filename}`;
+
+          const writer = createWriteStream(filePath);
+
+          await pipeline(data, writer);
+
+          attachedFiles.push({
+            name: filename,
+            filePath,
+            contentType: file.mimetype,
+          });
         }
-
-        const userId = request.user!.userId;
-        const fileName = data.filename || 'unnamed-file';
-        const contentType = data.mimetype || 'application/octet-stream';
-
-        loggerService.info({
-          message: 'User uploading file',
-          userId,
-          fileName,
-          contentType,
-        });
-
-        const result = await userFileService.uploadFile(userId, {
-          blobName: fileName,
-          data: data.file,
-          contentType,
-          attachmentName: fileName,
-        });
-
-        loggerService.info({
-          message: 'File uploaded successfully',
-          userId,
-          fileName,
-          location: result.location,
-        });
-
-        return reply.status(201).send({
-          success: true,
-          fileKey: result.key,
-          location: result.location,
-        });
-      } catch (error) {
-        loggerService.error({
-          message: 'Error uploading file',
-          userId: request.user?.userId,
-          error: error instanceof Error ? error.message : 'Unknown error',
-        });
-
-        return reply.status(500).send({ error: 'Failed to upload file' });
       }
-    },
-  });
 
-  fastify.get('/medical-documents/:documentId', {
-    schema: {
-      params: Type.Object({
-        documentId: Type.String({ minLength: 1 }),
-      }),
-      response: {
-        200: Type.Object({
-          url: Type.String(),
-          expiresIn: Type.Number(),
-        }),
-      },
-    },
-    preHandler: [authenticationMiddleware],
-    handler: async (request, reply) => {
-      try {
-        const { fileName } = request.params;
-        const userId = request.user!.userId;
-
-        const exists = await userFileService.fileExists(userId, { blobName: fileName });
-
-        if (!exists) {
-          return reply.status(404).send({ error: 'File not found' });
-        }
-
-        const url = await userFileService.getFileUrl(userId, { blobName: fileName });
-
-        return reply.send({
-          url,
-          expiresIn: 86400, // 24 hours
+      if (attachedFiles.length !== 1 || !attachedFiles[0]) {
+        throw new OperationNotValidError({
+          reason: 'Invalid number of files attached',
+          message: 'You must attach exactly one file to upload a medical record.',
         });
-      } catch (error) {
-        loggerService.error({
-          message: 'Error getting file URL',
-          userId: request.user?.userId,
-          fileName: request.params.fileName,
-          error: error instanceof Error ? error.message : 'Unknown error',
-        });
-
-        return reply.status(500).send({ error: 'Failed to get file URL' });
       }
-    },
-  });
 
-  fastify.get('/medical-documents/', {
-    schema: {
-      querystring: Type.Object({
-        prefix: Type.Optional(Type.String()),
-      }),
-      response: {
-        200: Type.Object({
-          files: Type.Array(
-            Type.Object({
-              name: Type.String(),
-              userKey: Type.String(),
-              fullKey: Type.String(),
-              contentType: Type.String(),
-              size: Type.Optional(Type.Number()),
-              lastModified: Type.Optional(Type.String({ format: 'date-time' })),
-            }),
-          ),
-          stats: Type.Object({
-            fileCount: Type.Number(),
-            totalSize: Type.Number(),
-            lastModified: Type.Optional(Type.String({ format: 'date-time' })),
-          }),
-        }),
-      },
-    },
-    preHandler: [authenticationMiddleware],
-    handler: async (request, reply) => {
-      try {
-        const { prefix } = request.query;
-        const userId = request.user!.userId;
+      const userId = (request as typeof request & { user: { userId: string } }).user.userId;
+      const fileName = attachedFiles[0].name;
+      const contentType = attachedFiles[0].contentType;
+      const filePath = attachedFiles[0].filePath;
 
-        const [filesResult, stats] = await Promise.all([
-          userFileService.getUserFiles(userId, { prefix }),
-          userFileService.getUserStorageStats(userId),
-        ]);
-
-        const files = filesResult.blobs.map((file) => ({
-          name: file.name,
-          userKey: file.userKey,
-          fullKey: file.fullKey,
-          contentType: file.contentType,
-          size: file.size,
-          lastModified: file.lastModified?.toISOString(),
-        }));
-
-        return reply.send({
-          files,
-          stats: {
-            fileCount: stats.fileCount,
-            totalSize: stats.totalSize,
-            lastModified: stats.lastModified?.toISOString(),
-          },
-        });
-      } catch (error) {
-        loggerService.error({
-          message: 'Error listing user files',
-          userId: request.user?.userId,
-          error: error instanceof Error ? error.message : 'Unknown error',
-        });
-
-        return reply.status(500).send({ error: 'Failed to list files' });
-      }
-    },
-  });
-
-  fastify.delete('/medical-documents/:documentId', {
-    schema: {
-      params: Type.Object({
-        documentId: Type.String({ minLength: 1 }),
-      }),
-      response: {
-        204: Type.Null(),
-      },
-    },
-    preHandler: [authenticationMiddleware],
-    handler: async (request, reply) => {
-      try {
-        const { fileName } = request.params;
-        const userId = request.user!.userId;
-
-        await userFileService.deleteFile(userId, { blobName: fileName });
-
-        loggerService.info({
-          message: 'File deleted successfully',
-          userId,
-          fileName,
-        });
-
-        return reply.status(204).send();
-      } catch (error) {
-        loggerService.error({
-          message: 'Error deleting file',
-          userId: request.user?.userId,
-          fileName: request.params.fileName,
-          error: error instanceof Error ? error.message : 'Unknown error',
-        });
-
-        if (error instanceof Error && error.message.includes('does not exist')) {
-          return reply.status(404).send({ error: 'File not found' });
-        }
-
-        return reply.status(500).send({ error: 'Failed to delete file' });
-      }
-    },
-  });
-
-  fastify.delete('/medical-documents', {
-    schema: {
-      response: {
-        204: Type.Null(),
-      },
-    },
-    preHandler: [authenticationMiddleware],
-    handler: async (request, reply) => {
-      const userId = request.user!.userId;
-
-      await userFileService.deleteAllUserFiles(userId);
-
-      loggerService.info({
-        message: 'All user files deleted successfully',
+      const { fileId } = await uploadMedicalFileAction.execute({
         userId,
+        filePath,
+        contentType,
+        fileName,
       });
 
-      return reply.status(204).send();
+      return reply.status(201).send({ fileId });
     },
   });
 }

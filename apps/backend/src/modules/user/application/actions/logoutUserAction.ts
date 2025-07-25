@@ -24,7 +24,7 @@ export class LogoutUserAction {
 
   public async execute(data: LogoutData): Promise<void> {
     this.loggerService.debug({
-      message: 'Starting user logout',
+      message: 'Starting user logout...',
       hasRefreshToken: !!data.refreshToken,
     });
 
@@ -48,7 +48,7 @@ export class LogoutUserAction {
     });
 
     this.loggerService.info({
-      message: 'User logged out successfully',
+      message: 'User logged out successfully.',
       userId: jwtPayload.userId,
     });
   }

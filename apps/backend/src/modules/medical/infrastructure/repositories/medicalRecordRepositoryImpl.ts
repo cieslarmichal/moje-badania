@@ -1,0 +1,102 @@
+import { eq } from 'drizzle-orm';
+
+import { UuidService } from '../../../../common/uuid/uuidService.ts';
+import type { Database } from '../../../../infrastructure/database/database.ts';
+import { medicalRecords } from '../../../../infrastructure/database/schema.ts';
+import type {
+  CreateMedicalRecordData,
+  FindManyMedicalRecordsParams,
+  MedicalRecordRepository,
+  UpdateMedicalRecordData,
+} from '../../domain/repositories/medicalRecordRepository.ts';
+import type { MedicalRecord } from '../../domain/types/medicalRecord.ts';
+
+export class MedicalRecordRepositoryImpl implements MedicalRecordRepository {
+  private readonly database: Database;
+
+  public constructor(database: Database) {
+    this.database = database;
+  }
+
+  public async create(data: CreateMedicalRecordData): Promise<MedicalRecord> {
+    const [record] = await this.database.db
+      .insert(medicalRecords)
+      .values({
+        id: UuidService.generateUuid(),
+        userId: data.userId,
+        fileId: data.fileId,
+        fileName: data.fileName,
+        type: data.type,
+        notes: data.notes,
+        examinedAt: data.examinedAt,
+      })
+      .returning();
+
+    if (!record) {
+      throw new Error('Failed to create medical record');
+    }
+
+    return this.mapToMedicalRecord(record);
+  }
+
+  public async update(id: string, data: UpdateMedicalRecordData): Promise<MedicalRecord> {
+    const [record] = await this.database.db
+      .update(medicalRecords)
+      .set(data)
+      .where(eq(medicalRecords.id, id))
+      .returning();
+
+    if (!record) {
+      throw new Error('Failed to update medical record');
+    }
+
+    return this.mapToMedicalRecord(record);
+  }
+
+  public async findMany(params: FindManyMedicalRecordsParams): Promise<MedicalRecord[]> {
+    const query = this.database.db.select().from(medicalRecords);
+
+    if (params.userId) {
+      query.where(eq(medicalRecords.userId, params.userId));
+    }
+
+    if (params.type) {
+      query.where(eq(medicalRecords.type, params.type));
+    }
+
+    const result = await query;
+
+    return result.map((record) => this.mapToMedicalRecord(record));
+  }
+
+  public async findById(id: string): Promise<MedicalRecord | null> {
+    const [record] = await this.database.db.select().from(medicalRecords).where(eq(medicalRecords.id, id));
+
+    if (!record) {
+      return null;
+    }
+
+    return this.mapToMedicalRecord(record);
+  }
+
+  public async delete(id: string): Promise<void> {
+    await this.database.db.delete(medicalRecords).where(eq(medicalRecords.id, id));
+  }
+
+  public async deleteByUserId(userId: string): Promise<void> {
+    await this.database.db.delete(medicalRecords).where(eq(medicalRecords.userId, userId));
+  }
+
+  private mapToMedicalRecord(dbRecord: typeof medicalRecords.$inferSelect): MedicalRecord {
+    return {
+      id: dbRecord.id,
+      userId: dbRecord.userId,
+      fileId: dbRecord.fileId,
+      fileName: dbRecord.fileName,
+      type: dbRecord.type,
+      notes: dbRecord.notes,
+      examinedAt: dbRecord.examinedAt,
+      createdAt: dbRecord.createdAt,
+    };
+  }
+}
