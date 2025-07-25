@@ -3,6 +3,7 @@ import {
   GetObjectCommand,
   HeadObjectCommand,
   ListObjectsV2Command,
+  type ListObjectsV2CommandOutput,
   type PutObjectCommandInput,
   type S3Client,
 } from '@aws-sdk/client-s3';
@@ -13,8 +14,9 @@ import { type Readable } from 'node:stream';
 import { OperationNotValidError } from '../errors/operationNotValidError.ts';
 
 export interface UploadBlobPayload {
-  readonly blobName: string;
   readonly bucketName: string;
+  readonly blobId: string;
+  readonly userId: string;
   readonly data: Readable;
   readonly contentType: string;
   readonly attachmentName?: string;
@@ -22,37 +24,25 @@ export interface UploadBlobPayload {
 
 export interface UploadBlobResult {
   readonly location: string;
+  readonly key: string;
 }
 
 export interface GetBlobSignedUrlPayload {
-  readonly blobName: string;
+  readonly blobId: string;
   readonly bucketName: string;
-}
-
-export interface GetBlobsPayload {
-  readonly prefix: string;
-  readonly bucketName: string;
-}
-
-export interface GetBlobsResult {
-  readonly blobs: {
-    name: string;
-    contentType: string;
-  }[];
+  readonly userId: string;
 }
 
 export interface BlobExistsPayload {
-  readonly blobName: string;
+  readonly blobId: string;
   readonly bucketName: string;
+  readonly userId: string;
 }
 
 export interface DeleteBlobPayload {
-  readonly blobName: string;
+  readonly blobId: string;
   readonly bucketName: string;
-}
-
-export interface GetBlobNamesPayload {
-  readonly bucketName: string;
+  readonly userId: string;
 }
 
 export class S3Service {
@@ -62,15 +52,24 @@ export class S3Service {
     this.s3Client = s3Client;
   }
 
+  private getUserPrefix(userId: string): string {
+    return `users/${userId}/`;
+  }
+
+  private getBlobKey(userId: string, blobId: string): string {
+    return `${this.getUserPrefix(userId)}${blobId}`;
+  }
+
   public async uploadBlob(payload: UploadBlobPayload): Promise<UploadBlobResult> {
-    const { bucketName, blobName, data, contentType, attachmentName } = payload;
+    const { bucketName, blobId, userId, data, contentType, attachmentName } = payload;
+
+    const blobKey = this.getBlobKey(userId, blobId);
 
     const putObjectInput: PutObjectCommandInput = {
       Bucket: bucketName,
-      Key: blobName,
+      Key: blobKey,
       Body: data,
       ContentType: contentType,
-      ACL: 'public-read',
     };
 
     if (attachmentName) {
@@ -84,22 +83,29 @@ export class S3Service {
 
     const { Location } = await upload.done();
 
-    return { location: Location as string };
+    return {
+      location: Location as string,
+      key: blobKey,
+    };
   }
 
   public async getBlobSignedUrl(payload: GetBlobSignedUrlPayload): Promise<string> {
-    const { blobName, bucketName } = payload;
+    const { blobId, bucketName, userId } = payload;
+
+    const blobKey = this.getBlobKey(userId, blobId);
 
     const exists = await this.blobExists({
-      blobName,
+      blobId,
       bucketName,
+      userId,
     });
 
     if (!exists) {
       throw new OperationNotValidError({
-        reason: 'Resource does not exist in bucket.',
-        blobName,
+        reason: 'Resource does not exist in user storage.',
+        blobId,
         bucketName,
+        userId,
       });
     }
 
@@ -107,7 +113,7 @@ export class S3Service {
       this.s3Client,
       new GetObjectCommand({
         Bucket: bucketName,
-        Key: blobName,
+        Key: blobKey,
       }),
       { expiresIn: 86400 },
     );
@@ -115,90 +121,80 @@ export class S3Service {
     return url;
   }
 
-  public async getBlobs(payload: GetBlobsPayload): Promise<GetBlobsResult> {
-    const { prefix, bucketName } = payload;
-
-    const command = new ListObjectsV2Command({
-      Bucket: bucketName,
-      Prefix: prefix,
-    });
-
-    const result = await this.s3Client.send(command);
-
-    if (!result.Contents) {
-      return { blobs: [] };
-    }
-
-    const blobs = await Promise.all(
-      result.Contents.map(async (data) => {
-        const name = data.Key as string;
-
-        const metadata = await this.s3Client.send(
-          new HeadObjectCommand({
-            Bucket: bucketName,
-            Key: name,
-          }),
-        );
-
-        return {
-          name,
-          contentType: metadata.ContentType as string,
-        };
-      }),
-    );
-
-    return { blobs };
-  }
-
   public async blobExists(payload: BlobExistsPayload): Promise<boolean> {
-    const { blobName, bucketName } = payload;
+    const { blobId, bucketName, userId } = payload;
+
+    const blobKey = this.getBlobKey(userId, blobId);
 
     try {
-      const resourcesNames = await this.getBlobNames({ bucketName });
-
-      return resourcesNames.includes(blobName);
+      await this.s3Client.send(
+        new HeadObjectCommand({
+          Bucket: bucketName,
+          Key: blobKey,
+        }),
+      );
+      return true;
     } catch (error) {
       return false;
     }
   }
 
   public async deleteBlob(payload: DeleteBlobPayload): Promise<void> {
-    const { blobName, bucketName } = payload;
+    const { blobId, bucketName, userId } = payload;
+
+    const blobKey = this.getBlobKey(userId, blobId);
 
     const exists = await this.blobExists({
-      blobName,
+      blobId,
       bucketName,
+      userId,
     });
 
     if (!exists) {
       throw new OperationNotValidError({
-        reason: 'Resource does not exist in bucket.',
-        blobName,
+        reason: 'Resource does not exist in user storage.',
+        blobId,
         bucketName,
+        userId,
       });
     }
 
     const command = new DeleteObjectCommand({
       Bucket: bucketName,
-      Key: blobName,
+      Key: blobKey,
     });
 
     await this.s3Client.send(command);
   }
 
-  private async getBlobNames(payload: GetBlobNamesPayload): Promise<string[]> {
-    const { bucketName } = payload;
+  public async deleteAllUserFiles(bucketName: string, userId: string): Promise<void> {
+    const userPrefix = this.getUserPrefix(userId);
 
-    const command = new ListObjectsV2Command({
-      Bucket: bucketName,
-    });
+    let continuationToken: string | undefined = undefined;
 
-    const result = await this.s3Client.send(command);
+    do {
+      const listCommand = new ListObjectsV2Command({
+        Bucket: bucketName,
+        Prefix: userPrefix,
+        ContinuationToken: continuationToken,
+      });
 
-    if (!result.Contents) {
-      return [];
-    }
+      const listResult: ListObjectsV2CommandOutput = await this.s3Client.send(listCommand);
 
-    return result.Contents.map((metadata) => metadata.Key as string);
+      if (listResult.Contents && listResult.Contents.length > 0) {
+        for (const object of listResult.Contents) {
+          if (object.Key) {
+            const deleteCommand = new DeleteObjectCommand({
+              Bucket: bucketName,
+              Key: object.Key,
+            });
+
+            await this.s3Client.send(deleteCommand);
+          }
+        }
+      }
+
+      continuationToken = listResult.NextContinuationToken;
+    } while (continuationToken);
   }
 }

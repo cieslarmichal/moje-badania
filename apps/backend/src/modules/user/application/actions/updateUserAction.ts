@@ -19,15 +19,17 @@ export class UpdateUserAction {
       updateData: userData,
     });
 
-    const user = await this.userRepository.update(id, userData);
+    const existingUser = await this.userRepository.findById(id);
 
-    if (!user) {
+    if (!existingUser) {
       throw new ResourceNotFoundError({
         resource: 'User',
         reason: 'User not found',
         userId: id,
       });
     }
+
+    const user = await this.userRepository.update(id, userData);
 
     this.loggerService.info({
       message: 'User updated successfully',

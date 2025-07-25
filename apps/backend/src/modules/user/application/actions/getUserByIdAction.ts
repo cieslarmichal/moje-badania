@@ -19,6 +19,7 @@ export class GetUserByIdAction {
     });
 
     const user = await this.userRepository.findById(id);
+
     if (!user) {
       throw new ResourceNotFoundError({
         resource: 'User',
