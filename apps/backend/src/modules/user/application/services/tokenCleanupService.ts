@@ -39,6 +39,7 @@ export class TokenCleanupService {
     if (this.intervalId) {
       clearInterval(this.intervalId);
       this.intervalId = undefined;
+      this.loggerService.info({ message: 'Token cleanup service stopped' });
     }
   }
 

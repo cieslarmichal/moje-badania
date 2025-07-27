@@ -22,16 +22,24 @@ export class HttpServiceImpl implements HttpService {
         method,
       });
 
+      const responseBody = await response.text();
+
       if (!response.ok) {
+        let errorBody;
+        try {
+          errorBody = responseBody ? JSON.parse(responseBody) : {};
+        } catch {
+          errorBody = responseBody;
+        }
+
         throw new ExternalServiceError({
           method,
           service: 'HttpService',
           statusCode: response.status,
           url,
+          responseBody: errorBody,
         });
       }
-
-      const responseBody = await response.text();
 
       if (!responseBody.length) {
         return {

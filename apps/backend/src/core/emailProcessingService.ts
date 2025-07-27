@@ -1,5 +1,6 @@
 import type { EmailService } from '../common/emailService/emailService.ts';
 import type { EmailTemplateData } from '../common/emailService/emailTemplate.ts';
+import { BaseError } from '../common/errors/baseError.ts';
 import type { LoggerService } from '../common/logger/loggerService.ts';
 import type { EmailRepository } from '../modules/user/domain/repositories/emailRepository.ts';
 import type { Email } from '../modules/user/domain/types/email.ts';
@@ -17,8 +18,8 @@ export class EmailProcessingService {
     emailRepository: EmailRepository,
     emailService: EmailService,
     loggerService: LoggerService,
-    intervalMs = 10000, // 10 seconds
-    maxRetries = 3,
+    intervalMs = 5000,
+    maxRetries = 5,
   ) {
     this.emailRepository = emailRepository;
     this.emailService = emailService;
@@ -136,7 +137,7 @@ export class EmailProcessingService {
         recipient: email.recipient,
         template: email.templateName,
         attempt: nextAttempts,
-        error: error instanceof Error ? error.message : String(error),
+        error: error instanceof BaseError ? error.context : String(error),
       });
 
       if (nextAttempts >= this.maxRetries) {
