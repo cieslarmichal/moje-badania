@@ -56,10 +56,7 @@ export class HttpServer {
       },
     });
 
-    await this.fastifyServer.register(fastifyCookie, {
-      secret: this.config.cookie.secret,
-      hook: false,
-    });
+    await this.fastifyServer.register(fastifyCookie, { secret: this.config.cookie.secret });
 
     await this.fastifyServer.register(fastifyHelmet);
 

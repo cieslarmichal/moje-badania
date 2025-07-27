@@ -121,6 +121,22 @@ export async function userRoutes(
     },
   });
 
+  fastify.get('/users/me', {
+    schema: {
+      response: {
+        200: userSchema,
+      },
+    },
+    preHandler: [authenticationMiddleware],
+    handler: async (request, reply) => {
+      const userId = (request as typeof request & { user: { userId: string } }).user.userId;
+
+      const user = await getUserByIdAction.execute(userId);
+
+      return reply.send(mapUserToResponse(user));
+    },
+  });
+
   fastify.patch('/users/:id', {
     schema: {
       params: Type.Object({
@@ -169,21 +185,22 @@ export async function userRoutes(
 
       reply.setCookie(refreshTokenCookie.name, result.refreshToken, refreshTokenCookie.config);
 
-      return reply.send({
-        accessToken: result.accessToken,
-      });
+      return reply.send({ accessToken: result.accessToken });
     },
   });
 
   fastify.post('/users/refresh-token', {
     schema: {
-      body: Type.Object({ accessToken: Type.String() }),
       response: {
         200: Type.Object({ accessToken: Type.String() }),
       },
     },
     handler: async (request, reply) => {
       const refreshToken = request.cookies[refreshTokenCookie.name];
+
+      if (!refreshToken) {
+        return reply.status(401).send();
+      }
 
       const result = await refreshTokenAction.execute({ refreshToken });
 
