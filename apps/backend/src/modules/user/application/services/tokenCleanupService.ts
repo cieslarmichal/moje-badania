@@ -23,6 +23,11 @@ export class TokenCleanupService {
       return;
     }
 
+    this.loggerService.info({
+      message: 'Starting token cleanup service',
+      intervalMs: this.intervalMs,
+    });
+
     this.cleanup().catch(console.error);
 
     this.intervalId = setInterval(() => {

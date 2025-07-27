@@ -6,7 +6,7 @@ import { ResourceAlreadyExistsError } from '../../../../common/errors/resourceAl
 import type { LoggerService } from '../../../../common/logger/loggerService.ts';
 import { createConfig } from '../../../../core/config.ts';
 import { Database } from '../../../../infrastructure/database/database.ts';
-import { users } from '../../../../infrastructure/database/schema.ts';
+import { emails, users } from '../../../../infrastructure/database/schema.ts';
 import type { EmailRepository } from '../../domain/repositories/emailRepository.ts';
 import type { CreateUserData } from '../../domain/repositories/userRepository.ts';
 import { EmailRepositoryImpl } from '../../infrastructure/repositories/emailRepositoryImpl.ts';
@@ -36,9 +36,11 @@ describe('CreateUserAction', () => {
 
     createUserAction = new CreateUserAction(userRepository, emailRepository, config, loggerService);
 
+    await database.db.delete(emails);
     await database.db.delete(users);
   });
   afterEach(async () => {
+    await database.db.delete(emails);
     await database.db.delete(users);
     await database.close();
   });
