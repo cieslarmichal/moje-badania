@@ -7,8 +7,8 @@
     "url": "DATABASE_URL"
   },
   "logLevel": "LOG_LEVEL",
-  "sendGrid": {
-    "apiKey": "SENDGRID_API_KEY"
+  "resend": {
+    "apiKey": "RESEND_API_KEY"
   },
   "cookie": {
     "secret": "COOKIE_SECRET"

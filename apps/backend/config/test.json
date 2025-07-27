@@ -7,7 +7,7 @@
   "database": {
     "url": "postgres://postgres:postgres@localhost:5432/moje-badania"
   },
-  "sendGrid": {
+  "resend": {
     "apiKey": "1234567890"
   },
   "cookie": {

@@ -14,12 +14,18 @@
   "frontendUrl": "http://localhost:5173",
   "hashSaltRounds": 10,
   "logLevel": "debug",
-  "sendGrid": {
+  "resend": {
     "apiKey": null,
     "fromEmail": "michal.andrzej.cieslar@gmail.com",
-    "templateIds": {
-      "verifyAccount": "d-6c8d001b5fd849e08829cdb16f98417f",
-      "resetPassword": "d-41f88867a6074c4d80c1adcb6b6ffa86"
+    "emails": {
+      "verifyAccount": {
+        "templateFile": "verifyAccount.html",
+        "subject": "Potwierdź swój adres e-mail"
+      },
+      "resetPassword": {
+        "templateFile": "resetPassword.html",
+        "subject": "Zresetuj swoje hasło"
+      }
     }
   },
   "server": {

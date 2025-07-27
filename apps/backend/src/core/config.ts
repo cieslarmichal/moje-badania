@@ -37,12 +37,18 @@ const configSchema = Type.Object({
       expiresIn: Type.Number({ minimum: 1800 }),
     }),
   }),
-  sendGrid: Type.Object({
+  resend: Type.Object({
     apiKey: Type.String({ minLength: 1 }),
     fromEmail: Type.String({ minLength: 1 }),
-    templateIds: Type.Object({
-      verifyAccount: Type.String({ minLength: 1 }),
-      resetPassword: Type.String({ minLength: 1 }),
+    emails: Type.Object({
+      verifyAccount: Type.Object({
+        templateFile: Type.String({ minLength: 1 }),
+        subject: Type.String({ minLength: 1 }),
+      }),
+      resetPassword: Type.Object({
+        templateFile: Type.String({ minLength: 1 }),
+        subject: Type.String({ minLength: 1 }),
+      }),
     }),
   }),
   server: Type.Object({

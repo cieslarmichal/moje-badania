@@ -1,52 +1,41 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { Resend } from 'resend';
+
 import type { Config } from '../../core/config.ts';
-import { httpHeaders } from '../http/httpHeader.ts';
-import { httpMediaTypes } from '../http/httpMediaType.ts';
-import { httpMethodNames } from '../http/httpMethodName.ts';
-import type { HttpService } from '../httpService/httpService.ts';
 
 import type { EmailService, SendEmailPayload } from './emailService.ts';
 
 export class EmailServiceImpl implements EmailService {
   private readonly config: Config;
-  private readonly httpService: HttpService;
+  private readonly resendClient: Resend;
 
-  public constructor(httpService: HttpService, config: Config) {
-    this.httpService = httpService;
+  public constructor(config: Config) {
     this.config = config;
+    this.resendClient = new Resend(this.config.resend.apiKey);
   }
 
   public async sendEmail(payload: SendEmailPayload): Promise<void> {
     const { toEmail, template } = payload;
 
-    const url = 'https://api.sendgrid.com/v3/mail/send';
+    const emailTemplate = this.config.resend.emails[template.name];
 
-    const requestBody = {
-      from: {
-        email: this.config.sendGrid.fromEmail,
-      },
-      personalizations: [
-        {
-          dynamic_template_data: template.data,
-          to: [
-            {
-              email: toEmail,
-            },
-          ],
-        },
-      ],
-      template_id: this.config.sendGrid.templateIds[template.name],
-    };
+    const htmlTemplateFilePath = path.join(__dirname, '../../..', emailTemplate.templateFile);
 
-    const requestHeaders = {
-      [httpHeaders.authorization]: `Bearer ${this.config.sendGrid.apiKey}`,
-      [httpHeaders.contentType]: httpMediaTypes.applicationJson,
-    };
+    const htmlTemplate = readFileSync(htmlTemplateFilePath, 'utf-8');
 
-    await this.httpService.sendRequest({
-      body: requestBody,
-      headers: requestHeaders,
-      method: httpMethodNames.post,
-      url,
+    const htmlContent = htmlTemplate.replace(/{{\s*(\w+)\s*}}/g, (_, key: string) => {
+      if (key in template.data) {
+        return String(template.data[key as keyof typeof template.data]);
+      }
+      return '';
+    });
+
+    await this.resendClient.emails.send({
+      from: this.config.resend.fromEmail,
+      to: [toEmail],
+      subject: emailTemplate.subject,
+      html: htmlContent,
     });
   }
 }

@@ -1,6 +1,6 @@
 import type { Config } from '../../core/config.ts';
 
-export type EmailTemplateName = keyof Config['sendGrid']['templateIds'];
+export type EmailTemplateName = keyof Config['resend']['emails'];
 
 export interface VerifyAccountEmailTemplateData {
   readonly verificationLink: string;
@@ -8,7 +8,7 @@ export interface VerifyAccountEmailTemplateData {
 }
 
 export interface ResetPasswordEmailTemplateData {
-  readonly resetLink: string;
+  readonly resetPasswordLink: string;
   readonly name: string;
 }
 
