@@ -18,8 +18,8 @@
     "apiKey": null,
     "fromEmail": "michal.andrzej.cieslar@gmail.com",
     "templateIds": {
-      "verifyAccount": "d-47bd00bf7b8e40a3adb22ee434f0a319",
-      "resetPassword": "d-0f8b1c3e2c44b4c8a9f0d1e2c3f4b5e6"
+      "verifyAccount": "d-6c8d001b5fd849e08829cdb16f98417f",
+      "resetPassword": "d-41f88867a6074c4d80c1adcb6b6ffa86"
     }
   },
   "server": {
