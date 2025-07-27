@@ -3,7 +3,8 @@ import { Type, type Static } from '@sinclair/typebox';
 import type { FastifyInstance } from 'fastify';
 
 import { createAuthenticationMiddleware, createAuthorizationMiddleware } from '../../../common/auth/authMiddleware.ts';
-import { LoggerServiceFactory } from '../../../common/logger/loggerServiceFactory.ts';
+import type { LoggerService } from '../../../common/logger/loggerService.ts';
+import type { S3Service } from '../../../common/s3/s3Service.ts';
 import type { Config } from '../../../core/config.ts';
 import type { Database } from '../../../infrastructure/database/database.ts';
 import { CreateUserAction } from '../application/actions/createUserAction.ts';
@@ -32,7 +33,12 @@ const userSchema = Type.Object({
 export async function userRoutes(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   fastify: FastifyInstance<any, any, any, any, TypeBoxTypeProvider>,
-  deps: { database: Database; config: Config },
+  {
+    config,
+    loggerService,
+    database,
+    s3Service,
+  }: { database: Database; config: Config; loggerService: LoggerService; s3Service: S3Service },
 ): Promise<void> {
   const mapUserToResponse = (user: User): Static<typeof userSchema> => ({
     id: user.id,
@@ -52,24 +58,23 @@ export async function userRoutes(
       secure: process.env['NODE_ENV'] === 'production',
       sameSite: 'strict' as const,
       path: '/',
-      maxAge: deps.config.token.refresh.expiresIn,
+      maxAge: config.token.refresh.expiresIn,
     },
   };
 
-  const userRepository = new UserRepositoryImpl(deps.database);
-  const emailRepository = new EmailRepositoryImpl(deps.database);
-  const refreshTokenRepository = new RefreshTokenRepositoryImpl(deps.database);
-  const loggerService = LoggerServiceFactory.create({ logLevel: deps.config.logLevel });
+  const userRepository = new UserRepositoryImpl(database);
+  const emailRepository = new EmailRepositoryImpl(database);
+  const refreshTokenRepository = new RefreshTokenRepositoryImpl(database);
 
-  const createUserAction = new CreateUserAction(userRepository, emailRepository, deps.config, loggerService);
+  const createUserAction = new CreateUserAction(userRepository, emailRepository, config, loggerService);
   const getUserByIdAction = new GetUserByIdAction(userRepository, loggerService);
   const updateUserAction = new UpdateUserAction(userRepository, loggerService);
-  const deleteUserAction = new DeleteUserAction(userRepository, loggerService);
-  const loginUserAction = new LoginUserAction(userRepository, deps.config, loggerService);
-  const refreshTokenAction = new RefreshTokenAction(userRepository, refreshTokenRepository, deps.config, loggerService);
-  const logoutUserAction = new LogoutUserAction(refreshTokenRepository, deps.config, loggerService);
+  const deleteUserAction = new DeleteUserAction(userRepository, loggerService, s3Service);
+  const loginUserAction = new LoginUserAction(userRepository, config, loggerService);
+  const refreshTokenAction = new RefreshTokenAction(userRepository, refreshTokenRepository, config, loggerService);
+  const logoutUserAction = new LogoutUserAction(refreshTokenRepository, config, loggerService);
 
-  const authenticationMiddleware = createAuthenticationMiddleware(deps.config);
+  const authenticationMiddleware = createAuthenticationMiddleware(config);
   const authorizationMiddleware = createAuthorizationMiddleware();
 
   fastify.post('/users', {

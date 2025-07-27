@@ -24,6 +24,7 @@ export interface MedicalRecordRepository {
   update(id: string, data: UpdateMedicalRecordData): Promise<MedicalRecord>;
   findMany(params: FindManyMedicalRecordsParams): Promise<MedicalRecord[]>;
   findById(id: string): Promise<MedicalRecord | null>;
+  findByFileId(fileId: string): Promise<MedicalRecord | null>;
   delete(id: string): Promise<void>;
   deleteByUserId(userId: string): Promise<void>;
 }

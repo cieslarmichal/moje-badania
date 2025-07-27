@@ -79,6 +79,16 @@ export class MedicalRecordRepositoryImpl implements MedicalRecordRepository {
     return this.mapToMedicalRecord(record);
   }
 
+  public async findByFileId(fileId: string): Promise<MedicalRecord | null> {
+    const [record] = await this.database.db.select().from(medicalRecords).where(eq(medicalRecords.fileId, fileId));
+
+    if (!record) {
+      return null;
+    }
+
+    return this.mapToMedicalRecord(record);
+  }
+
   public async delete(id: string): Promise<void> {
     await this.database.db.delete(medicalRecords).where(eq(medicalRecords.id, id));
   }

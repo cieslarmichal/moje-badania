@@ -17,7 +17,10 @@ import { serializeError } from '../common/errors/serializeError.ts';
 import { UnauthorizedAccessError } from '../common/errors/unathorizedAccessError.ts';
 import { httpStatusCodes } from '../common/http/httpStatusCode.ts';
 import { type LoggerService } from '../common/logger/loggerService.ts';
+import { S3ClientFactory } from '../common/s3/s3ClientFactory.ts';
+import { S3Service } from '../common/s3/s3Service.ts';
 import type { Database } from '../infrastructure/database/database.ts';
+import { medicalRoutes } from '../modules/medical/routes/medicalRoutes.ts';
 import { userRoutes } from '../modules/user/routes/userRoutes.ts';
 
 import { type Config } from './config.ts';
@@ -215,7 +218,21 @@ export class HttpServer {
   }
 
   private async registerRoutes(): Promise<void> {
-    await this.fastifyServer.register(userRoutes, { database: this.database, config: this.config });
+    const s3Service = new S3Service(S3ClientFactory.create(this.config.aws), this.config.aws.bucketName);
+
+    await this.fastifyServer.register(userRoutes, {
+      database: this.database,
+      config: this.config,
+      loggerService: this.loggerService,
+      s3Service,
+    });
+
+    await this.fastifyServer.register(medicalRoutes, {
+      database: this.database,
+      config: this.config,
+      loggerService: this.loggerService,
+      s3Service,
+    });
 
     this.fastifyServer.get('/health', async (_request, reply) => {
       reply.send({

@@ -1,4 +1,4 @@
-import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
+import type { Static, TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import { Type } from '@sinclair/typebox';
 import type { FastifyInstance } from 'fastify';
 import { createWriteStream } from 'node:fs';
@@ -7,12 +7,25 @@ import { pipeline } from 'node:stream/promises';
 import { createAuthenticationMiddleware } from '../../../common/auth/authMiddleware.ts';
 import { OperationNotValidError } from '../../../common/errors/operationNotValidError.ts';
 import type { LoggerService } from '../../../common/logger/loggerService.ts';
-import { S3ClientFactory } from '../../../common/s3/s3ClientFactory.ts';
-import { S3Service } from '../../../common/s3/s3Service.ts';
+import { type S3Service } from '../../../common/s3/s3Service.ts';
 import type { Config } from '../../../core/config.ts';
 import type { Database } from '../../../infrastructure/database/database.ts';
 import { UserRepositoryImpl } from '../../user/infrastructure/repositories/userRepositoryImpl.ts';
+import { CreateMedicalRecordAction } from '../application/createMedicalRecordAction.ts';
 import { UploadMedicalFileAction } from '../application/uploadMedicalFileAction.ts';
+import type { MedicalRecord } from '../domain/types/medicalRecord.ts';
+import { MedicalRecordRepositoryImpl } from '../infrastructure/repositories/medicalRecordRepositoryImpl.ts';
+
+const medicalRecordSchema = Type.Object({
+  id: Type.String(),
+  userId: Type.String(),
+  fileId: Type.String(),
+  fileName: Type.String(),
+  type: Type.String(),
+  notes: Type.String(),
+  examinedAt: Type.String({ format: 'date-time' }),
+  createdAt: Type.String({ format: 'date-time' }),
+});
 
 type AttachedFile = {
   name: string;
@@ -20,16 +33,38 @@ type AttachedFile = {
   contentType: string;
 };
 
-export async function medicalRecordRoutes(
+export async function medicalRoutes(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   fastify: FastifyInstance<any, any, any, any, TypeBoxTypeProvider>,
-  deps: { database: Database; config: Config; loggerService: LoggerService },
+  {
+    config,
+    loggerService,
+    database,
+    s3Service,
+  }: { database: Database; config: Config; loggerService: LoggerService; s3Service: S3Service },
 ): Promise<void> {
-  const authenticationMiddleware = createAuthenticationMiddleware(deps.config);
+  const mapMedicalRecordToResponse = (record: MedicalRecord): Static<typeof medicalRecordSchema> => ({
+    id: record.id,
+    userId: record.userId,
+    fileId: record.fileId,
+    fileName: record.fileName,
+    type: record.type,
+    notes: record.notes,
+    examinedAt: record.examinedAt.toISOString(),
+    createdAt: record.createdAt.toISOString(),
+  });
 
-  const s3Service = new S3Service(S3ClientFactory.create(deps.config.aws), deps.config.aws.bucketName);
-  const userRepository = new UserRepositoryImpl(deps.database);
-  const uploadMedicalFileAction = new UploadMedicalFileAction(userRepository, deps.loggerService, s3Service);
+  const authenticationMiddleware = createAuthenticationMiddleware(config);
+
+  const userRepository = new UserRepositoryImpl(database);
+  const medicalRecordRepository = new MedicalRecordRepositoryImpl(database);
+  const uploadMedicalFileAction = new UploadMedicalFileAction(userRepository, loggerService, s3Service);
+  const createMedicalRecordAction = new CreateMedicalRecordAction(
+    userRepository,
+    medicalRecordRepository,
+    s3Service,
+    loggerService,
+  );
 
   fastify.post('/medical-files', {
     schema: {
@@ -86,6 +121,38 @@ export async function medicalRecordRoutes(
       });
 
       return reply.status(201).send({ fileId });
+    },
+  });
+
+  fastify.post('/medical-records', {
+    schema: {
+      body: Type.Object({
+        fileId: Type.String(),
+        fileName: Type.String(),
+        type: Type.String(),
+        notes: Type.String(),
+        examinedAt: Type.String({ format: 'date-time' }),
+      }),
+      response: {
+        201: medicalRecordSchema,
+      },
+    },
+    preHandler: [authenticationMiddleware],
+    handler: async (request, reply) => {
+      const { fileId, fileName, type, notes, examinedAt } = request.body;
+
+      const userId = (request as typeof request & { user: { userId: string } }).user.userId;
+
+      const medicalRecord = await createMedicalRecordAction.execute({
+        userId,
+        fileId,
+        fileName,
+        type,
+        notes,
+        examinedAt: new Date(examinedAt),
+      });
+
+      return reply.status(201).send(mapMedicalRecordToResponse(medicalRecord));
     },
   });
 }

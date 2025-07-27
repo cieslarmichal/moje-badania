@@ -3,8 +3,7 @@
   "scripts": {
     "build": "turbo run build",
     "build:dev": "turbo run build:dev",
-    "test:unit": "turbo run test:unit:run --concurrency 5",
-    "test:integration": "turbo run test:integration:run --concurrency 5",
+    "test": "turbo run test:run --concurrency 5",
     "lint": "turbo run lint --concurrency 5",
     "lint:fix": "turbo run lint:fix"
   },

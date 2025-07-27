@@ -5,6 +5,11 @@ import { Pool } from 'pg';
 import { createConfig } from '../src/core/config.ts';
 
 export async function setup(): Promise<void> {
+  // TODO: enable setup db when github actions is ready
+  // await setupDb();
+}
+
+async function setupDb(): Promise<void> {
   try {
     const config = createConfig();
 

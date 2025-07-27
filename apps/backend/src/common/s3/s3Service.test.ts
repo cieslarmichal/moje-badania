@@ -5,7 +5,6 @@ import { expect, describe, it, beforeEach, afterEach } from 'vitest';
 
 import { createConfig } from '../../core/config.ts';
 import { OperationNotValidError } from '../errors/operationNotValidError.ts';
-import { awsRegions } from '../types/awsRegion.ts';
 
 import { S3ClientFactory } from './s3ClientFactory.ts';
 import { S3Service } from './s3Service.ts';
@@ -23,12 +22,7 @@ describe('S3Service', () => {
   const userId2 = randomUUID();
 
   beforeEach(async () => {
-    const s3Client = S3ClientFactory.create({
-      accessKeyId: 'test',
-      secretAccessKey: 'test',
-      region: awsRegions.euCentral1,
-      endpoint: 'http://127.0.0.1:4566',
-    });
+    const s3Client = S3ClientFactory.create(config.aws);
 
     s3Service = new S3Service(s3Client, config.aws.bucketName);
     s3TestUtils = new S3TestUtils(s3Client);
