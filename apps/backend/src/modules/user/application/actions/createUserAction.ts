@@ -59,7 +59,6 @@ export class CreateUserAction {
     const verificationLink = `${this.config.frontendUrl}/verify-account?token=example-token-${user.id}`;
 
     const emailPayload: VerifyAccountEmailTemplateData = {
-      name: `${user.firstName} ${user.lastName}`,
       verificationLink,
     };
 

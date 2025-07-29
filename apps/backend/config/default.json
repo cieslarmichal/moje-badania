@@ -43,11 +43,11 @@
     },
     "accountVerification": {
       "secret": null,
-      "expiresIn": 43200
+      "expiresIn": 86400
     },
     "resetPassword": {
       "secret": null,
-      "expiresIn": 1800
+      "expiresIn": 3600
     }
   }
 }
