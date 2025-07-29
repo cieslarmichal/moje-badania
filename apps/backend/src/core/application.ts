@@ -1,5 +1,4 @@
 import { EmailServiceImpl } from '../common/emailService/emailServiceImpl.ts';
-import { HttpServiceImpl } from '../common/httpService/httpServiceImpl.ts';
 import { LoggerServiceFactory } from '../common/logger/loggerServiceFactory.ts';
 import { Database } from '../infrastructure/database/database.ts';
 import { TokenCleanupService } from '../modules/user/application/services/tokenCleanupService.ts';
@@ -29,8 +28,7 @@ export class Application {
 
     const refreshTokenRepository = new RefreshTokenRepositoryImpl(this.database);
     const emailRepository = new EmailRepositoryImpl(this.database);
-    const httpService = new HttpServiceImpl();
-    const emailService = new EmailServiceImpl(httpService, config);
+    const emailService = new EmailServiceImpl(config);
 
     this.tokenCleanupService = new TokenCleanupService(refreshTokenRepository, loggerService);
     this.emailProcessingService = new EmailProcessingService(emailRepository, emailService, loggerService);

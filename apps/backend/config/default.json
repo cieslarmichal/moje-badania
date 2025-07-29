@@ -16,7 +16,7 @@
   "logLevel": "debug",
   "resend": {
     "apiKey": null,
-    "fromEmail": "michal.andrzej.cieslar@gmail.com",
+    "fromEmail": "onboarding@resend.dev",
     "emails": {
       "verifyAccount": {
         "templateFile": "verifyAccount.html",
