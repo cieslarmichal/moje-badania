@@ -12,6 +12,8 @@ import type { Config } from '../../../core/config.ts';
 import type { Database } from '../../../infrastructure/database/database.ts';
 import { UserRepositoryImpl } from '../../user/infrastructure/repositories/userRepositoryImpl.ts';
 import { CreateMedicalRecordAction } from '../application/createMedicalRecordAction.ts';
+import { DownloadMedicalFileAction } from '../application/downloadMedicalFileAction.ts';
+import { FindMedicalRecordsAction } from '../application/findMedicalRecordsAction.ts';
 import { UploadMedicalFileAction } from '../application/uploadMedicalFileAction.ts';
 import type { MedicalRecord } from '../domain/types/medicalRecord.ts';
 import { MedicalRecordRepositoryImpl } from '../infrastructure/repositories/medicalRecordRepositoryImpl.ts';
@@ -28,9 +30,8 @@ const medicalRecordSchema = Type.Object({
 });
 
 type AttachedFile = {
-  name: string;
-  filePath: string;
-  contentType: string;
+  readonly filePath: string;
+  readonly contentType: string;
 };
 
 export async function medicalRoutes(
@@ -59,12 +60,14 @@ export async function medicalRoutes(
   const userRepository = new UserRepositoryImpl(database);
   const medicalRecordRepository = new MedicalRecordRepositoryImpl(database);
   const uploadMedicalFileAction = new UploadMedicalFileAction(userRepository, loggerService, s3Service);
+  const downloadMedicalFileAction = new DownloadMedicalFileAction(userRepository, loggerService, s3Service);
   const createMedicalRecordAction = new CreateMedicalRecordAction(
     userRepository,
     medicalRecordRepository,
     s3Service,
     loggerService,
   );
+  const findMedicalRecordsAction = new FindMedicalRecordsAction(userRepository, medicalRecordRepository);
 
   fastify.post('/medical-files', {
     schema: {
@@ -94,7 +97,6 @@ export async function medicalRoutes(
           await pipeline(data, writer);
 
           attachedFiles.push({
-            name: filename,
             filePath,
             contentType: file.mimetype,
           });
@@ -109,7 +111,6 @@ export async function medicalRoutes(
       }
 
       const userId = (request as typeof request & { user: { userId: string } }).user.userId;
-      const fileName = attachedFiles[0].name;
       const contentType = attachedFiles[0].contentType;
       const filePath = attachedFiles[0].filePath;
 
@@ -117,10 +118,31 @@ export async function medicalRoutes(
         userId,
         filePath,
         contentType,
-        fileName,
       });
 
       return reply.status(201).send({ fileId });
+    },
+  });
+
+  fastify.get('/medical-files/:fileId/download', {
+    schema: {
+      params: Type.Object({
+        fileId: Type.String(),
+      }),
+      response: {
+        200: Type.Object({
+          downloadUrl: Type.String(),
+        }),
+      },
+    },
+    preHandler: [authenticationMiddleware],
+    handler: async (request) => {
+      const { fileId } = request.params;
+      const userId = (request as typeof request & { user: { userId: string } }).user.userId;
+
+      const result = await downloadMedicalFileAction.execute({ userId, fileId });
+
+      return { downloadUrl: result.downloadUrl };
     },
   });
 
@@ -153,6 +175,32 @@ export async function medicalRoutes(
       });
 
       return reply.status(201).send(mapMedicalRecordToResponse(medicalRecord));
+    },
+  });
+
+  fastify.get('/medical-records', {
+    schema: {
+      querystring: Type.Object({
+        page: Type.Optional(Type.Number()),
+        pageSize: Type.Optional(Type.Number()),
+      }),
+      response: {
+        200: Type.Array(medicalRecordSchema),
+      },
+    },
+    preHandler: [authenticationMiddleware],
+    handler: async (request) => {
+      const userId = (request as typeof request & { user: { userId: string } }).user.userId;
+
+      const { page = 1, pageSize = 10 } = request.query;
+
+      const records = await findMedicalRecordsAction.execute({
+        userId,
+        page,
+        pageSize,
+      });
+
+      return records.map(mapMedicalRecordToResponse);
     },
   });
 }

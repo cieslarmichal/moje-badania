@@ -10,7 +10,6 @@ export interface UploadMedicalFileActionPayload {
   readonly userId: string;
   readonly filePath: string;
   readonly contentType: string;
-  readonly fileName: string;
 }
 
 export interface UploadMedicalFileActionResult {

@@ -16,6 +16,8 @@ export interface UpdateMedicalRecordData {
 
 export interface FindManyMedicalRecordsParams {
   readonly userId: string;
+  readonly page: number;
+  readonly pageSize: number;
   readonly type?: string;
 }
 

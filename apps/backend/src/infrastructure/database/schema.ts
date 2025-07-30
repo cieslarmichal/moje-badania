@@ -30,7 +30,7 @@ export const emails = pgTable('emails', {
   createdAt: timestamp('created_at').notNull().defaultNow(),
 });
 
-export const medicalRecords = pgTable('medical_documents', {
+export const medicalRecords = pgTable('medical_records', {
   id: uuid().primaryKey(),
   userId: uuid('user_id')
     .notNull()

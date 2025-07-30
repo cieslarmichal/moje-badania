@@ -9,7 +9,7 @@ import type { Config } from '../../../core/config.ts';
 import type { Database } from '../../../infrastructure/database/database.ts';
 import { CreateUserAction } from '../application/actions/createUserAction.ts';
 import { DeleteUserAction } from '../application/actions/deleteUserAction.ts';
-import { GetUserByIdAction } from '../application/actions/getUserByIdAction.ts';
+import { FindUserAction } from '../application/actions/findUserAction.ts';
 import { LoginUserAction } from '../application/actions/loginUserAction.ts';
 import { LogoutUserAction } from '../application/actions/logoutUserAction.ts';
 import { RefreshTokenAction } from '../application/actions/refreshTokenAction.ts';
@@ -67,7 +67,7 @@ export async function userRoutes(
   const refreshTokenRepository = new RefreshTokenRepositoryImpl(database);
 
   const createUserAction = new CreateUserAction(userRepository, emailRepository, config, loggerService);
-  const getUserByIdAction = new GetUserByIdAction(userRepository, loggerService);
+  const findUserAction = new FindUserAction(userRepository);
   const updateUserAction = new UpdateUserAction(userRepository, loggerService);
   const deleteUserAction = new DeleteUserAction(userRepository, loggerService, s3Service);
   const loginUserAction = new LoginUserAction(userRepository, config, loggerService);
@@ -102,25 +102,6 @@ export async function userRoutes(
     },
   });
 
-  fastify.get('/users/:id', {
-    schema: {
-      params: Type.Object({
-        id: Type.String(),
-      }),
-      response: {
-        200: userSchema,
-      },
-    },
-    preHandler: [authenticationMiddleware, authorizationMiddleware],
-    handler: async (request, reply) => {
-      const { id } = request.params;
-
-      const user = await getUserByIdAction.execute(id);
-
-      return reply.send(mapUserToResponse(user));
-    },
-  });
-
   fastify.get('/users/me', {
     schema: {
       response: {
@@ -131,7 +112,7 @@ export async function userRoutes(
     handler: async (request, reply) => {
       const userId = (request as typeof request & { user: { userId: string } }).user.userId;
 
-      const user = await getUserByIdAction.execute(userId);
+      const user = await findUserAction.execute(userId);
 
       return reply.send(mapUserToResponse(user));
     },
