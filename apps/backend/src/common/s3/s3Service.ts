@@ -83,7 +83,7 @@ export class S3Service {
         Bucket: this.bucketName,
         Key: blobKey,
       }),
-      { expiresIn: 86400 },
+      { expiresIn: 1800 },
     );
 
     return url;
