@@ -15,8 +15,7 @@ describe('S3Service', () => {
   let s3TestUtils: S3TestUtils;
 
   const config = createConfig();
-  const resourcesDirectory = path.resolve(__dirname, '../../../../../resources');
-  const sampleFileName = 'sample_image.jpg';
+  const samplefilePath = path.join(path.resolve(__dirname, '../../../../../resources'), 'sample_image.jpg');
   const blobId = randomUUID();
   const userId1 = randomUUID();
   const userId2 = randomUUID();
@@ -36,12 +35,10 @@ describe('S3Service', () => {
 
   describe('uploadBlob', () => {
     it('uploads file with user-specific prefix and generates blob ID', async () => {
-      const filePath = path.join(resourcesDirectory, sampleFileName);
-
       const url = await s3Service.uploadBlob({
         blobId,
         userId: userId1,
-        data: createReadStream(filePath),
+        data: createReadStream(samplefilePath),
         contentType: 'image/jpg',
       });
 
@@ -53,21 +50,20 @@ describe('S3Service', () => {
     });
 
     it('isolates files between different users', async () => {
-      const filePath = path.join(resourcesDirectory, sampleFileName);
       const blobId1 = randomUUID();
       const blobId2 = randomUUID();
 
       await s3Service.uploadBlob({
         blobId: blobId1,
         userId: userId1,
-        data: createReadStream(filePath),
+        data: createReadStream(samplefilePath),
         contentType: 'image/jpg',
       });
 
       await s3Service.uploadBlob({
         blobId: blobId2,
         userId: userId2,
-        data: createReadStream(filePath),
+        data: createReadStream(samplefilePath),
         contentType: 'image/jpg',
       });
 
@@ -82,13 +78,12 @@ describe('S3Service', () => {
 
   describe('blobExists', () => {
     it('returns true when user file exists', async () => {
-      const filePath = path.join(resourcesDirectory, sampleFileName);
       const testBlobId = randomUUID();
 
       await s3Service.uploadBlob({
         blobId: testBlobId,
         userId: userId1,
-        data: createReadStream(filePath),
+        data: createReadStream(samplefilePath),
         contentType: 'image/jpg',
       });
 
@@ -98,13 +93,12 @@ describe('S3Service', () => {
     });
 
     it('returns false for different user trying to access file', async () => {
-      const filePath = path.join(resourcesDirectory, sampleFileName);
       const testBlobId = randomUUID();
 
       await s3Service.uploadBlob({
         blobId: testBlobId,
         userId: userId1,
-        data: createReadStream(filePath),
+        data: createReadStream(samplefilePath),
         contentType: 'image/jpg',
       });
 
@@ -116,13 +110,12 @@ describe('S3Service', () => {
 
   describe('deleteBlob', () => {
     it('deletes user specific file', async () => {
-      const filePath = path.join(resourcesDirectory, sampleFileName);
       const testBlobId = randomUUID();
 
       await s3Service.uploadBlob({
         blobId: testBlobId,
         userId: userId1,
-        data: createReadStream(filePath),
+        data: createReadStream(samplefilePath),
         contentType: 'image/jpg',
       });
 
@@ -136,13 +129,12 @@ describe('S3Service', () => {
     });
 
     it('cannot delete other user files', async () => {
-      const filePath = path.join(resourcesDirectory, sampleFileName);
       const testBlobId = randomUUID();
 
       await s3Service.uploadBlob({
         blobId: testBlobId,
         userId: userId1,
-        data: createReadStream(filePath),
+        data: createReadStream(samplefilePath),
         contentType: 'image/jpg',
       });
 
@@ -155,13 +147,12 @@ describe('S3Service', () => {
 
   describe('getBlobSignedUrl', () => {
     it('generates signed URL for user file', async () => {
-      const filePath = path.join(resourcesDirectory, sampleFileName);
       const testBlobId = randomUUID();
 
       await s3Service.uploadBlob({
         blobId: testBlobId,
         userId: userId1,
-        data: createReadStream(filePath),
+        data: createReadStream(samplefilePath),
         contentType: 'image/jpg',
       });
 
@@ -173,13 +164,12 @@ describe('S3Service', () => {
     });
 
     it('cannot generate URL for other user file', async () => {
-      const filePath = path.join(resourcesDirectory, sampleFileName);
       const testBlobId = randomUUID();
 
       await s3Service.uploadBlob({
         blobId: testBlobId,
         userId: userId1,
-        data: createReadStream(filePath),
+        data: createReadStream(samplefilePath),
         contentType: 'image/jpg',
       });
 
@@ -189,7 +179,6 @@ describe('S3Service', () => {
 
   describe('deleteAllUserFiles', () => {
     it('deletes all files for specific user', async () => {
-      const filePath = path.join(resourcesDirectory, sampleFileName);
       const blobId1 = randomUUID();
       const blobId2 = randomUUID();
       const blobId3 = randomUUID();
@@ -197,21 +186,21 @@ describe('S3Service', () => {
       await s3Service.uploadBlob({
         blobId: blobId1,
         userId: userId1,
-        data: createReadStream(filePath),
+        data: createReadStream(samplefilePath),
         contentType: 'image/jpg',
       });
 
       await s3Service.uploadBlob({
         blobId: blobId2,
         userId: userId1,
-        data: createReadStream(filePath),
+        data: createReadStream(samplefilePath),
         contentType: 'image/jpg',
       });
 
       await s3Service.uploadBlob({
         blobId: blobId3,
         userId: userId2,
-        data: createReadStream(filePath),
+        data: createReadStream(samplefilePath),
         contentType: 'image/jpg',
       });
 

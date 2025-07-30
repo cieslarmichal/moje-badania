@@ -64,7 +64,10 @@ export class MedicalRecordRepositoryImpl implements MedicalRecordRepository {
       query.where(eq(medicalRecords.type, params.type));
     }
 
-    const result = await query;
+    const result = await query
+      .orderBy(medicalRecords.id)
+      .offset((params.page - 1) * params.pageSize)
+      .limit(params.pageSize);
 
     return result.map((record) => this.mapToMedicalRecord(record));
   }
