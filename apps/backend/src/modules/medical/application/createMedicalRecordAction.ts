@@ -11,6 +11,7 @@ export interface CreateMedicalRecordActionPayload {
   readonly fileName: string;
   readonly type: string;
   readonly notes: string;
+  readonly examinedBy: string;
   readonly examinedAt: Date;
 }
 
@@ -33,7 +34,7 @@ export class CreateMedicalRecordAction {
   }
 
   public async execute(payload: CreateMedicalRecordActionPayload): Promise<MedicalRecord> {
-    const { userId, fileId, fileName, type, notes, examinedAt } = payload;
+    const { userId, fileId, fileName, type, notes, examinedAt, examinedBy } = payload;
 
     this.loggerService.debug({
       message: 'Creating medical record...',
@@ -43,6 +44,7 @@ export class CreateMedicalRecordAction {
       type,
       notes,
       examinedAt,
+      examinedBy,
     });
 
     const existingUser = await this.userRepository.findById(userId);
@@ -81,6 +83,7 @@ export class CreateMedicalRecordAction {
       type,
       notes,
       examinedAt,
+      examinedBy,
     });
 
     this.loggerService.info({

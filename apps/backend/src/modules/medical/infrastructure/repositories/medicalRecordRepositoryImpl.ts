@@ -9,7 +9,7 @@ import type {
   MedicalRecordRepository,
   UpdateMedicalRecordData,
 } from '../../domain/repositories/medicalRecordRepository.ts';
-import type { MedicalRecord } from '../../domain/types/medicalRecord.ts';
+import type { MedicalRecord, MedicalRecordType } from '../../domain/types/medicalRecord.ts';
 
 export class MedicalRecordRepositoryImpl implements MedicalRecordRepository {
   private readonly database: Database;
@@ -29,6 +29,7 @@ export class MedicalRecordRepositoryImpl implements MedicalRecordRepository {
         type: data.type,
         notes: data.notes,
         examinedAt: data.examinedAt,
+        examinedBy: data.examinedBy,
       })
       .returning();
 
@@ -106,9 +107,10 @@ export class MedicalRecordRepositoryImpl implements MedicalRecordRepository {
       userId: dbRecord.userId,
       fileId: dbRecord.fileId,
       fileName: dbRecord.fileName,
-      type: dbRecord.type,
+      type: dbRecord.type as MedicalRecordType,
       notes: dbRecord.notes,
       examinedAt: dbRecord.examinedAt,
+      examinedBy: dbRecord.examinedBy,
       createdAt: dbRecord.createdAt,
     };
   }

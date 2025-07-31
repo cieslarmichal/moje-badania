@@ -8,6 +8,7 @@ import crypto from 'crypto';
 import { fastify, type FastifyInstance } from 'fastify';
 import type { FastifySchemaValidationError } from 'fastify/types/schema.js';
 
+import { TokenService } from '../common/auth/tokenService.ts';
 import { ForbiddenAccessError } from '../common/errors/forbiddenAccessError.ts';
 import { InputNotValidError } from '../common/errors/inputNotValidError.ts';
 import { OperationNotValidError } from '../common/errors/operationNotValidError.ts';
@@ -216,19 +217,21 @@ export class HttpServer {
 
   private async registerRoutes(): Promise<void> {
     const s3Service = new S3Service(S3ClientFactory.create(this.config.aws), this.config.aws.bucketName);
+    const tokenService = new TokenService(this.config);
 
     await this.fastifyServer.register(userRoutes, {
       database: this.database,
       config: this.config,
       loggerService: this.loggerService,
       s3Service,
+      tokenService,
     });
 
     await this.fastifyServer.register(medicalRoutes, {
       database: this.database,
-      config: this.config,
       loggerService: this.loggerService,
       s3Service,
+      tokenService,
     });
 
     this.fastifyServer.get('/health', async (_request, reply) => {

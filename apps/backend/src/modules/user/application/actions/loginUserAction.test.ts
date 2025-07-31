@@ -1,15 +1,14 @@
-import bcrypt from 'bcrypt';
-import jwt from 'jsonwebtoken';
 import { beforeEach, afterEach, describe, expect, it } from 'vitest';
 
 import { Generator } from '../../../../../tests/generator.ts';
+import { TokenService } from '../../../../common/auth/tokenService.ts';
 import { UnauthorizedAccessError } from '../../../../common/errors/unathorizedAccessError.ts';
 import type { LoggerService } from '../../../../common/logger/loggerService.ts';
 import { createConfig, type Config } from '../../../../core/config.ts';
 import { Database } from '../../../../infrastructure/database/database.ts';
 import { users } from '../../../../infrastructure/database/schema.ts';
-import type { CreateUserData } from '../../domain/repositories/userRepository.ts';
 import { UserRepositoryImpl } from '../../infrastructure/repositories/userRepositoryImpl.ts';
+import { PasswordService } from '../services/passwordService.ts';
 
 import { LoginUserAction } from './loginUserAction.ts';
 
@@ -18,12 +17,16 @@ describe('LoginUserAction', () => {
   let userRepository: UserRepositoryImpl;
   let loginUserAction: LoginUserAction;
   let loggerService: LoggerService;
+  let tokenService: TokenService;
+  let passwordService: PasswordService;
   let config: Config;
 
   beforeEach(async () => {
     config = createConfig();
     database = new Database({ url: config.database.url });
     userRepository = new UserRepositoryImpl(database);
+    tokenService = new TokenService(config);
+    passwordService = new PasswordService(config);
 
     loggerService = {
       debug: () => {},
@@ -32,7 +35,7 @@ describe('LoginUserAction', () => {
       error: () => {},
     } as unknown as LoggerService;
 
-    loginUserAction = new LoginUserAction(userRepository, config, loggerService);
+    loginUserAction = new LoginUserAction(userRepository, loggerService, tokenService, passwordService);
 
     await database.db.delete(users);
   });
@@ -45,13 +48,7 @@ describe('LoginUserAction', () => {
     it('logs in user successfully with valid credentials', async () => {
       const password = Generator.password();
 
-      const userData: CreateUserData = {
-        email: Generator.email(),
-        password: await bcrypt.hash(password, config.hashSaltRounds),
-        firstName: Generator.firstName(),
-        lastName: Generator.lastName(),
-        birthDate: Generator.birthDate(),
-      };
+      const userData = Generator.userData({ password: await passwordService.hashPassword(password) });
 
       const user = await userRepository.create(userData);
 
@@ -63,17 +60,11 @@ describe('LoginUserAction', () => {
       expect(result.accessToken).toBeDefined();
       expect(result.refreshToken).toBeDefined();
 
-      const decodedAccess = jwt.verify(result.accessToken, config.token.access.secret) as {
-        userId: string;
-        email: string;
-      };
+      const decodedAccess = tokenService.verifyAccessToken(result.accessToken);
       expect(decodedAccess.userId).toBe(user.id);
       expect(decodedAccess.email).toBe(user.email);
 
-      const decodedRefresh = jwt.verify(result.refreshToken, config.token.refresh.secret) as {
-        userId: string;
-        email: string;
-      };
+      const decodedRefresh = tokenService.verifyRefreshToken(result.refreshToken);
       expect(decodedRefresh.userId).toBe(user.id);
       expect(decodedRefresh.email).toBe(user.email);
     });
@@ -88,13 +79,7 @@ describe('LoginUserAction', () => {
     });
 
     it('throws UnauthorizedAccessError when password is incorrect', async () => {
-      const userData: CreateUserData = {
-        email: Generator.email(),
-        password: await bcrypt.hash(Generator.password(), config.hashSaltRounds),
-        firstName: Generator.firstName(),
-        lastName: Generator.lastName(),
-        birthDate: Generator.birthDate(),
-      };
+      const userData = Generator.userData({ password: await passwordService.hashPassword(Generator.password()) });
 
       await userRepository.create(userData);
 
@@ -109,13 +94,7 @@ describe('LoginUserAction', () => {
     it('throws UnauthorizedAccessError when user is deleted', async () => {
       const password = Generator.password();
 
-      const userData: CreateUserData = {
-        email: Generator.email(),
-        password: await bcrypt.hash(Generator.password(), config.hashSaltRounds),
-        firstName: Generator.firstName(),
-        lastName: Generator.lastName(),
-        birthDate: Generator.birthDate(),
-      };
+      const userData = Generator.userData({ password: await passwordService.hashPassword(Generator.password()) });
 
       const user = await userRepository.create(userData);
       await userRepository.markAsDeleted(user.id);

@@ -1,0 +1,55 @@
+import jwt from 'jsonwebtoken';
+
+import type { Config } from '../../core/config.ts';
+
+import type { TokenPayload, TokenType } from './token.ts';
+
+export class TokenService {
+  private readonly config: Config;
+
+  public constructor(config: Config) {
+    this.config = config;
+  }
+
+  public generateAccessToken(payload: TokenPayload): string {
+    return this.generateToken(payload, 'access');
+  }
+
+  public generateRefreshToken(payload: TokenPayload): string {
+    return this.generateToken(payload, 'refresh');
+  }
+
+  public generateVerificationToken(payload: TokenPayload): string {
+    return this.generateToken(payload, 'accountVerification');
+  }
+
+  public generateResetPasswordToken(payload: TokenPayload): string {
+    return this.generateToken(payload, 'resetPassword');
+  }
+
+  public verifyAccessToken(token: string): TokenPayload {
+    return this.verifyToken(token, 'access');
+  }
+
+  public verifyRefreshToken(token: string): TokenPayload {
+    return this.verifyToken(token, 'refresh');
+  }
+
+  public verifyVerificationToken(token: string): TokenPayload {
+    return this.verifyToken(token, 'accountVerification');
+  }
+
+  public verifyResetPasswordToken(token: string): TokenPayload {
+    return this.verifyToken(token, 'resetPassword');
+  }
+
+  private generateToken(payload: TokenPayload, tokenType: TokenType): string {
+    const tokenConfig = this.config.token[tokenType];
+    return jwt.sign(payload, tokenConfig.secret, { expiresIn: tokenConfig.expiresIn, algorithm: 'HS512' });
+  }
+
+  private verifyToken(token: string, tokenType: TokenType): TokenPayload {
+    const tokenConfig = this.config.token[tokenType];
+    return jwt.verify(token, tokenConfig.secret, { algorithms: ['HS512'] }) as TokenPayload;
+  }
+}

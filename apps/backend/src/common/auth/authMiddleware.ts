@@ -1,11 +1,9 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import jwt from 'jsonwebtoken';
 
-import type { Config } from '../../core/config.ts';
 import { ForbiddenAccessError } from '../errors/forbiddenAccessError.ts';
 import { UnauthorizedAccessError } from '../errors/unathorizedAccessError.ts';
 
-import type { TokenPayload } from './tokenPayload.ts';
+import type { TokenService } from './tokenService.ts';
 
 export interface AuthenticatedRequest extends FastifyRequest {
   user?: {
@@ -14,7 +12,7 @@ export interface AuthenticatedRequest extends FastifyRequest {
   };
 }
 
-export function createAuthenticationMiddleware(config: Config) {
+export function createAuthenticationMiddleware(tokenService: TokenService) {
   return async function (request: AuthenticatedRequest, _reply: FastifyReply): Promise<void> {
     const authorizationHeader = request.headers.authorization;
 
@@ -33,7 +31,7 @@ export function createAuthenticationMiddleware(config: Config) {
     }
 
     try {
-      const payload = jwt.verify(token, config.token.access.secret) as TokenPayload;
+      const payload = tokenService.verifyAccessToken(token);
 
       request.user = {
         userId: payload.userId,

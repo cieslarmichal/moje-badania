@@ -10,7 +10,6 @@ import { S3TestUtils } from '../../../common/s3/tests/s3TestUtils.ts';
 import { createConfig } from '../../../core/config.ts';
 import { Database } from '../../../infrastructure/database/database.ts';
 import { users } from '../../../infrastructure/database/schema.ts';
-import type { CreateUserData } from '../../user/domain/repositories/userRepository.ts';
 import { UserRepositoryImpl } from '../../user/infrastructure/repositories/userRepositoryImpl.ts';
 
 import { DownloadMedicalFileAction } from './downloadMedicalFileAction.ts';
@@ -57,13 +56,7 @@ describe('DownloadMedicalFileAction', () => {
 
   describe('execute', () => {
     it('generates download URL for existing file successfully', async () => {
-      const userData: CreateUserData = {
-        email: Generator.email(),
-        password: Generator.password(),
-        firstName: Generator.firstName(),
-        lastName: Generator.lastName(),
-        birthDate: Generator.birthDate(),
-      };
+      const userData = Generator.userData();
 
       const user = await userRepository.create(userData);
 
@@ -88,13 +81,7 @@ describe('DownloadMedicalFileAction', () => {
     });
 
     it('throws error when file does not exist in S3', async () => {
-      const userData: CreateUserData = {
-        email: Generator.email(),
-        password: Generator.password(),
-        firstName: Generator.firstName(),
-        lastName: Generator.lastName(),
-        birthDate: Generator.birthDate(),
-      };
+      const userData = Generator.userData();
 
       const user = await userRepository.create(userData);
       const nonExistentFileId = Generator.uuid();
@@ -103,21 +90,8 @@ describe('DownloadMedicalFileAction', () => {
     });
 
     it('throws error when user tries to access other user file', async () => {
-      const userData1: CreateUserData = {
-        email: Generator.email(),
-        password: Generator.password(),
-        firstName: Generator.firstName(),
-        lastName: Generator.lastName(),
-        birthDate: Generator.birthDate(),
-      };
-
-      const userData2: CreateUserData = {
-        email: Generator.email(),
-        password: Generator.password(),
-        firstName: Generator.firstName(),
-        lastName: Generator.lastName(),
-        birthDate: Generator.birthDate(),
-      };
+      const userData1 = Generator.userData();
+      const userData2 = Generator.userData();
 
       const user1 = await userRepository.create(userData1);
       const user2 = await userRepository.create(userData2);

@@ -4,7 +4,7 @@ import { UuidService } from '../../../../common/uuid/uuidService.ts';
 import type { Database } from '../../../../infrastructure/database/database.ts';
 import { users } from '../../../../infrastructure/database/schema.ts';
 import type { CreateUserData, UpdateUserData, UserRepository } from '../../domain/repositories/userRepository.ts';
-import type { User } from '../../domain/types/user.ts';
+import type { Gender, User } from '../../domain/types/user.ts';
 
 export class UserRepositoryImpl implements UserRepository {
   private readonly database: Database;
@@ -23,6 +23,7 @@ export class UserRepositoryImpl implements UserRepository {
         firstName: userData.firstName,
         lastName: userData.lastName,
         birthDate: userData.birthDate,
+        gender: userData.gender,
       })
       .returning();
 
@@ -72,6 +73,7 @@ export class UserRepositoryImpl implements UserRepository {
       firstName: dbUser.firstName,
       lastName: dbUser.lastName,
       birthDate: dbUser.birthDate,
+      gender: dbUser.gender as Gender,
       isVerified: dbUser.isVerified,
       isDeleted: dbUser.isDeleted,
       createdAt: dbUser.createdAt,

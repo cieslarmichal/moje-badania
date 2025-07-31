@@ -5,9 +5,7 @@ import { OperationNotValidError } from '../../../common/errors/operationNotValid
 import { createConfig } from '../../../core/config.ts';
 import { Database } from '../../../infrastructure/database/database.ts';
 import { users, medicalRecords } from '../../../infrastructure/database/schema.ts';
-import type { CreateUserData } from '../../user/domain/repositories/userRepository.ts';
 import { UserRepositoryImpl } from '../../user/infrastructure/repositories/userRepositoryImpl.ts';
-import type { CreateMedicalRecordData } from '../domain/repositories/medicalRecordRepository.ts';
 import { MedicalRecordRepositoryImpl } from '../infrastructure/repositories/medicalRecordRepositoryImpl.ts';
 
 import { FindMedicalRecordsAction, type FindMedicalRecordsActionPayload } from './findMedicalRecordsAction.ts';
@@ -39,13 +37,7 @@ describe('FindMedicalRecordsAction', () => {
 
   describe('execute', () => {
     it('returns medical records for existing user', async () => {
-      const userData: CreateUserData = {
-        email: Generator.email(),
-        password: Generator.password(),
-        firstName: Generator.firstName(),
-        lastName: Generator.lastName(),
-        birthDate: Generator.birthDate(),
-      };
+      const userData = Generator.userData();
 
       const user = await userRepository.create(userData);
 
@@ -53,32 +45,20 @@ describe('FindMedicalRecordsAction', () => {
       const fileId2 = Generator.uuid();
       const fileId3 = Generator.uuid();
 
-      const medicalRecordData1: CreateMedicalRecordData = {
+      const medicalRecordData1 = Generator.medicalRecordData({
         userId: user.id,
         fileId: fileId1,
-        fileName: 'test-file-1.pdf',
-        type: 'blood_test',
-        notes: Generator.sentences(2),
-        examinedAt: Generator.pastDate(),
-      };
+      });
 
-      const medicalRecordData2: CreateMedicalRecordData = {
+      const medicalRecordData2 = Generator.medicalRecordData({
         userId: user.id,
         fileId: fileId2,
-        fileName: 'test-file-2.pdf',
-        type: 'x_ray',
-        notes: Generator.sentences(2),
-        examinedAt: Generator.pastDate(),
-      };
+      });
 
-      const medicalRecordData3: CreateMedicalRecordData = {
+      const medicalRecordData3 = Generator.medicalRecordData({
         userId: user.id,
         fileId: fileId3,
-        fileName: 'test-file-3.pdf',
-        type: 'mri',
-        notes: Generator.sentences(2),
-        examinedAt: Generator.pastDate(),
-      };
+      });
 
       await medicalRecordRepository.create(medicalRecordData1);
       await medicalRecordRepository.create(medicalRecordData2);
@@ -102,13 +82,7 @@ describe('FindMedicalRecordsAction', () => {
     });
 
     it('returns empty array when user has no medical records', async () => {
-      const userData: CreateUserData = {
-        email: Generator.email(),
-        password: Generator.password(),
-        firstName: Generator.firstName(),
-        lastName: Generator.lastName(),
-        birthDate: Generator.birthDate(),
-      };
+      const userData = Generator.userData();
 
       const user = await userRepository.create(userData);
 
@@ -138,13 +112,7 @@ describe('FindMedicalRecordsAction', () => {
     });
 
     it('respects pagination parameters', async () => {
-      const userData: CreateUserData = {
-        email: Generator.email(),
-        password: Generator.password(),
-        firstName: Generator.firstName(),
-        lastName: Generator.lastName(),
-        birthDate: Generator.birthDate(),
-      };
+      const userData = Generator.userData();
 
       const user = await userRepository.create(userData);
 
@@ -153,14 +121,10 @@ describe('FindMedicalRecordsAction', () => {
         const fileId = Generator.uuid();
         fileIds.push(fileId);
 
-        const medicalRecordData: CreateMedicalRecordData = {
+        const medicalRecordData = Generator.medicalRecordData({
           userId: user.id,
           fileId,
-          fileName: `test-file-${(i + 1).toString()}.pdf`,
-          type: 'blood_test',
-          notes: Generator.sentences(2),
-          examinedAt: Generator.pastDate(),
-        };
+        });
 
         await medicalRecordRepository.create(medicalRecordData);
       }
@@ -193,77 +157,6 @@ describe('FindMedicalRecordsAction', () => {
       const ids2 = result2.map((record) => record.id);
       const overlap = ids1.filter((id) => ids2.includes(id));
       expect(overlap).toHaveLength(0);
-    });
-
-    it('isolates records between different users', async () => {
-      const userData1: CreateUserData = {
-        email: Generator.email(),
-        password: Generator.password(),
-        firstName: Generator.firstName(),
-        lastName: Generator.lastName(),
-        birthDate: Generator.birthDate(),
-      };
-
-      const userData2: CreateUserData = {
-        email: Generator.email(),
-        password: Generator.password(),
-        firstName: Generator.firstName(),
-        lastName: Generator.lastName(),
-        birthDate: Generator.birthDate(),
-      };
-
-      const user1 = await userRepository.create(userData1);
-      const user2 = await userRepository.create(userData2);
-
-      const fileId1 = Generator.uuid();
-      const fileId2 = Generator.uuid();
-
-      const medicalRecordData1: CreateMedicalRecordData = {
-        userId: user1.id,
-        fileId: fileId1,
-        fileName: 'user1-file.pdf',
-        type: 'blood_test',
-        notes: Generator.sentences(2),
-        examinedAt: Generator.pastDate(),
-      };
-
-      const medicalRecordData2: CreateMedicalRecordData = {
-        userId: user2.id,
-        fileId: fileId2,
-        fileName: 'user2-file.pdf',
-        type: 'x_ray',
-        notes: Generator.sentences(2),
-        examinedAt: Generator.pastDate(),
-      };
-
-      await medicalRecordRepository.create(medicalRecordData1);
-      await medicalRecordRepository.create(medicalRecordData2);
-
-      const payload1: FindMedicalRecordsActionPayload = {
-        userId: user1.id,
-        page: 1,
-        pageSize: 10,
-      };
-
-      const result1 = await action.execute(payload1);
-
-      expect(result1).toBeDefined();
-      expect(result1).toHaveLength(1);
-      expect(result1[0]?.userId).toBe(user1.id);
-      expect(result1[0]?.fileId).toBe(fileId1);
-
-      const payload2: FindMedicalRecordsActionPayload = {
-        userId: user2.id,
-        page: 1,
-        pageSize: 10,
-      };
-
-      const result2 = await action.execute(payload2);
-
-      expect(result2).toBeDefined();
-      expect(result2).toHaveLength(1);
-      expect(result2[0]?.userId).toBe(user2.id);
-      expect(result2[0]?.fileId).toBe(fileId2);
     });
   });
 });

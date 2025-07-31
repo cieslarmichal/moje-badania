@@ -9,6 +9,7 @@ export async function setup(): Promise<void> {
   // await setupDb();
 }
 
+// @ts-expect-error TODO: enable setup db when github actions is ready
 async function setupDb(): Promise<void> {
   try {
     const config = createConfig();

@@ -1,30 +1,35 @@
-import bcrypt from 'bcrypt';
-
+import type { TokenService } from '../../../../common/auth/tokenService.ts';
 import type { VerifyAccountEmailTemplateData } from '../../../../common/emailService/emailTemplate.ts';
-import { OperationNotValidError } from '../../../../common/errors/operationNotValidError.ts';
 import { ResourceAlreadyExistsError } from '../../../../common/errors/resourceAlreadyExistsError.ts';
 import type { LoggerService } from '../../../../common/logger/loggerService.ts';
 import type { Config } from '../../../../core/config.ts';
 import type { EmailRepository } from '../../domain/repositories/emailRepository.ts';
 import type { CreateUserData, UserRepository } from '../../domain/repositories/userRepository.ts';
 import type { User } from '../../domain/types/user.ts';
+import type { PasswordService } from '../services/passwordService.ts';
 
 export class CreateUserAction {
   private readonly userRepository: UserRepository;
   private readonly emailRepository: EmailRepository;
   private readonly loggerService: LoggerService;
+  private readonly tokenService: TokenService;
+  private readonly passwordService: PasswordService;
   private readonly config: Config;
 
   public constructor(
     userRepository: UserRepository,
     emailRepository: EmailRepository,
-    config: Config,
     loggerService: LoggerService,
+    tokenService: TokenService,
+    passwordService: PasswordService,
+    config: Config,
   ) {
     this.userRepository = userRepository;
     this.emailRepository = emailRepository;
-    this.config = config;
     this.loggerService = loggerService;
+    this.tokenService = tokenService;
+    this.passwordService = passwordService;
+    this.config = config;
   }
 
   public async execute(userData: CreateUserData): Promise<User> {
@@ -38,6 +43,7 @@ export class CreateUserAction {
     });
 
     const existingUser = await this.userRepository.findByEmail(normalizedEmail);
+
     if (existingUser) {
       throw new ResourceAlreadyExistsError({
         resource: 'User',
@@ -46,9 +52,9 @@ export class CreateUserAction {
       });
     }
 
-    this.validatePassword(userData.password);
+    this.passwordService.validatePassword(userData.password);
 
-    const hashedPassword = await bcrypt.hash(userData.password, this.config.hashSaltRounds);
+    const hashedPassword = await this.passwordService.hashPassword(userData.password);
 
     const user = await this.userRepository.create({
       ...userData,
@@ -56,11 +62,14 @@ export class CreateUserAction {
       password: hashedPassword,
     });
 
-    const verificationLink = `${this.config.frontendUrl}/verify-account?token=example-token-${user.id}`;
+    const verificationToken = this.tokenService.generateVerificationToken({
+      userId: user.id,
+      email: user.email,
+    });
 
-    const emailPayload: VerifyAccountEmailTemplateData = {
-      verificationLink,
-    };
+    const verificationLink = `${this.config.frontendUrl}/verify-account?token=${verificationToken}`;
+
+    const emailPayload: VerifyAccountEmailTemplateData = { verificationLink };
 
     await this.emailRepository.create({
       recipient: user.email,
@@ -77,37 +86,5 @@ export class CreateUserAction {
     });
 
     return user;
-  }
-
-  private validatePassword(password: string): void {
-    if (password.length < 8) {
-      throw new OperationNotValidError({
-        reason: 'Password must be at least 8 characters long.',
-      });
-    }
-
-    if (password.length > 64) {
-      throw new OperationNotValidError({
-        reason: 'Password must be at most 64 characters long.',
-      });
-    }
-
-    if (!/[a-z]/.test(password)) {
-      throw new OperationNotValidError({
-        reason: 'Password must contain at least one lowercase letter.',
-      });
-    }
-
-    if (!/[A-Z]/.test(password)) {
-      throw new OperationNotValidError({
-        reason: 'Password must contain at least one uppercase letter.',
-      });
-    }
-
-    if (!/[0-9]/.test(password)) {
-      throw new OperationNotValidError({
-        reason: 'Password must contain at least one number.',
-      });
-    }
   }
 }

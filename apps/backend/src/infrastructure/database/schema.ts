@@ -1,19 +1,20 @@
 import { boolean, pgTable, text, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
 
 export const users = pgTable('users', {
-  id: uuid().primaryKey(),
+  id: uuid('id').primaryKey(),
   firstName: varchar('first_name', { length: 255 }).notNull(),
   lastName: varchar('last_name', { length: 255 }).notNull(),
-  email: varchar({ length: 255 }).notNull().unique(),
-  password: text().notNull(),
+  email: varchar('email', { length: 255 }).notNull().unique(),
+  password: text('password').notNull(),
   birthDate: timestamp('birth_date').notNull(),
+  gender: varchar('gender', { length: 10 }).notNull(),
   isVerified: boolean('is_verified').notNull().default(false),
   isDeleted: boolean('is_deleted').notNull().default(false),
   createdAt: timestamp('created_at').notNull().defaultNow(),
 });
 
 export const blacklistedRefreshTokens = pgTable('blacklisted_refresh_tokens', {
-  id: uuid().primaryKey(),
+  id: uuid('id').primaryKey(),
   userId: uuid('user_id')
     .notNull()
     .references(() => users.id, { onDelete: 'cascade' }),
@@ -22,16 +23,16 @@ export const blacklistedRefreshTokens = pgTable('blacklisted_refresh_tokens', {
 });
 
 export const emails = pgTable('emails', {
-  id: uuid().primaryKey(),
-  recipient: varchar({ length: 255 }).notNull(),
-  payload: text().notNull(),
-  templateName: varchar({ length: 32 }).notNull(),
-  status: varchar({ length: 16 }).notNull().default('pending'),
+  id: uuid('id').primaryKey(),
+  recipient: varchar('recipient', { length: 255 }).notNull(),
+  payload: text('payload').notNull(),
+  templateName: varchar('template_name', { length: 32 }).notNull(),
+  status: varchar('status', { length: 16 }).notNull().default('pending'),
   createdAt: timestamp('created_at').notNull().defaultNow(),
 });
 
 export const medicalRecords = pgTable('medical_records', {
-  id: uuid().primaryKey(),
+  id: uuid('id').primaryKey(),
   userId: uuid('user_id')
     .notNull()
     .references(() => users.id, { onDelete: 'cascade' }),
@@ -39,6 +40,13 @@ export const medicalRecords = pgTable('medical_records', {
   fileName: varchar('file_name', { length: 255 }).notNull(),
   type: varchar('type', { length: 32 }).notNull(),
   notes: text('notes').notNull(),
+  examinedBy: varchar('examined_by', { length: 64 }).notNull(),
   examinedAt: timestamp('examined_at').notNull(),
   createdAt: timestamp('created_at').notNull().defaultNow(),
+});
+
+export const bloodParameters = pgTable('blood_parameters', {
+  id: uuid('id').primaryKey(),
+  name: varchar('name', { length: 255 }).notNull(),
+  unit: varchar('unit', { length: 16 }).notNull(),
 });

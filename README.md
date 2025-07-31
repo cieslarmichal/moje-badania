@@ -23,7 +23,7 @@ Nowoczesna aplikacja webowa umożliwiająca użytkownikom przechowywanie, analiz
 
 **✅ Zrealizowane zadania:**
 
-- [ ] Inicjalizacja monorepo (frontend + backend)
+- [x] Inicjalizacja monorepo (frontend + backend)
 - [ ] Setup React z Tailwind CSS
 - [ ] Setup Fastify backend z routingiem
 - [ ] Konfiguracja PostgreSQL + Drizzle ORM
@@ -40,10 +40,10 @@ Nowoczesna aplikacja webowa umożliwiająca użytkownikom przechowywanie, analiz
 
 **✅ Zrealizowane zadania:**
 
-- [ ] Endpointy: `/auth/register`, `/auth/login`, `/me`
-- [ ] Hashowanie haseł (bcrypt)
-- [ ] Generowanie i weryfikacja JWT
-- [ ] Middleware `verifyToken`
+- [x] Endpointy: `/auth/register`, `/auth/login`, `/me`
+- [x] Hashowanie haseł (bcrypt)
+- [x] Generowanie i weryfikacja JWT
+- [x] Middleware `verifyToken`
 - [ ] Frontend: formularze logowania i rejestracji
 - [ ] Zarządzanie sesją JWT
 

@@ -1,16 +1,16 @@
-import bcrypt from 'bcrypt';
 import { beforeEach, afterEach, describe, expect, it } from 'vitest';
 
 import { Generator } from '../../../../../tests/generator.ts';
+import { TokenService } from '../../../../common/auth/tokenService.ts';
 import { ResourceAlreadyExistsError } from '../../../../common/errors/resourceAlreadyExistsError.ts';
 import type { LoggerService } from '../../../../common/logger/loggerService.ts';
 import { createConfig } from '../../../../core/config.ts';
 import { Database } from '../../../../infrastructure/database/database.ts';
 import { emails, users } from '../../../../infrastructure/database/schema.ts';
 import type { EmailRepository } from '../../domain/repositories/emailRepository.ts';
-import type { CreateUserData } from '../../domain/repositories/userRepository.ts';
 import { EmailRepositoryImpl } from '../../infrastructure/repositories/emailRepositoryImpl.ts';
 import { UserRepositoryImpl } from '../../infrastructure/repositories/userRepositoryImpl.ts';
+import { PasswordService } from '../services/passwordService.ts';
 
 import { CreateUserAction } from './createUserAction.ts';
 
@@ -20,12 +20,16 @@ describe('CreateUserAction', () => {
   let createUserAction: CreateUserAction;
   let loggerService: LoggerService;
   let emailRepository: EmailRepository;
+  let tokenService: TokenService;
+  let passwordService: PasswordService;
 
   beforeEach(async () => {
     const config = createConfig();
     database = new Database({ url: config.database.url });
     userRepository = new UserRepositoryImpl(database);
     emailRepository = new EmailRepositoryImpl(database);
+    tokenService = new TokenService(config);
+    passwordService = new PasswordService(config);
 
     loggerService = {
       debug: () => {},
@@ -34,7 +38,14 @@ describe('CreateUserAction', () => {
       error: () => {},
     } as unknown as LoggerService;
 
-    createUserAction = new CreateUserAction(userRepository, emailRepository, config, loggerService);
+    createUserAction = new CreateUserAction(
+      userRepository,
+      emailRepository,
+      loggerService,
+      tokenService,
+      passwordService,
+      config,
+    );
 
     await database.db.delete(emails);
     await database.db.delete(users);
@@ -47,13 +58,7 @@ describe('CreateUserAction', () => {
 
   describe('execute', () => {
     it('creates a new user successfully', async () => {
-      const userData: CreateUserData = {
-        email: Generator.email(),
-        password: Generator.password(),
-        firstName: Generator.firstName(),
-        lastName: Generator.lastName(),
-        birthDate: Generator.birthDate(),
-      };
+      const userData = Generator.userData();
 
       const result = await createUserAction.execute(userData);
 
@@ -63,34 +68,21 @@ describe('CreateUserAction', () => {
       expect(result.firstName).toBe(userData.firstName);
       expect(result.lastName).toBe(userData.lastName);
       expect(result.birthDate).toEqual(userData.birthDate);
+      expect(result.gender).toBe(userData.gender);
       expect(result.isVerified).toBe(false);
       expect(result.isDeleted).toBe(false);
       expect(result.createdAt).toBeDefined();
 
       expect(result.password).not.toBe(userData.password);
-      const isPasswordValid = await bcrypt.compare(userData.password, result.password);
+      const isPasswordValid = await passwordService.comparePasswords(userData.password, result.password);
       expect(isPasswordValid).toBe(true);
     });
 
     it('throws ResourceAlreadyExistsError when user with email already exists', async () => {
-      const email = Generator.email();
-      const existingUserData: CreateUserData = {
-        email,
-        password: Generator.password(),
-        firstName: Generator.firstName(),
-        lastName: Generator.lastName(),
-        birthDate: Generator.birthDate(),
-      };
+      const userData = Generator.userData();
+      const newUserData = Generator.userData({ email: userData.email });
 
-      const newUserData: CreateUserData = {
-        email,
-        password: Generator.password(),
-        firstName: Generator.firstName(),
-        lastName: Generator.lastName(),
-        birthDate: Generator.birthDate(),
-      };
-
-      await createUserAction.execute(existingUserData);
+      await createUserAction.execute(userData);
 
       await expect(createUserAction.execute(newUserData)).rejects.toThrow(ResourceAlreadyExistsError);
     });

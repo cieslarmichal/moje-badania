@@ -1,6 +1,11 @@
 import { fakerPL as faker } from '@faker-js/faker';
 import { v7 as uuidv7 } from 'uuid';
 
+import type { CreateMedicalRecordData } from '../src/modules/medical/domain/repositories/medicalRecordRepository.ts';
+import type { MedicalRecordType } from '../src/modules/medical/domain/types/medicalRecord.ts';
+import type { CreateUserData } from '../src/modules/user/domain/repositories/userRepository.ts';
+import type { Gender } from '../src/modules/user/domain/types/user.ts';
+
 export class Generator {
   public static email(): string {
     return faker.internet.email().toLowerCase();
@@ -107,10 +112,48 @@ export class Generator {
     });
   }
 
+  public static gender(): Gender {
+    return faker.helpers.arrayElement(['male', 'female']);
+  }
+
   public static imageUrl(width = 200, height = 120): string {
     return faker.image.url({
       width,
       height,
     });
+  }
+
+  public static medicalRecordType(): MedicalRecordType {
+    return faker.helpers.arrayElement(['blood_test', 'x_ray', 'mri', 'ct_scan', 'ultrasound', 'other']);
+  }
+
+  public static fileName(extension = 'pdf'): string {
+    return faker.system.commonFileName(extension);
+  }
+
+  public static userData(input?: Partial<CreateUserData>): CreateUserData {
+    return {
+      email: Generator.email(),
+      password: Generator.password(),
+      firstName: Generator.firstName(),
+      lastName: Generator.lastName(),
+      birthDate: Generator.birthDate(),
+      gender: Generator.gender(),
+      ...input,
+    };
+  }
+
+  public static medicalRecordData(
+    input: Partial<CreateMedicalRecordData> & { userId: string; fileId: string },
+  ): CreateMedicalRecordData {
+    return {
+      userId: input.userId,
+      fileId: input.fileId,
+      fileName: Generator.fileName(),
+      type: Generator.medicalRecordType(),
+      notes: Generator.sentences(2),
+      examinedAt: Generator.pastDate(),
+      examinedBy: Generator.firstName() + ' ' + Generator.lastName(),
+    };
   }
 }

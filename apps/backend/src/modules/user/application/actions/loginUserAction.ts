@@ -1,10 +1,8 @@
-import bcrypt from 'bcrypt';
-import jwt from 'jsonwebtoken';
-
+import type { TokenService } from '../../../../common/auth/tokenService.ts';
 import { UnauthorizedAccessError } from '../../../../common/errors/unathorizedAccessError.ts';
 import type { LoggerService } from '../../../../common/logger/loggerService.ts';
-import type { Config } from '../../../../core/config.ts';
 import type { UserRepository } from '../../domain/repositories/userRepository.ts';
+import type { PasswordService } from '../services/passwordService.ts';
 
 interface LoginData {
   readonly email: string;
@@ -17,14 +15,21 @@ interface LoginResult {
 }
 
 export class LoginUserAction {
-  private readonly config: Config;
   private readonly userRepository: UserRepository;
   private readonly loggerService: LoggerService;
+  private readonly tokenService: TokenService;
+  private readonly passwordService: PasswordService;
 
-  public constructor(userRepository: UserRepository, config: Config, loggerService: LoggerService) {
+  public constructor(
+    userRepository: UserRepository,
+    loggerService: LoggerService,
+    tokenService: TokenService,
+    passwordService: PasswordService,
+  ) {
     this.userRepository = userRepository;
-    this.config = config;
     this.loggerService = loggerService;
+    this.tokenService = tokenService;
+    this.passwordService = passwordService;
   }
 
   public async execute(loginData: LoginData): Promise<LoginResult> {
@@ -51,7 +56,7 @@ export class LoginUserAction {
       });
     }
 
-    const isPasswordValid = await bcrypt.compare(loginData.password, user.password);
+    const isPasswordValid = await this.passwordService.comparePasswords(loginData.password, user.password);
 
     if (!isPasswordValid) {
       throw new UnauthorizedAccessError({
@@ -62,13 +67,8 @@ export class LoginUserAction {
 
     const payload = { userId: user.id, email: user.email };
 
-    const accessToken = jwt.sign(payload, this.config.token.access.secret, {
-      expiresIn: this.config.token.access.expiresIn,
-    });
-
-    const refreshToken = jwt.sign(payload, this.config.token.refresh.secret, {
-      expiresIn: this.config.token.refresh.expiresIn,
-    });
+    const accessToken = this.tokenService.generateAccessToken(payload);
+    const refreshToken = this.tokenService.generateRefreshToken(payload);
 
     this.loggerService.info({
       message: 'User logged in successfully',

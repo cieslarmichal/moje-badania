@@ -7,11 +7,13 @@ export interface CreateMedicalRecordData {
   readonly type: string;
   readonly notes: string;
   readonly examinedAt: Date;
+  readonly examinedBy: string;
 }
 
 export interface UpdateMedicalRecordData {
   readonly notes?: string;
   readonly examinedAt?: Date;
+  readonly examinedBy?: string;
 }
 
 export interface FindManyMedicalRecordsParams {

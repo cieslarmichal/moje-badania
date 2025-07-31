@@ -3,6 +3,7 @@ import { Type, type Static } from '@sinclair/typebox';
 import type { FastifyInstance } from 'fastify';
 
 import { createAuthenticationMiddleware, createAuthorizationMiddleware } from '../../../common/auth/authMiddleware.ts';
+import type { TokenService } from '../../../common/auth/tokenService.ts';
 import type { LoggerService } from '../../../common/logger/loggerService.ts';
 import type { S3Service } from '../../../common/s3/s3Service.ts';
 import type { Config } from '../../../core/config.ts';
@@ -14,7 +15,8 @@ import { LoginUserAction } from '../application/actions/loginUserAction.ts';
 import { LogoutUserAction } from '../application/actions/logoutUserAction.ts';
 import { RefreshTokenAction } from '../application/actions/refreshTokenAction.ts';
 import { UpdateUserAction } from '../application/actions/updateUserAction.ts';
-import type { User } from '../domain/types/user.ts';
+import { PasswordService } from '../application/services/passwordService.ts';
+import type { Gender, User } from '../domain/types/user.ts';
 import { EmailRepositoryImpl } from '../infrastructure/repositories/emailRepositoryImpl.ts';
 import { RefreshTokenRepositoryImpl } from '../infrastructure/repositories/refreshTokenRepositoryImpl.ts';
 import { UserRepositoryImpl } from '../infrastructure/repositories/userRepositoryImpl.ts';
@@ -25,6 +27,7 @@ const userSchema = Type.Object({
   firstName: Type.String(),
   lastName: Type.String(),
   birthDate: Type.String({ format: 'date-time' }),
+  gender: Type.Union([Type.Literal('male'), Type.Literal('female')]),
   isVerified: Type.Boolean(),
   isDeleted: Type.Boolean(),
   createdAt: Type.String({ format: 'date-time' }),
@@ -35,10 +38,17 @@ export async function userRoutes(
   fastify: FastifyInstance<any, any, any, any, TypeBoxTypeProvider>,
   {
     config,
+    tokenService,
     loggerService,
     database,
     s3Service,
-  }: { database: Database; config: Config; loggerService: LoggerService; s3Service: S3Service },
+  }: {
+    database: Database;
+    config: Config;
+    loggerService: LoggerService;
+    s3Service: S3Service;
+    tokenService: TokenService;
+  },
 ): Promise<void> {
   const mapUserToResponse = (user: User): Static<typeof userSchema> => ({
     id: user.id,
@@ -46,6 +56,7 @@ export async function userRoutes(
     firstName: user.firstName,
     lastName: user.lastName,
     birthDate: user.birthDate.toISOString(),
+    gender: user.gender,
     isVerified: user.isVerified,
     isDeleted: user.isDeleted,
     createdAt: user.createdAt.toISOString(),
@@ -65,16 +76,24 @@ export async function userRoutes(
   const userRepository = new UserRepositoryImpl(database);
   const emailRepository = new EmailRepositoryImpl(database);
   const refreshTokenRepository = new RefreshTokenRepositoryImpl(database);
+  const passwordService = new PasswordService(config);
 
-  const createUserAction = new CreateUserAction(userRepository, emailRepository, config, loggerService);
+  const createUserAction = new CreateUserAction(
+    userRepository,
+    emailRepository,
+    loggerService,
+    tokenService,
+    passwordService,
+    config,
+  );
   const findUserAction = new FindUserAction(userRepository);
   const updateUserAction = new UpdateUserAction(userRepository, loggerService);
   const deleteUserAction = new DeleteUserAction(userRepository, loggerService, s3Service);
-  const loginUserAction = new LoginUserAction(userRepository, config, loggerService);
+  const loginUserAction = new LoginUserAction(userRepository, loggerService, tokenService, passwordService);
   const refreshTokenAction = new RefreshTokenAction(userRepository, refreshTokenRepository, config, loggerService);
   const logoutUserAction = new LogoutUserAction(refreshTokenRepository, config, loggerService);
 
-  const authenticationMiddleware = createAuthenticationMiddleware(config);
+  const authenticationMiddleware = createAuthenticationMiddleware(tokenService);
   const authorizationMiddleware = createAuthorizationMiddleware();
 
   fastify.post('/users', {
@@ -85,6 +104,7 @@ export async function userRoutes(
         firstName: Type.String({ minLength: 1 }),
         lastName: Type.String({ minLength: 1 }),
         birthDate: Type.String({ format: 'date-time' }),
+        gender: Type.Union([Type.Literal('male'), Type.Literal('female')]),
       }),
       response: {
         201: userSchema,
@@ -127,6 +147,7 @@ export async function userRoutes(
         firstName: Type.Optional(Type.String({ minLength: 1 })),
         lastName: Type.Optional(Type.String({ minLength: 1 })),
         birthDate: Type.Optional(Type.String({ format: 'date-time' })),
+        gender: Type.Optional(Type.Union([Type.Literal('male'), Type.Literal('female')])),
       }),
       response: {
         200: userSchema,
@@ -135,13 +156,14 @@ export async function userRoutes(
     preHandler: [authenticationMiddleware, authorizationMiddleware],
     handler: async (request, reply) => {
       const { id } = request.params;
-      const { firstName, lastName, birthDate } = request.body;
+      const { firstName, lastName, birthDate, gender } = request.body;
 
-      const userData: { firstName?: string; lastName?: string; birthDate?: Date } = {};
+      const userData: { firstName?: string; lastName?: string; birthDate?: Date; gender?: Gender } = {};
 
       if (firstName !== undefined) userData.firstName = firstName;
       if (lastName !== undefined) userData.lastName = lastName;
       if (birthDate !== undefined) userData.birthDate = new Date(birthDate);
+      if (gender !== undefined) userData.gender = gender;
 
       const user = await updateUserAction.execute(id, userData);
 

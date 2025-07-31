@@ -1,6 +1,6 @@
 import jwt, { type JwtPayload } from 'jsonwebtoken';
 
-import type { TokenPayload } from '../../../../common/auth/tokenPayload.ts';
+import type { TokenPayload } from '../../../../common/auth/token.ts';
 import { CryptoService } from '../../../../common/crypto/cryptoService.ts';
 import { UnauthorizedAccessError } from '../../../../common/errors/unathorizedAccessError.ts';
 import type { LoggerService } from '../../../../common/logger/loggerService.ts';
@@ -36,7 +36,7 @@ export class LogoutUserAction {
 
     const jwtPayload = jwt.verify(data.refreshToken, this.config.token.refresh.secret) as JwtPayload & TokenPayload;
 
-    const refreshTokenHash = CryptoService.hashToken(data.refreshToken);
+    const refreshTokenHash = CryptoService.hashData(data.refreshToken);
     const expiresAt = new Date(
       jwtPayload.exp ? jwtPayload.exp * 1000 : Date.now() + this.config.token.refresh.expiresIn * 1000,
     );

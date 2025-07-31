@@ -6,7 +6,7 @@ import type { LoggerService } from '../../../../common/logger/loggerService.ts';
 import { createConfig } from '../../../../core/config.ts';
 import { Database } from '../../../../infrastructure/database/database.ts';
 import { users } from '../../../../infrastructure/database/schema.ts';
-import type { CreateUserData, UpdateUserData } from '../../domain/repositories/userRepository.ts';
+import type { UpdateUserData } from '../../domain/repositories/userRepository.ts';
 import { UserRepositoryImpl } from '../../infrastructure/repositories/userRepositoryImpl.ts';
 
 import { UpdateUserAction } from './updateUserAction.ts';
@@ -40,33 +40,30 @@ describe('UpdateUserAction', () => {
 
   describe('execute', () => {
     it('updates user successfully', async () => {
-      const userData: CreateUserData = {
-        email: Generator.email(),
-        password: Generator.password(),
-        firstName: Generator.firstName(),
-        lastName: Generator.lastName(),
-        birthDate: Generator.birthDate(),
-      };
+      const userData = Generator.userData();
 
       const user = await userRepository.create(userData);
 
       const updateData: UpdateUserData = {
-        firstName: 'NewFirstName',
-        lastName: 'NewLastName',
+        firstName: Generator.firstName(),
+        lastName: Generator.lastName(),
+        gender: Generator.gender(),
       };
 
       const result = await updateUserAction.execute(user.id, updateData);
 
       expect(result.id).toBe(user.id);
-      expect(result.firstName).toBe('NewFirstName');
-      expect(result.lastName).toBe('NewLastName');
+      expect(result.firstName).toBe(updateData.firstName);
+      expect(result.lastName).toBe(updateData.lastName);
+      expect(result.gender).toBe(updateData.gender);
       expect(result.email).toBe(userData.email);
     });
 
     it('throws ResourceNotFoundError when user does not exist', async () => {
       const nonExistentId = Generator.uuid();
+
       const updateData: UpdateUserData = {
-        firstName: 'Test',
+        firstName: Generator.firstName(),
       };
 
       await expect(updateUserAction.execute(nonExistentId, updateData)).rejects.toThrow(ResourceNotFoundError);

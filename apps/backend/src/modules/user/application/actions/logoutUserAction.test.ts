@@ -1,16 +1,16 @@
-import bcrypt from 'bcrypt';
 import { beforeEach, afterEach, describe, expect, it } from 'vitest';
 
 import { Generator } from '../../../../../tests/generator.ts';
+import { TokenService } from '../../../../common/auth/tokenService.ts';
 import { CryptoService } from '../../../../common/crypto/cryptoService.ts';
 import { UnauthorizedAccessError } from '../../../../common/errors/unathorizedAccessError.ts';
 import type { LoggerService } from '../../../../common/logger/loggerService.ts';
 import { createConfig, type Config } from '../../../../core/config.ts';
 import { Database } from '../../../../infrastructure/database/database.ts';
 import { blacklistedRefreshTokens, users } from '../../../../infrastructure/database/schema.ts';
-import type { CreateUserData } from '../../domain/repositories/userRepository.ts';
 import { RefreshTokenRepositoryImpl } from '../../infrastructure/repositories/refreshTokenRepositoryImpl.ts';
 import { UserRepositoryImpl } from '../../infrastructure/repositories/userRepositoryImpl.ts';
+import { PasswordService } from '../services/passwordService.ts';
 
 import { LoginUserAction } from './loginUserAction.ts';
 import { LogoutUserAction } from './logoutUserAction.ts';
@@ -22,6 +22,8 @@ describe('LogoutUserAction', () => {
   let loginUserAction: LoginUserAction;
   let logoutUserAction: LogoutUserAction;
   let loggerService: LoggerService;
+  let tokenService: TokenService;
+  let passwordService: PasswordService;
   let config: Config;
 
   beforeEach(async () => {
@@ -29,6 +31,8 @@ describe('LogoutUserAction', () => {
     database = new Database({ url: config.database.url });
     userRepository = new UserRepositoryImpl(database);
     refreshTokenRepository = new RefreshTokenRepositoryImpl(database);
+    tokenService = new TokenService(config);
+    passwordService = new PasswordService(config);
 
     loggerService = {
       debug: () => {},
@@ -37,7 +41,7 @@ describe('LogoutUserAction', () => {
       error: () => {},
     } as unknown as LoggerService;
 
-    loginUserAction = new LoginUserAction(userRepository, config, loggerService);
+    loginUserAction = new LoginUserAction(userRepository, loggerService, tokenService, passwordService);
     logoutUserAction = new LogoutUserAction(refreshTokenRepository, config, loggerService);
 
     await database.db.delete(blacklistedRefreshTokens);
@@ -53,13 +57,9 @@ describe('LogoutUserAction', () => {
     it('blacklists refresh token successfully', async () => {
       const password = Generator.password();
 
-      const userData: CreateUserData = {
-        email: Generator.email(),
-        password: await bcrypt.hash(password, config.hashSaltRounds),
-        firstName: Generator.firstName(),
-        lastName: Generator.lastName(),
-        birthDate: Generator.birthDate(),
-      };
+      const userData = Generator.userData({
+        password: await passwordService.hashPassword(password),
+      });
 
       await userRepository.create(userData);
 
@@ -68,11 +68,9 @@ describe('LogoutUserAction', () => {
         password,
       });
 
-      await logoutUserAction.execute({
-        refreshToken: loginResult.refreshToken,
-      });
+      await logoutUserAction.execute({ refreshToken: loginResult.refreshToken });
 
-      const tokenHash = CryptoService.hashToken(loginResult.refreshToken);
+      const tokenHash = CryptoService.hashData(loginResult.refreshToken);
       const isBlacklisted = await refreshTokenRepository.isTokenBlacklisted(tokenHash);
 
       expect(isBlacklisted).toBe(true);

@@ -5,7 +5,6 @@ import { ResourceNotFoundError } from '../../../../common/errors/resourceNotFoun
 import { createConfig } from '../../../../core/config.ts';
 import { Database } from '../../../../infrastructure/database/database.ts';
 import { users } from '../../../../infrastructure/database/schema.ts';
-import type { CreateUserData } from '../../domain/repositories/userRepository.ts';
 import { UserRepositoryImpl } from '../../infrastructure/repositories/userRepositoryImpl.ts';
 
 import { FindUserAction } from './findUserAction.ts';
@@ -31,13 +30,7 @@ describe('FindUserAction', () => {
 
   describe('execute', () => {
     it('returns user when found', async () => {
-      const userData: CreateUserData = {
-        email: Generator.email(),
-        password: Generator.password(),
-        firstName: Generator.firstName(),
-        lastName: Generator.lastName(),
-        birthDate: Generator.birthDate(),
-      };
+      const userData = Generator.userData();
 
       const createdUser = await userRepository.create(userData);
       const result = await findUserAction.execute(createdUser.id);
@@ -46,6 +39,7 @@ describe('FindUserAction', () => {
       expect(result.email).toBe(userData.email);
       expect(result.firstName).toBe(userData.firstName);
       expect(result.lastName).toBe(userData.lastName);
+      expect(result.gender).toBe(userData.gender);
     });
 
     it('throws ResourceNotFoundError when user does not exist', async () => {
@@ -55,13 +49,7 @@ describe('FindUserAction', () => {
     });
 
     it('throws ResourceNotFoundError when user is deleted', async () => {
-      const userData: CreateUserData = {
-        email: Generator.email(),
-        password: Generator.password(),
-        firstName: Generator.firstName(),
-        lastName: Generator.lastName(),
-        birthDate: Generator.birthDate(),
-      };
+      const userData = Generator.userData();
 
       const user = await userRepository.create(userData);
       await userRepository.markAsDeleted(user.id);

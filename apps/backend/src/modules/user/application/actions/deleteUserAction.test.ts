@@ -9,7 +9,6 @@ import { S3TestUtils } from '../../../../common/s3/tests/s3TestUtils.ts';
 import { createConfig } from '../../../../core/config.ts';
 import { Database } from '../../../../infrastructure/database/database.ts';
 import { users } from '../../../../infrastructure/database/schema.ts';
-import type { CreateUserData } from '../../domain/repositories/userRepository.ts';
 import { UserRepositoryImpl } from '../../infrastructure/repositories/userRepositoryImpl.ts';
 
 import { DeleteUserAction } from './deleteUserAction.ts';
@@ -51,13 +50,7 @@ describe('DeleteUserAction', () => {
 
   describe('execute', () => {
     it('marks user as deleted successfully', async () => {
-      const userData: CreateUserData = {
-        email: Generator.email(),
-        password: Generator.password(),
-        firstName: Generator.firstName(),
-        lastName: Generator.lastName(),
-        birthDate: Generator.birthDate(),
-      };
+      const userData = Generator.userData();
 
       const user = await userRepository.create(userData);
 

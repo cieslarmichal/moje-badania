@@ -5,26 +5,27 @@ import { createWriteStream } from 'node:fs';
 import { pipeline } from 'node:stream/promises';
 
 import { createAuthenticationMiddleware } from '../../../common/auth/authMiddleware.ts';
+import type { TokenService } from '../../../common/auth/tokenService.ts';
 import { OperationNotValidError } from '../../../common/errors/operationNotValidError.ts';
 import type { LoggerService } from '../../../common/logger/loggerService.ts';
 import { type S3Service } from '../../../common/s3/s3Service.ts';
-import type { Config } from '../../../core/config.ts';
 import type { Database } from '../../../infrastructure/database/database.ts';
 import { UserRepositoryImpl } from '../../user/infrastructure/repositories/userRepositoryImpl.ts';
 import { CreateMedicalRecordAction } from '../application/createMedicalRecordAction.ts';
 import { DownloadMedicalFileAction } from '../application/downloadMedicalFileAction.ts';
 import { FindMedicalRecordsAction } from '../application/findMedicalRecordsAction.ts';
 import { UploadMedicalFileAction } from '../application/uploadMedicalFileAction.ts';
-import type { MedicalRecord } from '../domain/types/medicalRecord.ts';
+import { medicalRecordTypes, type MedicalRecord, type MedicalRecordType } from '../domain/types/medicalRecord.ts';
 import { MedicalRecordRepositoryImpl } from '../infrastructure/repositories/medicalRecordRepositoryImpl.ts';
 
 const medicalRecordSchema = Type.Object({
-  id: Type.String(),
-  userId: Type.String(),
-  fileId: Type.String(),
+  id: Type.String({ format: 'uuid' }),
+  userId: Type.String({ format: 'uuid' }),
+  fileId: Type.String({ format: 'uuid' }),
   fileName: Type.String(),
-  type: Type.String(),
+  type: Type.Union([...Object.values(medicalRecordTypes).map((type) => Type.Literal(type as MedicalRecordType))]),
   notes: Type.String(),
+  examinedBy: Type.String(),
   examinedAt: Type.String({ format: 'date-time' }),
   createdAt: Type.String({ format: 'date-time' }),
 });
@@ -38,11 +39,11 @@ export async function medicalRoutes(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   fastify: FastifyInstance<any, any, any, any, TypeBoxTypeProvider>,
   {
-    config,
+    tokenService,
     loggerService,
     database,
     s3Service,
-  }: { database: Database; config: Config; loggerService: LoggerService; s3Service: S3Service },
+  }: { database: Database; tokenService: TokenService; loggerService: LoggerService; s3Service: S3Service },
 ): Promise<void> {
   const mapMedicalRecordToResponse = (record: MedicalRecord): Static<typeof medicalRecordSchema> => ({
     id: record.id,
@@ -51,11 +52,12 @@ export async function medicalRoutes(
     fileName: record.fileName,
     type: record.type,
     notes: record.notes,
+    examinedBy: record.examinedBy,
     examinedAt: record.examinedAt.toISOString(),
     createdAt: record.createdAt.toISOString(),
   });
 
-  const authenticationMiddleware = createAuthenticationMiddleware(config);
+  const authenticationMiddleware = createAuthenticationMiddleware(tokenService);
 
   const userRepository = new UserRepositoryImpl(database);
   const medicalRecordRepository = new MedicalRecordRepositoryImpl(database);
@@ -149,10 +151,11 @@ export async function medicalRoutes(
   fastify.post('/medical-records', {
     schema: {
       body: Type.Object({
-        fileId: Type.String(),
-        fileName: Type.String(),
-        type: Type.String(),
+        fileId: Type.String({ format: 'uuid' }),
+        fileName: Type.String({ minLength: 1 }),
+        type: Type.Union([...Object.values(medicalRecordTypes).map((type) => Type.Literal(type as MedicalRecordType))]),
         notes: Type.String(),
+        examinedBy: Type.String(),
         examinedAt: Type.String({ format: 'date-time' }),
       }),
       response: {
@@ -161,7 +164,7 @@ export async function medicalRoutes(
     },
     preHandler: [authenticationMiddleware],
     handler: async (request, reply) => {
-      const { fileId, fileName, type, notes, examinedAt } = request.body;
+      const { fileId, fileName, type, notes, examinedAt, examinedBy } = request.body;
 
       const userId = (request as typeof request & { user: { userId: string } }).user.userId;
 
@@ -171,6 +174,7 @@ export async function medicalRoutes(
         fileName,
         type,
         notes,
+        examinedBy,
         examinedAt: new Date(examinedAt),
       });
 
