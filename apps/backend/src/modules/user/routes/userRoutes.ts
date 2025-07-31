@@ -90,8 +90,14 @@ export async function userRoutes(
   const updateUserAction = new UpdateUserAction(userRepository, loggerService);
   const deleteUserAction = new DeleteUserAction(userRepository, loggerService, s3Service);
   const loginUserAction = new LoginUserAction(userRepository, loggerService, tokenService, passwordService);
-  const refreshTokenAction = new RefreshTokenAction(userRepository, refreshTokenRepository, config, loggerService);
-  const logoutUserAction = new LogoutUserAction(refreshTokenRepository, config, loggerService);
+  const refreshTokenAction = new RefreshTokenAction(
+    userRepository,
+    refreshTokenRepository,
+    config,
+    loggerService,
+    tokenService,
+  );
+  const logoutUserAction = new LogoutUserAction(refreshTokenRepository, config, tokenService);
 
   const authenticationMiddleware = createAuthenticationMiddleware(tokenService);
   const authorizationMiddleware = createAuthorizationMiddleware();

@@ -1,9 +1,6 @@
-import jwt, { type JwtPayload } from 'jsonwebtoken';
-
 import type { TokenPayload } from '../../../../common/auth/token.ts';
+import type { TokenService } from '../../../../common/auth/tokenService.ts';
 import { CryptoService } from '../../../../common/crypto/cryptoService.ts';
-import { UnauthorizedAccessError } from '../../../../common/errors/unathorizedAccessError.ts';
-import type { LoggerService } from '../../../../common/logger/loggerService.ts';
 import type { Config } from '../../../../core/config.ts';
 import type { RefreshTokenRepository } from '../../domain/repositories/refreshTokenRepository.ts';
 
@@ -14,42 +11,36 @@ interface LogoutData {
 export class LogoutUserAction {
   private readonly refreshTokenRepository: RefreshTokenRepository;
   private readonly config: Config;
-  private readonly loggerService: LoggerService;
+  private readonly tokenService: TokenService;
 
-  public constructor(refreshTokenRepository: RefreshTokenRepository, config: Config, loggerService: LoggerService) {
+  public constructor(refreshTokenRepository: RefreshTokenRepository, config: Config, tokenService: TokenService) {
     this.refreshTokenRepository = refreshTokenRepository;
     this.config = config;
-    this.loggerService = loggerService;
+    this.tokenService = tokenService;
   }
 
   public async execute(data: LogoutData): Promise<void> {
-    this.loggerService.debug({
-      message: 'Starting user logout...',
-      hasRefreshToken: !!data.refreshToken,
-    });
-
     if (!data.refreshToken) {
-      throw new UnauthorizedAccessError({
-        reason: 'Refresh token not provided',
-      });
+      return;
     }
 
-    const jwtPayload = jwt.verify(data.refreshToken, this.config.token.refresh.secret) as JwtPayload & TokenPayload;
+    let tokenPayload: TokenPayload;
+
+    try {
+      tokenPayload = this.tokenService.verifyRefreshToken(data.refreshToken);
+    } catch (error) {
+      return;
+    }
 
     const refreshTokenHash = CryptoService.hashData(data.refreshToken);
     const expiresAt = new Date(
-      jwtPayload.exp ? jwtPayload.exp * 1000 : Date.now() + this.config.token.refresh.expiresIn * 1000,
+      tokenPayload.exp ? tokenPayload.exp * 1000 : Date.now() + this.config.token.refresh.expiresIn * 1000,
     );
 
     await this.refreshTokenRepository.blacklistToken({
-      userId: jwtPayload.userId,
+      userId: tokenPayload.userId,
       tokenHash: refreshTokenHash,
       expiresAt,
-    });
-
-    this.loggerService.info({
-      message: 'User logged out successfully.',
-      userId: jwtPayload.userId,
     });
   }
 }

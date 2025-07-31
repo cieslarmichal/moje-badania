@@ -42,7 +42,7 @@ describe('LogoutUserAction', () => {
     } as unknown as LoggerService;
 
     loginUserAction = new LoginUserAction(userRepository, loggerService, tokenService, passwordService);
-    logoutUserAction = new LogoutUserAction(refreshTokenRepository, config, loggerService);
+    logoutUserAction = new LogoutUserAction(refreshTokenRepository, config, tokenService);
 
     await database.db.delete(blacklistedRefreshTokens);
     await database.db.delete(users);

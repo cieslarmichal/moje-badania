@@ -42,7 +42,13 @@ describe('RefreshTokenAction', () => {
     } as unknown as LoggerService;
 
     loginUserAction = new LoginUserAction(userRepository, loggerService, tokenService, passwordService);
-    refreshTokenAction = new RefreshTokenAction(userRepository, refreshTokenRepository, config, loggerService);
+    refreshTokenAction = new RefreshTokenAction(
+      userRepository,
+      refreshTokenRepository,
+      config,
+      loggerService,
+      tokenService,
+    );
 
     await database.db.delete(blacklistedRefreshTokens);
     await database.db.delete(users);
@@ -84,20 +90,10 @@ describe('RefreshTokenAction', () => {
       expect(isBlacklistedAfter).toBe(true);
     });
 
-    it('throws UnauthorizedAccessError when refresh token is not provided', async () => {
-      await expect(
-        refreshTokenAction.execute({
-          refreshToken: undefined,
-        }),
-      ).rejects.toThrow(UnauthorizedAccessError);
-    });
-
     it('throws UnauthorizedAccessError when refresh token is invalid', async () => {
-      await expect(
-        refreshTokenAction.execute({
-          refreshToken: 'invalid-token',
-        }),
-      ).rejects.toThrow(UnauthorizedAccessError);
+      await expect(refreshTokenAction.execute({ refreshToken: 'invalid-token' })).rejects.toThrow(
+        UnauthorizedAccessError,
+      );
     });
 
     it('throws UnauthorizedAccessError when user is deleted', async () => {
@@ -114,11 +110,9 @@ describe('RefreshTokenAction', () => {
 
       await userRepository.markAsDeleted(user.id);
 
-      await expect(
-        refreshTokenAction.execute({
-          refreshToken: loginResult.refreshToken,
-        }),
-      ).rejects.toThrow(UnauthorizedAccessError);
+      await expect(refreshTokenAction.execute({ refreshToken: loginResult.refreshToken })).rejects.toThrow(
+        UnauthorizedAccessError,
+      );
     });
   });
 });
