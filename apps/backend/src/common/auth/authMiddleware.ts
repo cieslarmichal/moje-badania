@@ -30,19 +30,12 @@ export function createAuthenticationMiddleware(tokenService: TokenService) {
       });
     }
 
-    try {
-      const payload = tokenService.verifyAccessToken(token);
+    const tokenPayload = tokenService.verifyAccessToken(token);
 
-      request.user = {
-        userId: payload.userId,
-        email: payload.email,
-      };
-    } catch (error) {
-      throw new UnauthorizedAccessError({
-        reason: 'Invalid or expired access token',
-        token: token.substring(0, 10) + '...',
-      });
-    }
+    request.user = {
+      userId: tokenPayload.userId,
+      email: tokenPayload.email,
+    };
   };
 }
 

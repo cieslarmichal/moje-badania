@@ -1,6 +1,7 @@
 import jwt from 'jsonwebtoken';
 
 import type { Config } from '../../core/config.ts';
+import { UnauthorizedAccessError } from '../errors/unathorizedAccessError.ts';
 
 import type { TokenPayload, TokenType } from './token.ts';
 
@@ -50,6 +51,14 @@ export class TokenService {
 
   private verifyToken(token: string, tokenType: TokenType): TokenPayload {
     const tokenConfig = this.config.token[tokenType];
-    return jwt.verify(token, tokenConfig.secret, { algorithms: ['HS512'] }) as TokenPayload;
+
+    try {
+      return jwt.verify(token, tokenConfig.secret, { algorithms: ['HS512'] }) as TokenPayload;
+    } catch (error) {
+      throw new UnauthorizedAccessError({
+        reason: 'Invalid or expired token',
+        originalError: error,
+      });
+    }
   }
 }

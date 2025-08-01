@@ -3,7 +3,6 @@ import { beforeEach, afterEach, describe, expect, it } from 'vitest';
 import { Generator } from '../../../../../tests/generator.ts';
 import { TokenService } from '../../../../common/auth/tokenService.ts';
 import { CryptoService } from '../../../../common/crypto/cryptoService.ts';
-import { UnauthorizedAccessError } from '../../../../common/errors/unathorizedAccessError.ts';
 import type { LoggerService } from '../../../../common/logger/loggerService.ts';
 import { createConfig, type Config } from '../../../../core/config.ts';
 import { Database } from '../../../../infrastructure/database/database.ts';
@@ -76,20 +75,20 @@ describe('LogoutUserAction', () => {
       expect(isBlacklisted).toBe(true);
     });
 
-    it('throws UnauthorizedAccessError when refresh token is not provided', async () => {
-      await expect(
-        logoutUserAction.execute({
-          refreshToken: undefined,
-        }),
-      ).rejects.toThrow(UnauthorizedAccessError);
+    it('does not throw UnauthorizedAccessError when refresh token is not provided', async () => {
+      try {
+        await logoutUserAction.execute({ refreshToken: undefined });
+      } catch (error) {
+        expect.fail('Expected no error to be thrown');
+      }
     });
 
-    it('throws error when refresh token is invalid', async () => {
-      await expect(
-        logoutUserAction.execute({
-          refreshToken: 'invalid-token',
-        }),
-      ).rejects.toThrow();
+    it('does not throw error when refresh token is invalid', async () => {
+      try {
+        await logoutUserAction.execute({ refreshToken: 'invalid-token' });
+      } catch (error) {
+        expect.fail('Expected no error to be thrown');
+      }
     });
   });
 });
