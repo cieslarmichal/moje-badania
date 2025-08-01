@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, Link } from 'react-router-dom';
 import LoginForm from '../components/LoginForm';
 import RegisterForm from '../components/RegisterForm';
 import ResetPasswordForm from '../components/ResetPasswordForm';
 import { toast } from 'sonner';
+import { Button } from '../components/ui/Button';
+import { ArrowLeft, Heart } from 'lucide-react';
 
 export default function LoginPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -39,80 +41,200 @@ export default function LoginPage() {
 
   const handleRegistrationSuccess = () => {
     toast.success('Konto zostało stworzone.');
-
     setIsRegistered(true);
   };
 
+  const getTabContent = () => {
+    if (activeTab === 'login') {
+      return {
+        title: 'Zaloguj się',
+        description: 'Wprowadź swoje dane, aby uzyskać dostęp do konta',
+        content: <LoginForm />,
+      };
+    }
+
+    if (activeTab === 'register') {
+      if (isRegistered) {
+        return {
+          title: 'Sprawdź swoją skrzynkę email',
+          description: 'Wysłaliśmy link aktywacyjny na Twój adres email',
+          content: (
+            <div className="text-center space-y-4">
+              <div className="mx-auto h-12 w-12 rounded-full bg-teal-100 flex items-center justify-center">
+                <Heart className="h-6 w-6 text-teal-600" />
+              </div>
+              <p className="text-gray-600">
+                Kliknij link w wiadomości email, aby aktywować swoje konto i rozpocząć korzystanie z platformy.
+              </p>
+              <Button
+                onClick={() => handleTabChange('login')}
+                className="w-full bg-teal-600 hover:bg-teal-700"
+              >
+                Przejdź do logowania
+              </Button>
+            </div>
+          ),
+        };
+      }
+      return {
+        title: 'Utwórz konto',
+        description: 'Dołącz do nas i zacznij zarządzać swoimi badaniami',
+        content: <RegisterForm onSuccess={handleRegistrationSuccess} />,
+      };
+    }
+
+    if (activeTab === 'reset-password') {
+      if (resetPasswordSent) {
+        return {
+          title: 'Sprawdź swoją skrzynkę email',
+          description: 'Jeśli konto istnieje, otrzymasz link do resetowania hasła',
+          content: (
+            <div className="text-center space-y-4">
+              <div className="mx-auto h-12 w-12 rounded-full bg-teal-100 flex items-center justify-center">
+                <Heart className="h-6 w-6 text-teal-600" />
+              </div>
+              <p className="text-gray-600">Kliknij link w wiadomości email, aby ustawić nowe hasło.</p>
+              <Button
+                onClick={() => handleTabChange('login')}
+                className="w-full bg-teal-600 hover:bg-teal-700"
+              >
+                Powrót do logowania
+              </Button>
+            </div>
+          ),
+        };
+      }
+      return {
+        title: 'Resetuj hasło',
+        description: 'Wprowadź swój adres email, aby otrzymać link do resetowania hasła',
+        content: <ResetPasswordForm onSuccess={() => setResetPasswordSent(true)} />,
+      };
+    }
+
+    return { title: '', description: '', content: null };
+  };
+
+  const { title, description, content } = getTabContent();
+
   return (
-    <div className="flex justify-between min-h-screen bg-gray-100">
-      <div className="flex flex-col items-center w-full md:w-1/2">
-        <div className="w-full max-w-md">
-          <div className="flex justify-center mb-6 mt-4">
-            <button
-              className={`px-6 py-3 text-lg font-medium cursor-pointer ${
-                activeTab === 'login' ? 'text-orange-700 border-b-2 border-orange-700' : 'text-gray-500'
-              }`}
-              onClick={() => handleTabChange('login')}
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-white flex">
+      {/* Left side - Form */}
+      <div className="flex-1 flex items-center justify-center p-6 lg:p-8">
+        <div className="w-full max-w-lg space-y-8">
+          {/* Back to home link */}
+          <Link
+            to="/"
+            className="inline-flex items-center gap-2 text-sm text-slate-600 hover:text-teal-600 transition-all duration-200 font-medium"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Powrót do strony głównej
+          </Link>
+
+          {/* Logo and Header */}
+          <div className="text-center space-y-6">
+            <Link
+              to="/"
+              className="inline-flex items-center gap-4 group"
             >
-              Zaloguj się
-            </button>
-            <button
-              className={`px-6 py-3 text-lg font-medium cursor-pointer ${
-                activeTab === 'register' ? 'text-orange-700 border-b-2 border-orange-700' : 'text-gray-500'
-              }`}
-              onClick={() => handleTabChange('register')}
-            >
-              Zarejestruj się
-            </button>
+              <div className="h-12 w-12 bg-gradient-to-br from-teal-600 to-emerald-600 rounded-2xl flex items-center justify-center shadow-lg group-hover:shadow-xl transition-all duration-300 group-hover:scale-105">
+                <span className="text-white font-bold text-2xl">M</span>
+              </div>
+              <h1 className="text-3xl font-bold bg-gradient-to-r from-slate-900 to-slate-700 bg-clip-text text-transparent">
+                Moje Badania
+              </h1>
+            </Link>
+            
+            <div className="space-y-2">
+              <h2 className="text-2xl font-semibold text-slate-900">{title || 'Witaj ponownie'}</h2>
+              <p className="text-slate-600 leading-relaxed">{description || 'Zaloguj się do swojego konta'}</p>
+            </div>
           </div>
 
-          <div className="rounded-xl border py-7 px-12 bg-white shadow-lg">
-            {activeTab === 'login' && <LoginForm />}
-            {activeTab === 'register' &&
-              (isRegistered ? (
-                <div className="flex flex-col gap-5">
-                  <p className="text-lg text-gray-700 font-semibold">Wysłaliśmy wiadomość email.</p>
-                  <p className="text-lg text-gray-700 font-semibold">
-                    Znajdziesz w niej link, który pozwoli Ci aktywować konto
-                  </p>
-                  <button
-                    className="mt-4 px-6 py-3 bg-orange-700 text-white rounded-2xl cursor-pointer font-medium"
-                    onClick={() => handleTabChange('login')}
-                  >
-                    Przejdź do logowania
-                  </button>
-                </div>
-              ) : (
-                <RegisterForm onSuccess={handleRegistrationSuccess} />
-              ))}
-            {activeTab === 'reset-password' &&
-              (resetPasswordSent ? (
-                <div className="flex flex-col gap-5">
-                  <p className="text-lg text-gray-700 font-semibold">
-                    Jeśli istnieje konto przypisane do tego adresu, otrzymasz wiadomość email.
-                  </p>
-                  <p className="text-lg text-gray-700 font-semibold">
-                    Znajdziesz w niej link, który pozwoli Ci ustawić nowe hasło.
-                  </p>
-                  <button
-                    className="mt-4 px-6 py-3 bg-orange-700 text-white rounded-2xl cursor-pointer font-medium"
-                    onClick={() => handleTabChange('login')}
-                  >
-                    Powrót do logowania
-                  </button>
-                </div>
-              ) : (
-                <ResetPasswordForm onSuccess={() => setResetPasswordSent(true)} />
-              ))}
+          {/* Tab Navigation */}
+          {!isRegistered && !resetPasswordSent && (
+            <div className="flex justify-center">
+              <div className="bg-slate-100/80 backdrop-blur-sm p-1.5 rounded-2xl border border-slate-200/50 shadow-sm">
+                <button
+                  className={`px-6 py-3 text-sm font-semibold rounded-xl transition-all duration-300 ${
+                    activeTab === 'login' 
+                      ? 'bg-white text-teal-600 shadow-lg shadow-teal-500/10 scale-105' 
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
+                  }`}
+                  onClick={() => handleTabChange('login')}
+                >
+                  Zaloguj się
+                </button>
+                <button
+                  className={`px-6 py-3 text-sm font-semibold rounded-xl transition-all duration-300 ${
+                    activeTab === 'register' 
+                      ? 'bg-white text-teal-600 shadow-lg shadow-teal-500/10 scale-105' 
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
+                  }`}
+                  onClick={() => handleTabChange('register')}
+                >
+                  Zarejestruj się
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Form Container */}
+          <div className="bg-white/80 backdrop-blur-sm rounded-3xl border border-slate-200/50 shadow-xl shadow-slate-900/5 p-8">
+            {content}
+
+            {/* Reset password link for login tab */}
+            {activeTab === 'login' && (
+              <div className="mt-6 text-center">
+                <button
+                  onClick={() => handleTabChange('reset-password')}
+                  className="text-sm text-teal-600 hover:text-teal-700 font-medium hover:underline transition-all duration-200"
+                >
+                  Zapomniałeś hasła?
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Additional info */}
+          <div className="text-center">
+            <p className="text-xs text-slate-500">
+              Korzystając z platformy akceptujesz nasze{' '}
+              <Link to="/privacy" className="text-teal-600 hover:text-teal-700 underline">
+                warunki użytkowania
+              </Link>
+            </p>
           </div>
         </div>
       </div>
-      <div className="hidden md:block md:w-2/3 h-full">
-        <img
-          src="https://lavora.site/produkcja/ccdskills/wp-content/uploads/2025/02/img_3.jpg"
-          alt="dołącz do nas"
-          className="object-cover w-full h-full"
-        />
+
+      {/* Right side - Image */}
+      <div className="hidden lg:flex flex-1 bg-gradient-to-br from-teal-50 to-emerald-100 items-center justify-center p-8">
+        <div className="max-w-lg text-center">
+          <div className="mb-8">
+            <div className="mx-auto h-24 w-24 bg-gradient-to-br from-teal-600 to-emerald-600 rounded-2xl flex items-center justify-center mb-6">
+              <Heart className="h-12 w-12 text-white" />
+            </div>
+            <h2 className="text-3xl font-bold text-gray-900 mb-4">Zarządzaj swoim zdrowiem</h2>
+            <p className="text-lg text-gray-600 leading-relaxed">
+              Przechowuj, organizuj i analizuj swoje wyniki badań medycznych w jednym bezpiecznym miejscu.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4">
+            <div className="bg-white rounded-xl p-4 shadow-sm text-left">
+              <h3 className="font-semibold text-gray-900 mb-2">📊 Śledzenie trendów</h3>
+              <p className="text-sm text-gray-600">Zobacz jak zmieniają się Twoje parametry w czasie</p>
+            </div>
+            <div className="bg-white rounded-xl p-4 shadow-sm text-left">
+              <h3 className="font-semibold text-gray-900 mb-2">🔒 Bezpieczeństwo</h3>
+              <p className="text-sm text-gray-600">Twoje dane są szyfrowane i bezpieczne</p>
+            </div>
+            <div className="bg-white rounded-xl p-4 shadow-sm text-left">
+              <h3 className="font-semibold text-gray-900 mb-2">👨‍⚕️ Udostępnianie</h3>
+              <p className="text-sm text-gray-600">Łatwo dziel wyniki ze swoim lekarzem</p>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );

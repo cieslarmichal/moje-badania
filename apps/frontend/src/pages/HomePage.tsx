@@ -1,33 +1,116 @@
-import CityInput from '../components/CityInput';
+import { Link } from 'react-router-dom';
+import { Button } from '../components/ui/Button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/Card';
+import { FileText, Heart, Shield, Users } from 'lucide-react';
 
 export default function HomePage() {
+  const features = [
+    {
+      icon: FileText,
+      title: 'Zarządzanie wynikami',
+      description: 'Przechowuj wszystkie swoje wyniki badań w jednym bezpiecznym miejscu.',
+    },
+    {
+      icon: Heart,
+      title: 'Monitoring zdrowia',
+      description: 'Śledź trendy swoich parametrów zdrowotnych w czasie.',
+    },
+    {
+      icon: Shield,
+      title: 'Bezpieczeństwo danych',
+      description: 'Twoje dane medyczne są szyfrowane i bezpieczne.',
+    },
+    {
+      icon: Users,
+      title: 'Dzielenie z lekarzem',
+      description: 'Łatwo udostępniaj wyniki swoim lekarzom.',
+    },
+  ];
+
   return (
-    <div className="flex min-h-screen">
-      <div className="flex-1 bg-gray-50 flex items-center justify-center px-2 py-8 mb-20">
-        <div className="max-w-lg w-full">
-          <h1 className="text-4xl font-bold text-gray-800 mb-4">Szkolenia z obrony cywilnej</h1>
-          <p className="text-gray-600 mb-8">Wyszukaj te dostępne w Twojej okolicy.</p>
-          <CityInput />
+    <div className="min-h-screen bg-slate-50">
+      {/* Hero Section */}
+      <div className="relative overflow-hidden">
+        <div className="bg-gradient-to-br from-teal-50 to-emerald-100">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20 lg:py-24">
+            <div className="text-center">
+              <h1 className="text-4xl sm:text-5xl font-bold text-slate-900 mb-6 leading-tight">
+                Zarządzaj swoimi{' '}
+                <span className="bg-gradient-to-r from-teal-600 to-emerald-600 bg-clip-text text-transparent">
+                  badaniami medycznymi
+                </span>
+              </h1>
+              <p className="text-lg sm:text-xl text-slate-600 mb-8 max-w-2xl mx-auto leading-relaxed">
+                Przechowuj, organizuj i analizuj swoje wyniki badań w jednym bezpiecznym miejscu. Miej pełną kontrolę
+                nad swoim zdrowiem.
+              </p>
+              <div className="flex flex-col sm:flex-row gap-4 justify-center max-w-md sm:max-w-none mx-auto">
+                <Button
+                  asChild
+                  size="lg"
+                  className="px-6 sm:px-8 py-3 sm:py-4 text-base sm:text-lg w-full sm:w-auto"
+                >
+                  <Link to="/register">Zacznij za darmo</Link>
+                </Button>
+                <Button
+                  asChild
+                  variant="outline"
+                  size="lg"
+                  className="px-6 sm:px-8 py-3 sm:py-4 text-base sm:text-lg w-full sm:w-auto"
+                >
+                  <Link to="/about">Dowiedz się więcej</Link>
+                </Button>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
-      <div className="hidden md:flex flex-[1.2] relative">
-        <video
-          src="https://ccdskills.pl/wp-content/uploads/2025/02/nowy_film.mp4"
-          autoPlay
-          muted
-          loop
-          playsInline
-          className="w-full h-full object-cover"
-        ></video>
+      {/* Features Section */}
+      <div className="py-16 lg:py-20 bg-white">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-12 lg:mb-16">
+            <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 mb-4">Dlaczego warto wybrać Moje Badania?</h2>
+            <p className="text-base sm:text-lg text-slate-600 max-w-2xl mx-auto">
+              Nasza platforma oferuje kompletne rozwiązanie do zarządzania danymi medycznymi
+            </p>
+          </div>
 
-        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center text-center mb-20 text-gray-100">
-          <h2 className="text-4xl mb-4">Realne sytuacje, realne umiejętności!</h2>
-          <p className="text-base opacity-75">
-            Zdobądź praktyczne umiejętności z samoobrony, pierwszej pomocy, przetrwania i wielu innych.
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8">
+            {features.map((feature, index) => (
+              <Card
+                key={index}
+                className="text-center border-slate-200 hover:shadow-lg transition-all duration-300 hover:border-teal-200 bg-white"
+              >
+                <CardHeader className="pb-4">
+                  <div className="mx-auto mb-4 h-12 w-12 rounded-xl bg-teal-100 flex items-center justify-center">
+                    <feature.icon className="h-6 w-6 text-teal-600" />
+                  </div>
+                  <CardTitle className="text-lg font-semibold text-slate-900">{feature.title}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <CardDescription className="text-slate-600 leading-relaxed">{feature.description}</CardDescription>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* CTA Section */}
+      <div className="bg-gradient-to-r from-teal-600 to-emerald-600 py-12 lg:py-16">
+        <div className="max-w-4xl mx-auto text-center px-4 sm:px-6 lg:px-8">
+          <h2 className="text-2xl sm:text-3xl font-bold text-white mb-4">Gotowy na rozpoczęcie?</h2>
+          <p className="text-lg sm:text-xl text-teal-100 mb-8">
+            Dołącz do tysięcy użytkowników, którzy już zarządzają swoim zdrowiem z nami.
           </p>
-          <p></p>
-          <p className="text-base opacity-75">Nie czekaj - przygotuj się na każdą sytuację.</p>
+          <Button
+            asChild
+            size="lg"
+            className="bg-white text-teal-600 hover:bg-teal-50 px-6 sm:px-8 py-3 sm:py-4 text-base sm:text-lg font-semibold shadow-lg"
+          >
+            <Link to="/register">Rozpocznij teraz</Link>
+          </Button>
         </div>
       </div>
     </div>

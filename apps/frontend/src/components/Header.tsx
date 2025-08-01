@@ -2,140 +2,91 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Button } from './ui/Button';
 import { useContext } from 'react';
 import { AuthContext } from '../context/AuthContext';
-import { Menubar, MenubarContent, MenubarItem, MenubarMenu, MenubarSeparator, MenubarTrigger } from './ui/Menubar';
 import { cn } from '../lib/utils';
 
 const navItems = [
-  { name: 'Szkolenia', href: '/trainings' },
+  { name: 'Badania', href: '/badania' },
   { name: 'O nas', href: '/about' },
 ];
-
-const userProfiles: Record<string, { url: string; label: string }> = {
-  student: {
-    url: '/my-profile',
-    label: 'Mój profil',
-  },
-  admin: {
-    url: '/admin',
-    label: 'Panel admina',
-  },
-};
 
 export default function Header() {
   const { userData, userDataInitialized } = useContext(AuthContext);
   const navigate = useNavigate();
   const location = useLocation();
 
-  const linkClasses =
-    '[&.active]:font-extrabold hover:text-primary [&.active]:text-primary underline-offset-8 decoration-[3px] text-nowrap';
+  const linkClasses = 'hover:text-teal-600 transition-colors duration-200 text-slate-600 hover:text-teal-700';
 
-  const renderedAuthSection = !userDataInitialized ? null : userData ? (
-    <>
-      {userData.role === 'company' ? (
-        <Menubar className="rounded-none space-x-0 border-none data-[state=open]:!bg-none">
-          <MenubarMenu>
-            <MenubarTrigger
-              omitOpenBg
-              className={cn(linkClasses, 'text-gray-700')}
-            >
-              <Link
-                to={'/my-company'}
-                className={cn(
-                  linkClasses,
-                  location.pathname.includes('/my-company') ? 'text-orange-700' : 'text-gray-700',
-                )}
-                onClick={(e) => {
-                  e.preventDefault();
-                }}
-              >
-                Moja firma
-              </Link>
-            </MenubarTrigger>
-            <MenubarContent>
-              <MenubarItem
-                onClick={() => {
-                  navigate('/my-company/trainings');
-                }}
-                className="pt-2 hover:text-primary"
-              >
-                Szkolenia
-              </MenubarItem>
-              <MenubarSeparator />
-              <MenubarItem
-                onClick={() => {
-                  navigate('/my-company');
-                }}
-                className="pt-2 hover:text-primary"
-              >
-                Dane firmy
-              </MenubarItem>
-            </MenubarContent>
-          </MenubarMenu>
-        </Menubar>
-      ) : (
-        <Link
-          className={cn(
-            'hover:bg-gray-100 px-3 py-2 rounded-lg text-sm text-gray-700 font-medium',
-            location.pathname === userProfiles[userData.role].url ? 'text-orange-700' : 'text-gray-700',
-          )}
-          to={userProfiles[userData.role].url}
-        >
-          {userProfiles[userData.role].label}
-        </Link>
-      )}
-      <Link
-        className="hover:bg-gray-100 px-3 py-2 rounded-lg text-sm text-gray-700 font-medium"
-        to={'/logout'}
+  const renderedAuthSection = !userDataInitialized ? (
+    <div className="flex items-center gap-2">
+      <div className="h-4 w-20 bg-slate-200 animate-pulse rounded"></div>
+      <div className="h-8 w-24 bg-slate-200 animate-pulse rounded"></div>
+    </div>
+  ) : userData ? (
+    <div className="flex items-center gap-3">
+      <span className="text-sm text-slate-600">
+        Witaj, <span className="font-medium text-slate-800">{userData.firstName}</span>
+      </span>
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => navigate('/logout')}
+        className="text-sm"
       >
-        Wyloguj się
-      </Link>
-    </>
+        Wyloguj
+      </Button>
+    </div>
   ) : (
-    <>
-      <Link
-        className="hover:bg-gray-100 px-3 py-2 rounded-lg text-sm text-gray-700 font-medium mr-2"
-        to={'/login?tab=login'}
+    <div className="flex items-center gap-3">
+      <Button
+        variant="ghost"
+        size="sm"
+        onClick={() => navigate('/login')}
+        className="text-sm"
       >
         Zaloguj się
-      </Link>
+      </Button>
       <Button
-        className="px-3 sm:px-6 rounded-lg whitespace-nowrap bg-orange-700 py-5 font-medium"
-        onClick={() => navigate('/login?tab=register')}
+        size="sm"
+        onClick={() => navigate('/register')}
+        className="text-sm bg-teal-600 hover:bg-teal-700 shadow-md"
       >
         Zarejestruj się
       </Button>
-    </>
+    </div>
   );
 
   return (
-    <header className="bg-background shadow-sm sticky top-0 z-50">
-      <div className="px-6 py-1">
-        <div className="flex items-center justify-between h-14">
-          <Link to="/">
-            <img
-              src="https://ccdskills.pl/wp-content/uploads/2025/02/CCD-Skills-logo-blk__rgb.png"
-              alt="CCD"
-              className="h-12 w-auto"
-            />
+    <header className="bg-white shadow-md sticky top-0 z-50 border-b border-slate-200">
+      <div className="px-4 sm:px-6 lg:px-8 py-3 max-w-7xl mx-auto">
+        <div className="flex items-center justify-between h-12">
+          <Link
+            to="/"
+            className="flex items-center gap-3"
+          >
+            <div className="h-8 w-8 bg-gradient-to-br from-teal-600 to-emerald-600 rounded-lg flex items-center justify-center">
+              <span className="text-white font-bold text-lg">M</span>
+            </div>
+            <h1 className="text-lg sm:text-xl font-bold text-slate-800">Moje Badania</h1>
           </Link>
 
-          <div className="flex items-center gap-1">
-            <nav className="hidden md:flex items-center space-x-4 mr-2">
+          <div className="flex items-center gap-4 sm:gap-6">
+            <nav className="hidden md:flex items-center gap-6">
               {navItems.map((item) => (
                 <Link
                   key={item.href}
                   to={item.href}
-                  className={`relative hover:bg-gray-100 px-3 py-2 rounded-lg text-sm font-medium ${
-                    location.pathname === item.href ? 'text-orange-700' : 'text-gray-700'
-                  }`}
+                  className={cn(
+                    linkClasses,
+                    'text-sm font-medium py-2 px-3 rounded-md hover:bg-teal-50',
+                    location.pathname === item.href && 'text-teal-700 bg-teal-50',
+                  )}
                 >
                   {item.name}
                 </Link>
               ))}
             </nav>
-            <div className="w-[2px] h-6 bg-red-500/20 mx-2" />
 
-            <div className="flex items-center">{renderedAuthSection}</div>
+            {renderedAuthSection}
           </div>
         </div>
       </div>

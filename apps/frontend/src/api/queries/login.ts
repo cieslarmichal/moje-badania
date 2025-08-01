@@ -7,7 +7,6 @@ type LoginUserRequest = {
 
 type LoginUserResponse = {
   accessToken: string;
-  refreshToken: string;
 };
 
 export const loginUser = async (input: LoginUserRequest): Promise<LoginUserResponse> => {

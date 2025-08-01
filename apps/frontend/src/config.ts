@@ -6,9 +6,6 @@ const appConfig = {
 
 const configSchema = z.object({
   backendUrl: z.string().min(1),
-  mapTiler: z.object({
-    apiKey: z.string().min(1),
-  }),
 });
 
 export type Config = z.infer<typeof configSchema>;

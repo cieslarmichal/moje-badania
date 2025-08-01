@@ -6,12 +6,12 @@ import { Toaster } from '../components/ui/Sonner';
 
 export default function Root() {
   return (
-    <div className="flex flex-col min-h-screen">
+    <div className="flex flex-col min-h-screen overflow-x-hidden">
       <Header />
-      <div className="w-full flex-[1]">
+      <main className="w-full flex-1">
         <Outlet />
         <Toaster richColors />
-      </div>
+      </main>
       <Footer />
     </div>
   );

@@ -1,137 +1,93 @@
 import { Link } from 'react-router-dom';
-import { Mail, Phone, MapPin } from 'lucide-react';
-import { FaFacebookF, FaInstagram, FaYoutube, FaTiktok } from 'react-icons/fa';
+import { Mail, Phone, MapPin, Heart } from 'lucide-react';
 
 export default function Footer() {
   return (
-    <footer className="bg-black text-white py-10 px-4 sm:px-6 lg:px-10">
-      <div className="flex gap-14 mb-5">
-        <div className="flex-[1] p-6">
-          <Link to="/">
-            <img
-              src="https://ccdskills.pl/wp-content/uploads/2025/02/CCD-Skills-logo-blk__rgb.png"
-              alt="CCD"
-              className="h-12 w-auto mb-6"
-            />
-          </Link>
-          <p className="text-sm text-gray-400 font-medium">
-            CCD Skills rozwija świadomość obywateli w obronie cywilnej, opartą na pięciu filarach: przetrwaniu,
-            pierwszej pomocy, samoobronie, posługiwaniu się bronią i działaniu zgodnie z prawem.
-          </p>
-          <div className="flex gap-3 mt-6">
-            <a
-              href="https://facebook.com"
-              className="bg-gray-800 rounded-full p-2 hover:bg-gray-700"
+    <footer className="bg-slate-800 text-white py-8 px-4 sm:px-6 lg:px-8 mt-auto">
+      <div className="max-w-6xl mx-auto">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          {/* Logo i opis */}
+          <div className="col-span-1 md:col-span-1">
+            <Link
+              to="/"
+              className="flex items-center gap-3 mb-4"
             >
-              <FaFacebookF className="text-gray-400" />
-            </a>
-            <a
-              href="https://instagram.com"
-              className="bg-gray-800 rounded-full p-2 hover:bg-gray-700"
-            >
-              <FaInstagram className="text-gray-400" />
-            </a>
-            <a
-              href="https://youtube.com"
-              className="bg-gray-800 rounded-full p-2 hover:bg-gray-700"
-            >
-              <FaYoutube className="text-gray-400" />
-            </a>
-            <a
-              href="https://tiktok.com"
-              className="bg-gray-800 rounded-full p-2 hover:bg-gray-700"
-            >
-              <FaTiktok className="text-gray-400" />
-            </a>
+              <div className="h-8 w-8 bg-gradient-to-br from-teal-600 to-emerald-600 rounded-lg flex items-center justify-center">
+                <span className="text-white font-bold text-lg">M</span>
+              </div>
+              <h2 className="text-xl font-bold">Moje Badania</h2>
+            </Link>
+            <p className="text-slate-300 text-sm leading-relaxed">
+              Platforma do zarządzania wynikami badań medycznych. Miej wszystkie swoje badania w jednym bezpiecznym
+              miejscu.
+            </p>
           </div>
-        </div>
 
-        <div className="flex-[2.5] flex flex-col sm:flex-row gap-6 ml-20">
-          <div className="text-sm flex-1 p-6">
-            <h3 className="font-semibold mb-4 text-gray-400">Firma</h3>
-            <ul className="space-y-2">
+          {/* Nawigacja */}
+          <div className="col-span-1">
+            <h3 className="text-lg font-semibold mb-4 text-white">Nawigacja</h3>
+            <ul className="space-y-2 text-sm">
+              <li>
+                <Link
+                  to="/"
+                  className="text-slate-300 hover:text-teal-400 transition-colors"
+                >
+                  Strona główna
+                </Link>
+              </li>
               <li>
                 <Link
                   to="/about"
-                  className="hover:underline"
+                  className="text-slate-300 hover:text-teal-400 transition-colors"
                 >
                   O nas
                 </Link>
               </li>
               <li>
                 <Link
-                  to="/trainings"
-                  className="hover:underline"
+                  to="/login"
+                  className="text-slate-300 hover:text-teal-400 transition-colors"
                 >
-                  Szkolenia
+                  Logowanie
                 </Link>
               </li>
-            </ul>
-          </div>
-
-          <div className="text-sm flex-1 p-6">
-            <h3 className="font-semibold mb-4 text-gray-400">Informacje</h3>
-            <ul className="space-y-2">
               <li>
                 <Link
                   to="/privacy"
-                  className="hover:underline"
+                  className="text-slate-300 hover:text-teal-400 transition-colors"
                 >
                   Polityka prywatności
                 </Link>
               </li>
-              <li>
-                <Link
-                  to="/terms"
-                  className="hover:underline"
-                >
-                  Regulamin
-                </Link>
-              </li>
-              <li>
-                <Link
-                  to="/gdpr"
-                  className="hover:underline"
-                >
-                  RODO
-                </Link>
-              </li>
             </ul>
           </div>
 
-          <div className="text-sm flex-1 p-6">
-            <h3 className="font-semibold mb-4 text-gray-400">Kontakt</h3>
-            <ul className="space-y-2">
-              <li className="flex items-center gap-2">
-                <Mail size={16} />
-                <a
-                  href="mailto:biuro@ccdskills.pl"
-                  className="hover:underline"
-                >
-                  biuro@ccdskills.pl
-                </a>
-              </li>
-              <li className="flex items-center gap-2">
-                <Phone size={16} />
-                <a
-                  href="tel:+48787829270"
-                  className="hover:underline"
-                >
-                  +48 787 829 270
-                </a>
-              </li>
-              <li className="flex items-center gap-2">
-                <MapPin size={16} />
-                Kraków, ul. Balicka 125B
-              </li>
-            </ul>
+          {/* Kontakt */}
+          <div className="col-span-1">
+            <h3 className="text-lg font-semibold mb-4 text-white">Kontakt</h3>
+            <div className="space-y-3 text-sm">
+              <div className="flex items-center gap-3 text-slate-300">
+                <Mail className="h-4 w-4 text-teal-400" />
+                <span>kontakt@mojebadania.pl</span>
+              </div>
+              <div className="flex items-center gap-3 text-slate-300">
+                <Phone className="h-4 w-4 text-teal-400" />
+                <span>+48 123 456 789</span>
+              </div>
+              <div className="flex items-center gap-3 text-slate-300">
+                <MapPin className="h-4 w-4 text-teal-400" />
+                <span>Warszawa, Polska</span>
+              </div>
+            </div>
           </div>
         </div>
-      </div>
 
-      <div className="mt-10 border-t border-gray-900 text-xs text-gray-400">
-        CCD Skills &copy; {new Date().getFullYear()} - Wszystkie prawa zastrzeżone - Produkcja:{' '}
-        <span className="text-white">Michał Cieślar</span>
+        <div className="border-t border-slate-700 mt-8 pt-6 text-center">
+          <div className="flex items-center justify-center gap-2 text-slate-300 text-sm">
+            <span>© 2025 Moje Badania. Wszystkie prawa zastrzeżone.</span>
+            <Heart className="h-4 w-4 text-teal-400" />
+          </div>
+        </div>
       </div>
     </footer>
   );

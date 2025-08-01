@@ -20,7 +20,7 @@ const formSchema = z.object({
 type FormValues = z.infer<typeof formSchema>;
 
 export default function LoginForm() {
-  const { updateAccessToken, updateRefreshToken } = useContext(AuthContext);
+  const { updateAccessToken } = useContext(AuthContext);
 
   const navigate = useNavigate();
 
@@ -35,10 +35,9 @@ export default function LoginForm() {
 
   async function onSubmit(values: FormValues) {
     try {
-      const tokens = await loginUser({ email: values.email, password: values.password });
+      const response = await loginUser({ email: values.email, password: values.password });
 
-      updateAccessToken(tokens.accessToken);
-      updateRefreshToken(tokens.refreshToken);
+      updateAccessToken(response.accessToken);
 
       navigate('/');
     } catch {
@@ -88,32 +87,17 @@ export default function LoginForm() {
               </FormItem>
             )}
           />
-          <div className="flex justify-center w-full mt-8">
-            <Button
-              type="submit"
-              className={`w-full px-6 py-6 sm:px-10 rounded-2xl font-medium ${
-                form.formState.isValid
-                  ? 'bg-orange-700'
-                  : 'bg-gray-400 text-black cursor-not-allowed border-black border-1'
-              }`}
-              disabled={!form.formState.isValid}
-            >
-              Zaloguj się
-            </Button>
-          </div>
-        </form>
-        <div className="text-center mt-1">
-          <button
-            type="button"
-            onClick={() => navigate('/login?tab=reset-password')}
-            className="text-xs text-gray-500 hover:underline cursor-pointer"
+          <Button
+            type="submit"
+            className="w-full bg-teal-600 hover:bg-teal-700 disabled:bg-gray-300 disabled:text-gray-500"
+            disabled={!form.formState.isValid || form.formState.isSubmitting}
           >
-            Nie pamiętasz hasła?
-          </button>
-        </div>
+            {form.formState.isSubmitting ? 'Logowanie...' : 'Zaloguj się'}
+          </Button>
+        </form>
       </Form>
       {form.formState.errors.root && (
-        <div className="text-red-600 text-sm mt-2">{form.formState.errors.root.message}</div>
+        <div className="text-red-600 text-sm mt-2 text-center">{form.formState.errors.root.message}</div>
       )}
     </div>
   );
