@@ -15,6 +15,7 @@ export interface UpdateUserData {
   readonly birthDate?: Date;
   readonly gender?: Gender;
   readonly isVerified?: boolean;
+  readonly password?: string;
 }
 
 export interface UserRepository {

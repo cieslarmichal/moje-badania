@@ -129,7 +129,7 @@ export async function medicalRoutes(
   fastify.get('/medical-files/:fileId/download', {
     schema: {
       params: Type.Object({
-        fileId: Type.String(),
+        fileId: Type.String({ format: 'uuid' }),
       }),
       response: {
         200: Type.Object({
@@ -185,8 +185,8 @@ export async function medicalRoutes(
   fastify.get('/medical-records', {
     schema: {
       querystring: Type.Object({
-        page: Type.Optional(Type.Number()),
-        pageSize: Type.Optional(Type.Number()),
+        page: Type.Optional(Type.Number({ min: 1 })),
+        pageSize: Type.Optional(Type.Number({ min: 1 })),
       }),
       response: {
         200: Type.Array(medicalRecordSchema),

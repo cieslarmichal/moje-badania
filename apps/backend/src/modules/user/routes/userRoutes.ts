@@ -8,13 +8,16 @@ import type { LoggerService } from '../../../common/logger/loggerService.ts';
 import type { S3Service } from '../../../common/s3/s3Service.ts';
 import type { Config } from '../../../core/config.ts';
 import type { Database } from '../../../infrastructure/database/database.ts';
+import { ChangePasswordAction } from '../application/actions/changePasswordAction.ts';
 import { CreateUserAction } from '../application/actions/createUserAction.ts';
 import { DeleteUserAction } from '../application/actions/deleteUserAction.ts';
 import { FindUserAction } from '../application/actions/findUserAction.ts';
 import { LoginUserAction } from '../application/actions/loginUserAction.ts';
 import { LogoutUserAction } from '../application/actions/logoutUserAction.ts';
 import { RefreshTokenAction } from '../application/actions/refreshTokenAction.ts';
+import { ResetPasswordAction } from '../application/actions/resetPasswordAction.ts';
 import { UpdateUserAction } from '../application/actions/updateUserAction.ts';
+import { VerifyAccountAction } from '../application/actions/verifyAccountAction.ts';
 import { PasswordService } from '../application/services/passwordService.ts';
 import type { Gender, User } from '../domain/types/user.ts';
 import { EmailRepositoryImpl } from '../infrastructure/repositories/emailRepositoryImpl.ts';
@@ -98,6 +101,15 @@ export async function userRoutes(
     tokenService,
   );
   const logoutUserAction = new LogoutUserAction(refreshTokenRepository, config, tokenService);
+  const resetPasswordAction = new ResetPasswordAction(
+    userRepository,
+    emailRepository,
+    loggerService,
+    tokenService,
+    config,
+  );
+  const changePasswordAction = new ChangePasswordAction(userRepository, loggerService, tokenService, passwordService);
+  const verifyAccountAction = new VerifyAccountAction(userRepository, loggerService, tokenService);
 
   const authenticationMiddleware = createAuthenticationMiddleware(tokenService);
   const authorizationMiddleware = createAuthorizationMiddleware();
@@ -147,7 +159,7 @@ export async function userRoutes(
   fastify.patch('/users/:id', {
     schema: {
       params: Type.Object({
-        id: Type.String(),
+        id: Type.String({ format: 'uuid' }),
       }),
       body: Type.Object({
         firstName: Type.Optional(Type.String({ minLength: 1 })),
@@ -181,7 +193,7 @@ export async function userRoutes(
     schema: {
       body: Type.Object({
         email: Type.String({ format: 'email' }),
-        password: Type.String({ minLength: 1 }),
+        password: Type.String({ minLength: 8, maxLength: 64 }),
       }),
       response: {
         200: Type.Object({ accessToken: Type.String() }),
@@ -222,7 +234,7 @@ export async function userRoutes(
   fastify.delete('/users/:id', {
     schema: {
       params: Type.Object({
-        id: Type.String(),
+        id: Type.String({ format: 'uuid' }),
       }),
       response: {
         204: Type.Null(),
@@ -250,6 +262,61 @@ export async function userRoutes(
       await logoutUserAction.execute({ refreshToken });
 
       reply.clearCookie(refreshTokenCookie.name, { path: refreshTokenCookie.config.path });
+
+      return reply.status(204).send();
+    },
+  });
+
+  fastify.post('/users/reset-password', {
+    schema: {
+      body: Type.Object({
+        email: Type.String({ format: 'email' }),
+      }),
+      response: {
+        204: Type.Null(),
+      },
+    },
+    handler: async (request, reply) => {
+      const { email } = request.body;
+
+      await resetPasswordAction.execute({ email });
+
+      return reply.status(204).send();
+    },
+  });
+
+  fastify.post('/users/change-password', {
+    schema: {
+      body: Type.Object({
+        token: Type.String({ minLength: 1 }),
+        newPassword: Type.String({ minLength: 8, maxLength: 64 }),
+      }),
+      response: {
+        204: Type.Null(),
+      },
+    },
+    handler: async (request, reply) => {
+      const { token, newPassword } = request.body;
+
+      await changePasswordAction.execute({ token, newPassword });
+
+      return reply.status(204).send();
+    },
+  });
+
+  fastify.post('/users/verify-account', {
+    schema: {
+      body: Type.Object({
+        token: Type.String({ minLength: 1 }),
+      }),
+      response: {
+        204: Type.Null(),
+      },
+    },
+    handler: async (request, reply) => {
+      const { token } = request.body;
+
+      await verifyAccountAction.execute({ token });
 
       return reply.status(204).send();
     },
