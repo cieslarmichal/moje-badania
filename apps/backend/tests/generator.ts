@@ -1,6 +1,8 @@
 import { fakerPL as faker } from '@faker-js/faker';
 import { v7 as uuidv7 } from 'uuid';
 
+import type { CreateBloodParameterData } from '../src/modules/medical/domain/repositories/bloodParameterRepository.ts';
+import type { CreateBloodResultData } from '../src/modules/medical/domain/repositories/bloodResultRepository.ts';
 import type { CreateMedicalRecordData } from '../src/modules/medical/domain/repositories/medicalRecordRepository.ts';
 import type { MedicalRecordType } from '../src/modules/medical/domain/types/medicalRecord.ts';
 import type { CreateUserData } from '../src/modules/user/domain/repositories/userRepository.ts';
@@ -147,13 +149,86 @@ export class Generator {
     input: Partial<CreateMedicalRecordData> & { userId: string; fileId: string },
   ): CreateMedicalRecordData {
     return {
-      userId: input.userId,
-      fileId: input.fileId,
       fileName: Generator.fileName(),
       type: Generator.medicalRecordType(),
       notes: Generator.sentences(2),
       examinedAt: Generator.pastDate(),
       examinedBy: Generator.firstName() + ' ' + Generator.lastName(),
+      ...input,
+    };
+  }
+
+  public static bloodParameterName(): string {
+    const parameters = [
+      'Hemoglobina',
+      'Hematokryt',
+      'Krwinki białe',
+      'Krwinki czerwone',
+      'Płytki krwi',
+      'Glukoza',
+      'Cholesterol całkowity',
+      'Cholesterol HDL',
+      'Cholesterol LDL',
+      'Triglicerydy',
+      'Kreatynina',
+      'Mocznik',
+      'Aminotransferaza alaninowa',
+      'Aminotransferaza asparaginianowa',
+      'Bilirubina całkowita',
+      'Fosfataza alkaliczna',
+      'Sód',
+      'Potas',
+      'Chlorki',
+      'Dwutlenek węgla',
+      'Białko całkowite',
+      'Albuminy',
+      'Żelazo',
+      'Ferrytyna',
+      'Witamina B12',
+      'Kwas foliowy',
+      'TSH',
+      'Witamina D',
+    ];
+    return faker.helpers.arrayElement(parameters);
+  }
+
+  public static bloodParameterUnit(): string {
+    const units = ['g/dL', 'mg/dL', 'mmol/L', 'U/L', 'mEq/L', '%', 'K/μL', 'M/μL', 'ng/mL', 'μg/dL'];
+    return faker.helpers.arrayElement(units);
+  }
+
+  public static bloodParameterData(input?: Partial<CreateBloodParameterData>): CreateBloodParameterData {
+    return {
+      name: Generator.bloodParameterName(),
+      unit: Generator.bloodParameterUnit(),
+      ...input,
+    };
+  }
+
+  public static bloodTestValue(): string {
+    return Generator.number(1, 500, 0.1).toString();
+  }
+
+  public static bloodTestFlag(): string {
+    const flags = ['Norma', 'Podwyższony', 'Obniżony'];
+    return faker.helpers.arrayElement(flags);
+  }
+
+  public static bloodResultData(
+    input: Partial<CreateBloodResultData> & { medicalRecordId: string; parameterId: string },
+  ): CreateBloodResultData {
+    const value = Generator.bloodTestValue();
+    const normalMin = Generator.number(1, 100, 0.1).toString();
+    const normalMax = Generator.number(150, 300, 0.1).toString();
+
+    const flag = value < normalMin ? 'Obniżony' : value > normalMax ? 'Podwyższony' : 'Norma';
+
+    return {
+      value,
+      normalMin,
+      normalMax,
+      flag,
+      ...input,
     };
   }
 }

@@ -50,3 +50,17 @@ export const bloodParameters = pgTable('blood_parameters', {
   name: varchar('name', { length: 255 }).notNull(),
   unit: varchar('unit', { length: 16 }).notNull(),
 });
+
+export const bloodResults = pgTable('blood_results', {
+  id: uuid('id').primaryKey(),
+  medicalRecordId: uuid('medical_record_id')
+    .notNull()
+    .references(() => medicalRecords.id, { onDelete: 'cascade' }),
+  parameterId: uuid('parameter_id')
+    .notNull()
+    .references(() => bloodParameters.id, { onDelete: 'cascade' }),
+  value: text('value').notNull(),
+  normalMin: text('normal_min').notNull(),
+  normalMax: text('normal_max').notNull(),
+  flag: varchar('flag', { length: 10 }).notNull(),
+});
