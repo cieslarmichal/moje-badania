@@ -132,18 +132,6 @@ export default function LoginPage() {
 
           {/* Logo and Header */}
           <div className="text-center space-y-6">
-            <Link
-              to="/"
-              className="inline-flex items-center gap-4 group"
-            >
-              <div className="h-12 w-12 bg-gradient-to-br from-teal-600 to-emerald-600 rounded-2xl flex items-center justify-center shadow-lg group-hover:shadow-xl transition-all duration-300 group-hover:scale-105">
-                <span className="text-white font-bold text-2xl">M</span>
-              </div>
-              <h1 className="text-3xl font-bold bg-gradient-to-r from-slate-900 to-slate-700 bg-clip-text text-transparent">
-                Moje Badania
-              </h1>
-            </Link>
-            
             <div className="space-y-2">
               <h2 className="text-2xl font-semibold text-slate-900">{title || 'Witaj ponownie'}</h2>
               <p className="text-slate-600 leading-relaxed">{description || 'Zaloguj się do swojego konta'}</p>
@@ -155,9 +143,9 @@ export default function LoginPage() {
             <div className="flex justify-center">
               <div className="bg-slate-100/80 backdrop-blur-sm p-1.5 rounded-2xl border border-slate-200/50 shadow-sm">
                 <button
-                  className={`px-6 py-3 text-sm font-semibold rounded-xl transition-all duration-300 ${
-                    activeTab === 'login' 
-                      ? 'bg-white text-teal-600 shadow-lg shadow-teal-500/10 scale-105' 
+                  className={`px-6 py-3 text-sm font-semibold rounded-xl transition-all duration-300 cursor-pointer ${
+                    activeTab === 'login'
+                      ? 'bg-white text-teal-600 shadow-lg shadow-teal-500/10 scale-105'
                       : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
                   }`}
                   onClick={() => handleTabChange('login')}
@@ -165,9 +153,9 @@ export default function LoginPage() {
                   Zaloguj się
                 </button>
                 <button
-                  className={`px-6 py-3 text-sm font-semibold rounded-xl transition-all duration-300 ${
-                    activeTab === 'register' 
-                      ? 'bg-white text-teal-600 shadow-lg shadow-teal-500/10 scale-105' 
+                  className={`px-6 py-3 text-sm font-semibold rounded-xl transition-all duration-300 cursor-pointer ${
+                    activeTab === 'register'
+                      ? 'bg-white text-teal-600 shadow-lg shadow-teal-500/10 scale-105'
                       : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
                   }`}
                   onClick={() => handleTabChange('register')}
@@ -187,7 +175,7 @@ export default function LoginPage() {
               <div className="mt-6 text-center">
                 <button
                   onClick={() => handleTabChange('reset-password')}
-                  className="text-sm text-teal-600 hover:text-teal-700 font-medium hover:underline transition-all duration-200"
+                  className="text-sm text-teal-600 hover:text-teal-700 font-medium hover:underline transition-all duration-200 cursor-pointer"
                 >
                   Zapomniałeś hasła?
                 </button>
@@ -199,7 +187,10 @@ export default function LoginPage() {
           <div className="text-center">
             <p className="text-xs text-slate-500">
               Korzystając z platformy akceptujesz nasze{' '}
-              <Link to="/privacy" className="text-teal-600 hover:text-teal-700 underline">
+              <Link
+                to="/privacy"
+                className="text-teal-600 hover:text-teal-700 underline"
+              >
                 warunki użytkowania
               </Link>
             </p>

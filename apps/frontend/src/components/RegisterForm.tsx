@@ -134,8 +134,34 @@ export default function RegisterForm({ onSuccess }: Props) {
                   <FormLabel>Data urodzenia</FormLabel>
                   <FormControl>
                     <Input
-                      type="date"
-                      {...field}
+                      type="text"
+                      placeholder="DD/MM/YYYY"
+                      maxLength={10}
+                      value={field.value || ''}
+                      onChange={(e) => {
+                        let value = e.target.value.replace(/\D/g, '');
+                        if (value.length >= 2) {
+                          const day = parseInt(value.slice(0, 2), 10);
+                          if (day > 31) value = '31' + value.slice(2);
+                        }
+
+                        if (value.length >= 4) {
+                          const month = parseInt(value.slice(2, 4), 10);
+                          if (month > 12) value = value.slice(0, 2) + '12' + value.slice(4);
+                        }
+
+                        if (value.length >= 8) {
+                          const year = parseInt(value.slice(4, 8), 10);
+                          const currentYear = new Date().getFullYear();
+                          if (year < 1900) value = value.slice(0, 4) + '1900';
+                          if (year > currentYear) value = value.slice(0, 4) + currentYear.toString(); // Clamp year to current year
+                        }
+
+                        if (value.length > 2) value = value.slice(0, 2) + '/' + value.slice(2);
+                        if (value.length > 5) value = value.slice(0, 5) + '/' + value.slice(5);
+
+                        field.onChange(value);
+                      }}
                     />
                   </FormControl>
                   <FormMessage />
