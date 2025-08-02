@@ -13,16 +13,6 @@ import { EyeIcon, EyeOffIcon } from 'lucide-react';
 
 const formSchema = z
   .object({
-    firstName: z
-      .string()
-      .min(1, 'Imię jest wymagane')
-      .max(64)
-      .regex(/^[a-ząćęłńóśźż\s]+$/i, 'Niepoprawne imię'),
-    lastName: z
-      .string()
-      .min(1, 'Nazwisko jest wymagane')
-      .max(64)
-      .regex(/^[a-ząćęłńóśźż\s-]+$/i, 'Niepoprawne nazwisko'),
     birthDate: z.string().min(1, 'Data urodzenia jest wymagana'),
     gender: z.enum(['male', 'female'], { required_error: 'Płeć jest wymagana' }),
     email: z.string().email('Niepoprawny adres e-mail').max(64),
@@ -54,8 +44,6 @@ export default function RegisterForm({ onSuccess }: Props) {
     resolver: zodResolver(formSchema),
     mode: 'onTouched',
     defaultValues: {
-      firstName: '',
-      lastName: '',
       birthDate: '',
       gender: undefined,
       email: '',
@@ -69,8 +57,6 @@ export default function RegisterForm({ onSuccess }: Props) {
       await registerUser({
         email: values.email,
         password: values.password,
-        firstName: values.firstName,
-        lastName: values.lastName,
         birthDate: values.birthDate,
         gender: values.gender,
       });
@@ -90,42 +76,6 @@ export default function RegisterForm({ onSuccess }: Props) {
           onSubmit={form.handleSubmit(onSubmit)}
           className="space-y-4"
         >
-          <FormField
-            control={form.control}
-            name="firstName"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel className="text-sm font-medium text-gray-700">Imię</FormLabel>
-                <FormControl>
-                  <Input
-                    placeholder="Jan"
-                    className="h-11 border-gray-200 focus:border-teal-500 focus:ring-teal-500/20 placeholder:text-gray-400"
-                    {...field}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          <FormField
-            control={form.control}
-            name="lastName"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel className="text-sm font-medium text-gray-700">Nazwisko</FormLabel>
-                <FormControl>
-                  <Input
-                    placeholder="Kowalski"
-                    className="h-11 border-gray-200 focus:border-teal-500 focus:ring-teal-500/20 placeholder:text-gray-400"
-                    {...field}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
           <FormField
             control={form.control}
             name="birthDate"

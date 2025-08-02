@@ -23,9 +23,7 @@ export default function Header() {
     </div>
   ) : userData ? (
     <div className="flex items-center gap-3">
-      <span className="text-sm text-slate-600">
-        Witaj, <span className="font-medium text-slate-800">{userData.firstName}</span>
-      </span>
+      <span className="text-sm text-slate-600">Witaj</span>
       <Button
         variant="outline"
         size="sm"

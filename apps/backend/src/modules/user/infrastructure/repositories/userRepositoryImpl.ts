@@ -20,8 +20,6 @@ export class UserRepositoryImpl implements UserRepository {
         id: UuidService.generateUuid(),
         email: userData.email,
         password: userData.password,
-        firstName: userData.firstName,
-        lastName: userData.lastName,
         birthDate: userData.birthDate,
         gender: userData.gender,
       })
@@ -70,8 +68,6 @@ export class UserRepositoryImpl implements UserRepository {
       id: dbUser.id,
       email: dbUser.email,
       password: dbUser.password,
-      firstName: dbUser.firstName,
-      lastName: dbUser.lastName,
       birthDate: dbUser.birthDate,
       gender: dbUser.gender as Gender,
       isVerified: dbUser.isVerified,

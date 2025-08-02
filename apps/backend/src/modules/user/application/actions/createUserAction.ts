@@ -38,8 +38,6 @@ export class CreateUserAction {
     this.loggerService.debug({
       message: 'Creating user...',
       email: normalizedEmail,
-      firstName: userData.firstName,
-      lastName: userData.lastName,
     });
 
     const existingUser = await this.userRepository.findByEmail(normalizedEmail);

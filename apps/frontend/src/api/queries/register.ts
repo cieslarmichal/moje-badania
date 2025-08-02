@@ -3,8 +3,6 @@ import { config } from '../../config';
 type RegisterUserRequest = {
   email: string;
   password: string;
-  firstName: string;
-  lastName: string;
   birthDate: string;
   gender: 'male' | 'female';
 };
@@ -12,8 +10,6 @@ type RegisterUserRequest = {
 type User = {
   id: string;
   email: string;
-  firstName: string;
-  lastName: string;
   birthDate: string;
   gender: 'male' | 'female';
   isVerified: boolean;
@@ -29,8 +25,6 @@ export const registerUser = async (input: RegisterUserRequest): Promise<User> =>
     body: JSON.stringify({
       email: input.email,
       password: input.password,
-      firstName: input.firstName,
-      lastName: input.lastName,
       birthDate: new Date(input.birthDate).toISOString(),
       gender: input.gender,
     }),

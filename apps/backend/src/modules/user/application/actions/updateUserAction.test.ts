@@ -45,16 +45,13 @@ describe('UpdateUserAction', () => {
       const user = await userRepository.create(userData);
 
       const updateData: UpdateUserData = {
-        firstName: Generator.firstName(),
-        lastName: Generator.lastName(),
         gender: Generator.gender(),
+        birthDate: Generator.birthDate(),
       };
 
       const result = await updateUserAction.execute(user.id, updateData);
 
       expect(result.id).toBe(user.id);
-      expect(result.firstName).toBe(updateData.firstName);
-      expect(result.lastName).toBe(updateData.lastName);
       expect(result.gender).toBe(updateData.gender);
       expect(result.email).toBe(userData.email);
     });
@@ -63,7 +60,7 @@ describe('UpdateUserAction', () => {
       const nonExistentId = Generator.uuid();
 
       const updateData: UpdateUserData = {
-        firstName: Generator.firstName(),
+        gender: Generator.gender(),
       };
 
       await expect(updateUserAction.execute(nonExistentId, updateData)).rejects.toThrow(ResourceNotFoundError);

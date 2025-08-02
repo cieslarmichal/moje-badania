@@ -37,8 +37,6 @@ describe('FindUserAction', () => {
 
       expect(result.id).toBe(createdUser.id);
       expect(result.email).toBe(userData.email);
-      expect(result.firstName).toBe(userData.firstName);
-      expect(result.lastName).toBe(userData.lastName);
       expect(result.gender).toBe(userData.gender);
     });
 

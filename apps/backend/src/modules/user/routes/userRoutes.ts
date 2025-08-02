@@ -27,8 +27,6 @@ import { UserRepositoryImpl } from '../infrastructure/repositories/userRepositor
 const userSchema = Type.Object({
   id: Type.String(),
   email: Type.String(),
-  firstName: Type.String(),
-  lastName: Type.String(),
   birthDate: Type.String({ format: 'date-time' }),
   gender: Type.Union([Type.Literal('male'), Type.Literal('female')]),
   isVerified: Type.Boolean(),
@@ -56,8 +54,6 @@ export async function userRoutes(
   const mapUserToResponse = (user: User): Static<typeof userSchema> => ({
     id: user.id,
     email: user.email,
-    firstName: user.firstName,
-    lastName: user.lastName,
     birthDate: user.birthDate.toISOString(),
     gender: user.gender,
     isVerified: user.isVerified,
@@ -119,8 +115,6 @@ export async function userRoutes(
       body: Type.Object({
         email: Type.String({ format: 'email' }),
         password: Type.String({ minLength: 8, maxLength: 64 }),
-        firstName: Type.String({ minLength: 1 }),
-        lastName: Type.String({ minLength: 1 }),
         birthDate: Type.String({ format: 'date-time' }),
         gender: Type.Union([Type.Literal('male'), Type.Literal('female')]),
       }),
@@ -162,8 +156,6 @@ export async function userRoutes(
         id: Type.String({ format: 'uuid' }),
       }),
       body: Type.Object({
-        firstName: Type.Optional(Type.String({ minLength: 1 })),
-        lastName: Type.Optional(Type.String({ minLength: 1 })),
         birthDate: Type.Optional(Type.String({ format: 'date-time' })),
         gender: Type.Optional(Type.Union([Type.Literal('male'), Type.Literal('female')])),
       }),
@@ -174,12 +166,10 @@ export async function userRoutes(
     preHandler: [authenticationMiddleware, authorizationMiddleware],
     handler: async (request, reply) => {
       const { id } = request.params;
-      const { firstName, lastName, birthDate, gender } = request.body;
+      const { birthDate, gender } = request.body;
 
-      const userData: { firstName?: string; lastName?: string; birthDate?: Date; gender?: Gender } = {};
+      const userData: { birthDate?: Date; gender?: Gender } = {};
 
-      if (firstName !== undefined) userData.firstName = firstName;
-      if (lastName !== undefined) userData.lastName = lastName;
       if (birthDate !== undefined) userData.birthDate = new Date(birthDate);
       if (gender !== undefined) userData.gender = gender;
 

@@ -137,8 +137,6 @@ export class Generator {
     return {
       email: Generator.email(),
       password: Generator.password(),
-      firstName: Generator.firstName(),
-      lastName: Generator.lastName(),
       birthDate: Generator.birthDate(),
       gender: Generator.gender(),
       ...input,
