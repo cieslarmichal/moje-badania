@@ -57,7 +57,7 @@ export default function LoginPage() {
       if (isRegistered) {
         return {
           title: 'Sprawdź swoją skrzynkę email',
-          description: 'Wysłaliśmy link aktywacyjny na Twój adres email',
+          description: 'Wysłaliśmy link aktywacyjny na Twój adres e-mail',
           content: (
             <div className="text-center space-y-4">
               <div className="mx-auto h-12 w-12 rounded-full bg-teal-100 flex items-center justify-center">
@@ -106,7 +106,7 @@ export default function LoginPage() {
       }
       return {
         title: 'Resetuj hasło',
-        description: 'Wprowadź swój adres email, aby otrzymać link do resetowania hasła',
+        description: 'Wprowadź swój adres e-mail, aby otrzymać link do resetowania hasła',
         content: <ResetPasswordForm onSuccess={() => setResetPasswordSent(true)} />,
       };
     }

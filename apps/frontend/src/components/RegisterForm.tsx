@@ -25,7 +25,7 @@ const formSchema = z
       .regex(/^[a-ząćęłńóśźż\s-]+$/i, 'Niepoprawne nazwisko'),
     birthDate: z.string().min(1, 'Data urodzenia jest wymagana'),
     gender: z.enum(['male', 'female'], { required_error: 'Płeć jest wymagana' }),
-    email: z.string().email('Niepoprawny adres email').max(64),
+    email: z.string().email('Niepoprawny adres e-mail').max(64),
     password: z
       .string()
       .min(8, 'Hasło musi mieć co najmniej 8 znaków')
@@ -84,129 +84,127 @@ export default function RegisterForm({ onSuccess }: Props) {
   }
 
   return (
-    <div>
+    <div className="px-6">
       <Form {...form}>
         <form
           onSubmit={form.handleSubmit(onSubmit)}
           className="space-y-4"
         >
-          <div className="grid grid-cols-2 gap-4">
-            <FormField
-              control={form.control}
-              name="firstName"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-sm font-medium text-gray-700">Imię</FormLabel>
+          <FormField
+            control={form.control}
+            name="firstName"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className="text-sm font-medium text-gray-700">Imię</FormLabel>
+                <FormControl>
+                  <Input
+                    placeholder="Jan"
+                    className="h-11 border-gray-200 focus:border-teal-500 focus:ring-teal-500/20 placeholder:text-gray-400"
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="lastName"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className="text-sm font-medium text-gray-700">Nazwisko</FormLabel>
+                <FormControl>
+                  <Input
+                    placeholder="Kowalski"
+                    className="h-11 border-gray-200 focus:border-teal-500 focus:ring-teal-500/20 placeholder:text-gray-400"
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="birthDate"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className="text-sm font-medium text-gray-700">Data urodzenia</FormLabel>
+                <FormControl>
+                  <Input
+                    type="text"
+                    placeholder="DD/MM/YYYY"
+                    className="h-11 border-gray-200 focus:border-teal-500 focus:ring-teal-500/20 placeholder:text-gray-400"
+                    maxLength={10}
+                    value={field.value || ''}
+                    onChange={(e) => {
+                      let value = e.target.value.replace(/\D/g, '');
+                      if (value.length >= 2) {
+                        const day = parseInt(value.slice(0, 2), 10);
+                        if (day > 31) value = '31' + value.slice(2);
+                      }
+
+                      if (value.length >= 4) {
+                        const month = parseInt(value.slice(2, 4), 10);
+                        if (month > 12) value = value.slice(0, 2) + '12' + value.slice(4);
+                      }
+
+                      if (value.length >= 8) {
+                        const year = parseInt(value.slice(4, 8), 10);
+                        const currentYear = new Date().getFullYear();
+                        if (year < 1900) value = value.slice(0, 4) + '1900';
+                        if (year > currentYear) value = value.slice(0, 4) + currentYear.toString(); // Clamp year to current year
+                      }
+
+                      if (value.length > 2) value = value.slice(0, 2) + '/' + value.slice(2);
+                      if (value.length > 5) value = value.slice(0, 5) + '/' + value.slice(5);
+
+                      field.onChange(value);
+                    }}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="gender"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className="text-sm font-medium text-gray-700">Płeć</FormLabel>
+                <Select
+                  onValueChange={field.onChange}
+                  defaultValue={field.value}
+                >
                   <FormControl>
-                    <Input
-                      placeholder="Jan"
-                      className="h-11 border-gray-200 focus:border-teal-500 focus:ring-teal-500/20"
-                      {...field}
-                    />
+                    <SelectTrigger className="w-full h-11 border-gray-200 focus:border-teal-500 focus:ring-teal-500/20">
+                      <SelectValue placeholder="Wybierz płeć" />
+                    </SelectTrigger>
                   </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="lastName"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-sm font-medium text-gray-700">Nazwisko</FormLabel>
-                  <FormControl>
-                    <Input
-                      placeholder="Kowalski"
-                      className="h-11 border-gray-200 focus:border-teal-500 focus:ring-teal-500/20"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <FormField
-              control={form.control}
-              name="birthDate"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-sm font-medium text-gray-700">Data urodzenia</FormLabel>
-                  <FormControl>
-                    <Input
-                      type="text"
-                      placeholder="DD/MM/YYYY"
-                      className="h-11 border-gray-200 focus:border-teal-500 focus:ring-teal-500/20"
-                      maxLength={10}
-                      value={field.value || ''}
-                      onChange={(e) => {
-                        let value = e.target.value.replace(/\D/g, '');
-                        if (value.length >= 2) {
-                          const day = parseInt(value.slice(0, 2), 10);
-                          if (day > 31) value = '31' + value.slice(2);
-                        }
-
-                        if (value.length >= 4) {
-                          const month = parseInt(value.slice(2, 4), 10);
-                          if (month > 12) value = value.slice(0, 2) + '12' + value.slice(4);
-                        }
-
-                        if (value.length >= 8) {
-                          const year = parseInt(value.slice(4, 8), 10);
-                          const currentYear = new Date().getFullYear();
-                          if (year < 1900) value = value.slice(0, 4) + '1900';
-                          if (year > currentYear) value = value.slice(0, 4) + currentYear.toString(); // Clamp year to current year
-                        }
-
-                        if (value.length > 2) value = value.slice(0, 2) + '/' + value.slice(2);
-                        if (value.length > 5) value = value.slice(0, 5) + '/' + value.slice(5);
-
-                        field.onChange(value);
-                      }}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="gender"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-sm font-medium text-gray-700">Płeć</FormLabel>
-                  <Select
-                    onValueChange={field.onChange}
-                    defaultValue={field.value}
-                  >
-                    <FormControl>
-                      <SelectTrigger className="h-11 border-gray-200 focus:border-teal-500 focus:ring-teal-500/20">
-                        <SelectValue placeholder="Wybierz płeć" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="male">Mężczyzna</SelectItem>
-                      <SelectItem value="female">Kobieta</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
+                  <SelectContent>
+                    <SelectItem value="male">Mężczyzna</SelectItem>
+                    <SelectItem value="female">Kobieta</SelectItem>
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
 
           <FormField
             control={form.control}
             name="email"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-sm font-medium text-gray-700">Email</FormLabel>
+                <FormLabel className="text-sm font-medium text-gray-700">Adres e-mail</FormLabel>
                 <FormControl>
                   <Input
-                    placeholder="name@domain.com"
-                    className="h-11 border-gray-200 focus:border-teal-500 focus:ring-teal-500/20"
+                    placeholder="nazwa@domena.pl"
+                    className="h-11 border-gray-200 focus:border-teal-500 focus:ring-teal-500/20 placeholder:text-gray-400"
                     {...field}
                   />
                 </FormControl>
@@ -226,7 +224,7 @@ export default function RegisterForm({ onSuccess }: Props) {
                     <Input
                       placeholder="Minimum 8 znaków"
                       type={showPassword ? 'text' : 'password'}
-                      className="h-11 border-gray-200 focus:border-teal-500 focus:ring-teal-500/20"
+                      className="h-11 border-gray-200 focus:border-teal-500 focus:ring-teal-500/20 placeholder:text-gray-400"
                       {...field}
                     />
                     <Button
@@ -256,7 +254,7 @@ export default function RegisterForm({ onSuccess }: Props) {
                     <Input
                       placeholder="Powtórz hasło"
                       type={showPasswordConfirmation ? 'text' : 'password'}
-                      className="h-11 border-gray-200 focus:border-teal-500 focus:ring-teal-500/20"
+                      className="h-11 border-gray-200 focus:border-teal-500 focus:ring-teal-500/20 placeholder:text-gray-400"
                       {...field}
                     />
                     <Button

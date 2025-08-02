@@ -51,7 +51,7 @@ export default function VerifyEmailPage() {
       return {
         icon: <CheckCircle className="h-12 w-12 text-green-600" />,
         title: 'Konto zostało aktywowane!',
-        description: 'Twój adres email został pomyślnie zweryfikowany.',
+        description: 'Twój adres e-mail został pomyślnie zweryfikowany.',
         content: (
           <Button
             onClick={() => navigate('/login')}

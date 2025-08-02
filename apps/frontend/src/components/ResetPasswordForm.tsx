@@ -38,50 +38,53 @@ export default function ResetPasswordForm({ onSuccess }: Props) {
   }
 
   return (
-    <Form {...form}>
-      <form
-        onSubmit={form.handleSubmit(onSubmit)}
-        className="space-y-6"
-      >
-        <FormField
-          control={form.control}
-          name="email"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Email</FormLabel>
-              <FormControl>
-                <Input
-                  placeholder="name@domain.com"
-                  {...field}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <div className="flex justify-center w-full mt-8">
-          <Button
-            type="submit"
-            className={`w-full px-6 py-6 sm:px-10 rounded-2xl font-medium ${
-              form.formState.isValid
-                ? 'bg-orange-700'
-                : 'bg-gray-400 text-black cursor-not-allowed border-black border-1'
-            }`}
-            disabled={!form.formState.isValid}
-          >
-            Zresetuj hasło
-          </Button>
-        </div>
-      </form>
-      <div className="text-center mt-1">
-        <button
-          type="button"
-          onClick={() => navigate('/login?tab=login')}
-          className="text-xs text-gray-500 hover:underline cursor-pointer"
+    <div className="px-6">
+      <Form {...form}>
+        <form
+          onSubmit={form.handleSubmit(onSubmit)}
+          className="space-y-6"
         >
-          Wróć do logowania
-        </button>
-      </div>
-    </Form>
+          <FormField
+            control={form.control}
+            name="email"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Adres e-mail</FormLabel>
+                <FormControl>
+                  <Input
+                    placeholder="nazwa@domena.pl"
+                    className="placeholder:text-gray-400"
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <div className="flex justify-center w-full mt-8">
+            <Button
+              type="submit"
+              className={`w-full px-6 py-6 sm:px-10 rounded-2xl font-medium ${
+                form.formState.isValid
+                  ? 'bg-orange-700'
+                  : 'bg-gray-400 text-black cursor-not-allowed border-black border-1'
+              }`}
+              disabled={!form.formState.isValid}
+            >
+              Zresetuj hasło
+            </Button>
+          </div>
+        </form>
+        <div className="text-center mt-1">
+          <button
+            type="button"
+            onClick={() => navigate('/login?tab=login')}
+            className="text-xs text-gray-500 hover:underline cursor-pointer"
+          >
+            Wróć do logowania
+          </button>
+        </div>
+      </Form>
+    </div>
   );
 }

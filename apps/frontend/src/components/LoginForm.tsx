@@ -48,7 +48,7 @@ export default function LoginForm() {
   }
 
   return (
-    <div>
+    <div className="px-6">
       <Form {...form}>
         <form
           onSubmit={form.handleSubmit(onSubmit)}
@@ -59,11 +59,11 @@ export default function LoginForm() {
             name="email"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-sm font-medium text-gray-700">Email</FormLabel>
+                <FormLabel className="text-sm font-medium text-gray-700">Adres e-mail</FormLabel>
                 <FormControl>
                   <Input
-                    placeholder="name@domain.com"
-                    className="h-11 border-gray-200 focus:border-teal-500 focus:ring-teal-500/20"
+                    placeholder="nazwa@domena.pl"
+                    className="h-11 border-gray-200 focus:border-teal-500 focus:ring-teal-500/20 placeholder:text-gray-400"
                     {...field}
                   />
                 </FormControl>

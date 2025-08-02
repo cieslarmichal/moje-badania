@@ -23,7 +23,7 @@ const customErrorMap: z.ZodErrorMap = (issue, ctx) => {
       break;
     case z.ZodIssueCode.invalid_string:
       if (issue.validation === 'email') {
-        return { message: 'Niepoprawny adres email' };
+        return { message: 'Niepoprawny adres e-mail' };
       }
       break;
     default:
