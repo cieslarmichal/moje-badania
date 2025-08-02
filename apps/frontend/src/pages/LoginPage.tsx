@@ -117,10 +117,10 @@ export default function LoginPage() {
   const { title, description, content } = getTabContent();
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-white flex">
+    <div className="min-h-[calc(100vh-72px)] bg-gradient-to-br from-slate-50 to-white flex">
       {/* Left side - Form */}
-      <div className="flex-1 flex items-center justify-center p-6 lg:p-8">
-        <div className="w-full max-w-lg space-y-8">
+      <div className="flex-1 flex flex-col p-4 lg:p-6">
+        <div className="w-full max-w-lg mx-auto space-y-4">
           {/* Back to home link */}
           <Link
             to="/"
@@ -131,9 +131,9 @@ export default function LoginPage() {
           </Link>
 
           {/* Logo and Header */}
-          <div className="text-center space-y-6">
-            <div className="space-y-2">
-              <h2 className="text-2xl font-semibold text-slate-900">{title || 'Witaj ponownie'}</h2>
+          <div className="text-center space-y-3 mt-6">
+            <div className="space-y-1">
+              <h2 className="text-3xl font-bold text-slate-900">{title || 'Witaj ponownie'}</h2>
               <p className="text-slate-600 leading-relaxed">{description || 'Zaloguj się do swojego konta'}</p>
             </div>
           </div>
@@ -167,12 +167,12 @@ export default function LoginPage() {
           )}
 
           {/* Form Container */}
-          <div className="bg-white/80 backdrop-blur-sm rounded-3xl border border-slate-200/50 shadow-xl shadow-slate-900/5 p-8">
+          <div className="bg-white/90 backdrop-blur-sm rounded-2xl border border-slate-200/50 shadow-xl shadow-slate-900/5 p-5">
             {content}
 
             {/* Reset password link for login tab */}
             {activeTab === 'login' && (
-              <div className="mt-6 text-center">
+              <div className="mt-3 text-center">
                 <button
                   onClick={() => handleTabChange('reset-password')}
                   className="text-sm text-teal-600 hover:text-teal-700 font-medium hover:underline transition-all duration-200 cursor-pointer"
@@ -199,30 +199,51 @@ export default function LoginPage() {
       </div>
 
       {/* Right side - Image */}
-      <div className="hidden lg:flex flex-1 bg-gradient-to-br from-teal-50 to-emerald-100 items-center justify-center p-8">
-        <div className="max-w-lg text-center">
-          <div className="mb-8">
-            <div className="mx-auto h-24 w-24 bg-gradient-to-br from-teal-600 to-emerald-600 rounded-2xl flex items-center justify-center mb-6">
-              <Heart className="h-12 w-12 text-white" />
+      <div className="hidden lg:flex flex-1 bg-gradient-to-br from-teal-50 via-emerald-50 to-teal-100 flex-col p-6">
+        <div className="max-w-lg mx-auto text-center mt-16">
+          <div className="mb-5">
+            <div className="mx-auto h-20 w-20 bg-gradient-to-br from-teal-600 to-emerald-600 rounded-2xl flex items-center justify-center mb-3 shadow-lg">
+              <Heart className="h-10 w-10 text-white" />
             </div>
-            <h2 className="text-3xl font-bold text-gray-900 mb-4">Zarządzaj swoim zdrowiem</h2>
+            <h2 className="text-3xl font-bold text-gray-900 mb-2">Zarządzaj swoim zdrowiem</h2>
             <p className="text-lg text-gray-600 leading-relaxed">
               Przechowuj, organizuj i analizuj swoje wyniki badań medycznych w jednym bezpiecznym miejscu.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 gap-4">
-            <div className="bg-white rounded-xl p-4 shadow-sm text-left">
-              <h3 className="font-semibold text-gray-900 mb-2">📊 Śledzenie trendów</h3>
-              <p className="text-sm text-gray-600">Zobacz jak zmieniają się Twoje parametry w czasie</p>
+          <div className="grid grid-cols-1 gap-3">
+            <div className="bg-white/80 backdrop-blur-sm rounded-xl p-4 shadow-sm text-left border border-white/20">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-teal-100 rounded-lg flex items-center justify-center">
+                  <span className="text-lg">📊</span>
+                </div>
+                <div>
+                  <h3 className="font-semibold text-gray-900 mb-1">Śledzenie trendów</h3>
+                  <p className="text-sm text-gray-600">Zobacz jak zmieniają się Twoje parametry w czasie</p>
+                </div>
+              </div>
             </div>
-            <div className="bg-white rounded-xl p-4 shadow-sm text-left">
-              <h3 className="font-semibold text-gray-900 mb-2">🔒 Bezpieczeństwo</h3>
-              <p className="text-sm text-gray-600">Twoje dane są szyfrowane i bezpieczne</p>
+            <div className="bg-white/80 backdrop-blur-sm rounded-xl p-4 shadow-sm text-left border border-white/20">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-teal-100 rounded-lg flex items-center justify-center">
+                  <span className="text-lg">🔒</span>
+                </div>
+                <div>
+                  <h3 className="font-semibold text-gray-900 mb-1">Bezpieczeństwo</h3>
+                  <p className="text-sm text-gray-600">Twoje dane są szyfrowane i bezpieczne</p>
+                </div>
+              </div>
             </div>
-            <div className="bg-white rounded-xl p-4 shadow-sm text-left">
-              <h3 className="font-semibold text-gray-900 mb-2">👨‍⚕️ Udostępnianie</h3>
-              <p className="text-sm text-gray-600">Łatwo dziel wyniki ze swoim lekarzem</p>
+            <div className="bg-white/80 backdrop-blur-sm rounded-xl p-4 shadow-sm text-left border border-white/20">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-teal-100 rounded-lg flex items-center justify-center">
+                  <span className="text-lg">👨‍⚕️</span>
+                </div>
+                <div>
+                  <h3 className="font-semibold text-gray-900 mb-1">Udostępnianie</h3>
+                  <p className="text-sm text-gray-600">Łatwo dziel wyniki ze swoim lekarzem</p>
+                </div>
+              </div>
             </div>
           </div>
         </div>

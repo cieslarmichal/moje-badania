@@ -88,7 +88,7 @@ export default function RegisterForm({ onSuccess }: Props) {
       <Form {...form}>
         <form
           onSubmit={form.handleSubmit(onSubmit)}
-          className="space-y-6"
+          className="space-y-4"
         >
           <div className="grid grid-cols-2 gap-4">
             <FormField
@@ -96,10 +96,11 @@ export default function RegisterForm({ onSuccess }: Props) {
               name="firstName"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Imię</FormLabel>
+                  <FormLabel className="text-sm font-medium text-gray-700">Imię</FormLabel>
                   <FormControl>
                     <Input
                       placeholder="Jan"
+                      className="h-11 border-gray-200 focus:border-teal-500 focus:ring-teal-500/20"
                       {...field}
                     />
                   </FormControl>
@@ -112,10 +113,11 @@ export default function RegisterForm({ onSuccess }: Props) {
               name="lastName"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Nazwisko</FormLabel>
+                  <FormLabel className="text-sm font-medium text-gray-700">Nazwisko</FormLabel>
                   <FormControl>
                     <Input
                       placeholder="Kowalski"
+                      className="h-11 border-gray-200 focus:border-teal-500 focus:ring-teal-500/20"
                       {...field}
                     />
                   </FormControl>
@@ -131,11 +133,12 @@ export default function RegisterForm({ onSuccess }: Props) {
               name="birthDate"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Data urodzenia</FormLabel>
+                  <FormLabel className="text-sm font-medium text-gray-700">Data urodzenia</FormLabel>
                   <FormControl>
                     <Input
                       type="text"
                       placeholder="DD/MM/YYYY"
+                      className="h-11 border-gray-200 focus:border-teal-500 focus:ring-teal-500/20"
                       maxLength={10}
                       value={field.value || ''}
                       onChange={(e) => {
@@ -173,13 +176,13 @@ export default function RegisterForm({ onSuccess }: Props) {
               name="gender"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Płeć</FormLabel>
+                  <FormLabel className="text-sm font-medium text-gray-700">Płeć</FormLabel>
                   <Select
                     onValueChange={field.onChange}
                     defaultValue={field.value}
                   >
                     <FormControl>
-                      <SelectTrigger>
+                      <SelectTrigger className="h-11 border-gray-200 focus:border-teal-500 focus:ring-teal-500/20">
                         <SelectValue placeholder="Wybierz płeć" />
                       </SelectTrigger>
                     </FormControl>
@@ -199,10 +202,11 @@ export default function RegisterForm({ onSuccess }: Props) {
             name="email"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Email</FormLabel>
+                <FormLabel className="text-sm font-medium text-gray-700">Email</FormLabel>
                 <FormControl>
                   <Input
                     placeholder="name@domain.com"
+                    className="h-11 border-gray-200 focus:border-teal-500 focus:ring-teal-500/20"
                     {...field}
                   />
                 </FormControl>
@@ -216,12 +220,13 @@ export default function RegisterForm({ onSuccess }: Props) {
             name="password"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Hasło</FormLabel>
+                <FormLabel className="text-sm font-medium text-gray-700">Hasło</FormLabel>
                 <FormControl>
                   <div className="relative">
                     <Input
                       placeholder="Minimum 8 znaków"
                       type={showPassword ? 'text' : 'password'}
+                      className="h-11 border-gray-200 focus:border-teal-500 focus:ring-teal-500/20"
                       {...field}
                     />
                     <Button
@@ -245,12 +250,13 @@ export default function RegisterForm({ onSuccess }: Props) {
             name="passwordConfirmation"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Potwierdź hasło</FormLabel>
+                <FormLabel className="text-sm font-medium text-gray-700">Potwierdź hasło</FormLabel>
                 <FormControl>
                   <div className="relative">
                     <Input
                       placeholder="Powtórz hasło"
                       type={showPasswordConfirmation ? 'text' : 'password'}
+                      className="h-11 border-gray-200 focus:border-teal-500 focus:ring-teal-500/20"
                       {...field}
                     />
                     <Button
@@ -271,7 +277,7 @@ export default function RegisterForm({ onSuccess }: Props) {
 
           <Button
             type="submit"
-            className="w-full bg-teal-600 hover:bg-teal-700 disabled:bg-gray-300 disabled:text-gray-500"
+            className="w-full h-11 bg-teal-600 hover:bg-teal-700 disabled:bg-gray-300 disabled:text-gray-500 font-medium transition-all duration-200 shadow-sm hover:shadow-md mt-6"
             disabled={!form.formState.isValid || form.formState.isSubmitting}
           >
             {form.formState.isSubmitting ? 'Rejestracja...' : 'Zarejestruj się'}
@@ -279,7 +285,9 @@ export default function RegisterForm({ onSuccess }: Props) {
         </form>
       </Form>
       {form.formState.errors.root && (
-        <div className="text-red-600 text-sm mt-2 text-center">{form.formState.errors.root.message}</div>
+        <div className="text-red-600 text-sm mt-3 text-center bg-red-50 border border-red-200 rounded-lg p-3">
+          {form.formState.errors.root.message}
+        </div>
       )}
     </div>
   );

@@ -52,17 +52,18 @@ export default function LoginForm() {
       <Form {...form}>
         <form
           onSubmit={form.handleSubmit(onSubmit)}
-          className="space-y-6"
+          className="space-y-4"
         >
           <FormField
             control={form.control}
             name="email"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Email</FormLabel>
+                <FormLabel className="text-sm font-medium text-gray-700">Email</FormLabel>
                 <FormControl>
                   <Input
                     placeholder="name@domain.com"
+                    className="h-11 border-gray-200 focus:border-teal-500 focus:ring-teal-500/20"
                     {...field}
                   />
                 </FormControl>
@@ -75,11 +76,12 @@ export default function LoginForm() {
             name="password"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Hasło</FormLabel>
+                <FormLabel className="text-sm font-medium text-gray-700">Hasło</FormLabel>
                 <FormControl>
                   <Input
                     placeholder="Hasło"
                     type="password"
+                    className="h-11 border-gray-200 focus:border-teal-500 focus:ring-teal-500/20"
                     {...field}
                   />
                 </FormControl>
@@ -89,7 +91,7 @@ export default function LoginForm() {
           />
           <Button
             type="submit"
-            className="w-full bg-teal-600 hover:bg-teal-700 disabled:bg-gray-300 disabled:text-gray-500"
+            className="w-full h-11 bg-teal-600 hover:bg-teal-700 disabled:bg-gray-300 disabled:text-gray-500 font-medium transition-all duration-200 shadow-sm hover:shadow-md mt-6"
             disabled={!form.formState.isValid || form.formState.isSubmitting}
           >
             {form.formState.isSubmitting ? 'Logowanie...' : 'Zaloguj się'}
@@ -97,7 +99,9 @@ export default function LoginForm() {
         </form>
       </Form>
       {form.formState.errors.root && (
-        <div className="text-red-600 text-sm mt-2 text-center">{form.formState.errors.root.message}</div>
+        <div className="text-red-600 text-sm mt-3 text-center bg-red-50 border border-red-200 rounded-lg p-3">
+          {form.formState.errors.root.message}
+        </div>
       )}
     </div>
   );
