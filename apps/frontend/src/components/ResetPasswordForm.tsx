@@ -64,22 +64,17 @@ export default function ResetPasswordForm({ onSuccess }: Props) {
           <div className="flex justify-center w-full mt-8">
             <Button
               type="submit"
-              className={`w-full px-6 py-6 sm:px-10 rounded-2xl font-medium ${
-                form.formState.isValid
-                  ? 'bg-orange-700'
-                  : 'bg-gray-400 text-black cursor-not-allowed border-black border-1'
-              }`}
+              className="w-full h-11 bg-teal-600 hover:bg-teal-700 disabled:bg-gray-300 disabled:text-gray-500 font-medium transition-all duration-200 shadow-sm hover:shadow-md mt-6"
               disabled={!form.formState.isValid}
             >
               Zresetuj hasło
             </Button>
           </div>
         </form>
-        <div className="text-center mt-1">
+        <div className="mt-3 text-center">
           <button
-            type="button"
-            onClick={() => navigate('/login?tab=login')}
-            className="text-xs text-gray-500 hover:underline cursor-pointer"
+            onClick={() => navigate('/login')}
+            className="text-sm text-teal-600 hover:text-teal-700 font-medium hover:underline transition-all duration-200 cursor-pointer"
           >
             Wróć do logowania
           </button>

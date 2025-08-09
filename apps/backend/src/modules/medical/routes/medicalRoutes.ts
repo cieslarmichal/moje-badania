@@ -185,8 +185,8 @@ export async function medicalRoutes(
   fastify.get('/medical-records', {
     schema: {
       querystring: Type.Object({
-        page: Type.Optional(Type.Number({ min: 1 })),
-        pageSize: Type.Optional(Type.Number({ min: 1 })),
+        page: Type.Optional(Type.Number({ minimum: 1 })),
+        pageSize: Type.Optional(Type.Number({ minimum: 1 })),
       }),
       response: {
         200: Type.Array(medicalRecordSchema),

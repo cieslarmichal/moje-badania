@@ -21,9 +21,8 @@ export default function Header() {
     </div>
   ) : userData ? (
     <div className="flex items-center gap-3">
-      <span className="text-sm text-slate-600">Witaj</span>
       <Button
-        variant="outline"
+        variant="ghost"
         size="sm"
         onClick={() => navigate('/logout')}
         className="text-sm text-gray-700"
@@ -37,7 +36,7 @@ export default function Header() {
         variant="ghost"
         size="sm"
         onClick={() => navigate('/login')}
-        className="px-4 py-2text-sm text-slate-600"
+        className="px-4 py-2 text-sm text-slate-600"
       >
         Zaloguj się
       </Button>
@@ -69,19 +68,17 @@ export default function Header() {
           <div className="flex items-center gap-4 sm:gap-6">
             <nav className="hidden md:flex items-center gap-2">
               {navItems.map((item) => (
-                <Link
-                  key={item.href}
-                  to={item.href}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => navigate(item.href)}
                   className={cn(
                     'relative px-4 py-2 text-sm font-medium text-slate-600 hover:text-teal-700 rounded-md transition-colors',
                     location.pathname === item.href && 'text-teal-700 bg-teal-50',
                   )}
                 >
                   {item.name}
-                  {location.pathname === item.href && (
-                    <span className="absolute left-0 bottom-0 h-[2px] w-full bg-teal-600 rounded-full"></span>
-                  )}
-                </Link>
+                </Button>
               ))}
             </nav>
 

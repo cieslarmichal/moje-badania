@@ -58,7 +58,7 @@ export default function HomePage() {
                   size="lg"
                   className="px-6 sm:px-8 py-3 sm:py-4 text-base sm:text-lg w-full sm:w-auto shadow-lg hover:scale-105 transition-transform"
                 >
-                  <Link to="/register">Rozpocznij za darmo</Link>
+                  <Link to="/login?tab=register">Rozpocznij za darmo</Link>
                 </Button>
                 <Button
                   asChild
@@ -125,7 +125,7 @@ export default function HomePage() {
               size="lg"
               className="bg-white text-teal-600 hover:bg-teal-50 px-6 sm:px-8 py-3 sm:py-4 text-base sm:text-lg font-semibold shadow-lg hover:scale-105 transition-transform"
             >
-              <Link to="/register">Rozpocznij teraz</Link>
+              <Link to="/login?tab=register">Rozpocznij teraz</Link>
             </Button>
           </div>
         </div>

@@ -5,7 +5,7 @@ type VerifyEmailRequest = {
 };
 
 export const verifyEmail = async (input: VerifyEmailRequest): Promise<void> => {
-  const response = await fetch(`${config.backendUrl}/users/verify-email`, {
+  const response = await fetch(`${config.backendUrl}/users/verify-account`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

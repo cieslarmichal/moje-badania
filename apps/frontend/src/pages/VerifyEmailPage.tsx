@@ -90,77 +90,67 @@ export default function VerifyEmailPage() {
   const { icon, title, description, content } = getContent();
 
   return (
-    <div className="min-h-screen bg-background flex">
-      {/* Left side - Content */}
-      <div className="flex-1 flex items-center justify-center p-8">
-        <div className="w-full max-w-md space-y-6">
-          {/* Back to home link */}
-          <Link
-            to="/"
-            className="inline-flex items-center gap-2 text-sm text-gray-600 hover:text-teal-600 transition-colors"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Powrót do strony głównej
-          </Link>
+    <div className="min-h-screen bg-slate-50">
+      {/* Main content */}
+      <div className="relative overflow-hidden">
+        <div className="bg-gradient-to-br from-teal-50 to-emerald-100">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20 lg:py-24">
+            <div className="max-w-md mx-auto">
+              {/* Back to home link */}
+              <Link
+                to="/"
+                className="inline-flex items-center gap-2 text-sm text-slate-600 hover:text-teal-600 transition-colors mb-8"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                Powrót do strony głównej
+              </Link>
 
-          {/* Logo */}
-          <div className="text-center">
-            <Link
-              to="/"
-              className="inline-flex items-center gap-3"
-            >
-              <div className="h-10 w-10 bg-gradient-to-br from-teal-600 to-emerald-600 rounded-xl flex items-center justify-center">
-                <span className="text-white font-bold text-xl">M</span>
+              {/* Logo */}
+              <div className="text-center mb-8">
+                <Link
+                  to="/"
+                  className="inline-flex items-center gap-3"
+                >
+                  <div className="h-10 w-10 bg-gradient-to-br from-teal-600 to-emerald-600 rounded-xl flex items-center justify-center">
+                    <span className="text-white font-bold text-xl">M</span>
+                  </div>
+                  <h1 className="text-2xl font-bold text-slate-900">Moje Badania</h1>
+                </Link>
               </div>
-              <h1 className="text-2xl font-bold text-gray-900">Moje Badania</h1>
-            </Link>
-          </div>
 
-          {/* Content Card */}
-          <Card className="shadow-soft border-gray-200">
-            <CardHeader className="text-center">
-              <div className="mx-auto mb-4">{icon}</div>
-              <CardTitle className="text-xl font-semibold text-gray-900">{title}</CardTitle>
-              <CardDescription className="text-gray-600">{description}</CardDescription>
-            </CardHeader>
-            {content && <CardContent>{content}</CardContent>}
-          </Card>
-        </div>
-      </div>
+              {/* Content Card */}
+              <Card className="shadow-lg border-slate-200 bg-white">
+                <CardHeader className="text-center">
+                  <div className="mx-auto mb-4">{icon}</div>
+                  <CardTitle className="text-xl font-semibold text-slate-900">{title}</CardTitle>
+                  <CardDescription className="text-slate-600">{description}</CardDescription>
+                </CardHeader>
+                {content && <CardContent>{content}</CardContent>}
+              </Card>
 
-      {/* Right side - Decorative */}
-      <div className="hidden lg:flex flex-1 bg-gradient-to-br from-teal-50 to-emerald-100 items-center justify-center p-8">
-        <div className="max-w-lg text-center">
-          <div className="mb-8">
-            <div className="mx-auto h-24 w-24 bg-gradient-to-br from-teal-600 to-emerald-600 rounded-2xl flex items-center justify-center mb-6">
-              <CheckCircle className="h-12 w-12 text-white" />
+              {/* Benefits section */}
+              <div className="mt-8 bg-white rounded-xl p-6 shadow-sm border border-slate-200">
+                <h3 className="font-semibold text-slate-900 mb-4 text-center">Co zyskujesz po weryfikacji:</h3>
+                <ul className="text-sm text-slate-600 space-y-3">
+                  <li className="flex items-center gap-3">
+                    <div className="w-2 h-2 bg-teal-500 rounded-full"></div>
+                    Pełny dostęp do platformy
+                  </li>
+                  <li className="flex items-center gap-3">
+                    <div className="w-2 h-2 bg-teal-500 rounded-full"></div>
+                    Bezpieczne przechowywanie danych
+                  </li>
+                  <li className="flex items-center gap-3">
+                    <div className="w-2 h-2 bg-teal-500 rounded-full"></div>
+                    Powiadomienia o ważnych zmianach
+                  </li>
+                  <li className="flex items-center gap-3">
+                    <div className="w-2 h-2 bg-teal-500 rounded-full"></div>
+                    Możliwość resetowania hasła
+                  </li>
+                </ul>
+              </div>
             </div>
-            <h2 className="text-3xl font-bold text-gray-900 mb-4">Bezpieczne konto</h2>
-            <p className="text-lg text-gray-600 leading-relaxed">
-              Weryfikacja email to ważny krok w zabezpieczeniu Twojego konta i danych medycznych.
-            </p>
-          </div>
-
-          <div className="bg-white rounded-xl p-6 shadow-sm">
-            <h3 className="font-semibold text-gray-900 mb-4">Co zyskujesz po weryfikacji:</h3>
-            <ul className="text-sm text-gray-600 space-y-2 text-left">
-              <li className="flex items-center gap-2">
-                <span className="w-2 h-2 bg-teal-400 rounded-full"></span>
-                Pełny dostęp do platformy
-              </li>
-              <li className="flex items-center gap-2">
-                <span className="w-2 h-2 bg-teal-400 rounded-full"></span>
-                Bezpieczne przechowywanie danych
-              </li>
-              <li className="flex items-center gap-2">
-                <span className="w-2 h-2 bg-teal-400 rounded-full"></span>
-                Powiadomienia o ważnych zmianach
-              </li>
-              <li className="flex items-center gap-2">
-                <span className="w-2 h-2 bg-teal-400 rounded-full"></span>
-                Możliwość resetowania hasła
-              </li>
-            </ul>
           </div>
         </div>
       </div>
