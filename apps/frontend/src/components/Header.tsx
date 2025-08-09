@@ -5,7 +5,7 @@ import { AuthContext } from '../context/AuthContext';
 import { cn } from '../lib/utils';
 
 const navItems = [
-  { name: 'Badania', href: '/badania' },
+  { name: 'Subskrypcja', href: '/pricing' },
   { name: 'O nas', href: '/about' },
 ];
 
@@ -13,8 +13,6 @@ export default function Header() {
   const { userData, userDataInitialized } = useContext(AuthContext);
   const navigate = useNavigate();
   const location = useLocation();
-
-  const linkClasses = 'hover:text-teal-600 transition-colors duration-200 text-slate-600 hover:text-teal-700';
 
   const renderedAuthSection = !userDataInitialized ? (
     <div className="flex items-center gap-2">
@@ -28,7 +26,7 @@ export default function Header() {
         variant="outline"
         size="sm"
         onClick={() => navigate('/logout')}
-        className="text-sm"
+        className="text-sm text-gray-700"
       >
         Wyloguj
       </Button>
@@ -39,14 +37,15 @@ export default function Header() {
         variant="ghost"
         size="sm"
         onClick={() => navigate('/login')}
-        className="text-sm"
+        className="px-4 py-2text-sm text-slate-600"
       >
         Zaloguj się
       </Button>
       <Button
         size="sm"
         onClick={() => navigate('/login?tab=register')}
-        className="text-sm bg-teal-600 hover:bg-teal-700 shadow-md"
+        className="text-sm px-5 py-2 hover:from-teal-700 hover:to-emerald-600
+             transition-all duration-300 transform hover:scale-105 font-semibold text-white rounded-md"
       >
         Zarejestruj się
       </Button>
@@ -54,32 +53,34 @@ export default function Header() {
   );
 
   return (
-    <header className="bg-white shadow-md sticky top-0 z-50 border-b border-slate-200">
-      <div className="px-4 sm:px-6 lg:px-8 py-3 max-w-7xl mx-auto">
-        <div className="flex items-center justify-between h-12">
+    <header className="sticky top-0 z-50 backdrop-blur-md bg-white/80 border-b border-slate-200 shadow-sm transition-shadow duration-300">
+      <div className="px-4 sm:px-6 lg:px-8 py-4 max-w-7xl mx-auto">
+        <div className="flex items-center justify-between">
           <Link
             to="/"
-            className="flex items-center gap-3"
+            className="flex items-center gap-3 group"
           >
-            <div className="h-8 w-8 bg-gradient-to-br from-teal-600 to-emerald-600 rounded-lg flex items-center justify-center">
+            <div className="h-9 w-9 bg-gradient-to-br from-teal-600 to-emerald-600 rounded-lg flex items-center justify-center shadow-md group-hover:scale-105 transition-transform">
               <span className="text-white font-bold text-lg">M</span>
             </div>
-            <h1 className="text-lg sm:text-xl font-bold text-slate-800">Moje Badania</h1>
+            <h1 className="text-xl sm:text-2xl font-extrabold text-slate-800 tracking-tight">Moje Badania</h1>
           </Link>
 
           <div className="flex items-center gap-4 sm:gap-6">
-            <nav className="hidden md:flex items-center gap-6">
+            <nav className="hidden md:flex items-center gap-2">
               {navItems.map((item) => (
                 <Link
                   key={item.href}
                   to={item.href}
                   className={cn(
-                    linkClasses,
-                    'text-sm font-medium py-2 px-3 rounded-md hover:bg-teal-50',
+                    'relative px-4 py-2 text-sm font-medium text-slate-600 hover:text-teal-700 rounded-md transition-colors',
                     location.pathname === item.href && 'text-teal-700 bg-teal-50',
                   )}
                 >
                   {item.name}
+                  {location.pathname === item.href && (
+                    <span className="absolute left-0 bottom-0 h-[2px] w-full bg-teal-600 rounded-full"></span>
+                  )}
                 </Link>
               ))}
             </nav>
