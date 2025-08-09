@@ -27,8 +27,8 @@ import { UserRepositoryImpl } from '../infrastructure/repositories/userRepositor
 const userSchema = Type.Object({
   id: Type.String(),
   email: Type.String(),
-  birthDate: Type.String({ format: 'date-time' }),
-  gender: Type.Union([Type.Literal('male'), Type.Literal('female')]),
+  birthDate: Type.Optional(Type.String({ format: 'date-time' })),
+  gender: Type.Optional(Type.Union([Type.Literal('male'), Type.Literal('female')])),
   isVerified: Type.Boolean(),
   isDeleted: Type.Boolean(),
   createdAt: Type.String({ format: 'date-time' }),
@@ -51,15 +51,25 @@ export async function userRoutes(
     tokenService: TokenService;
   },
 ): Promise<void> {
-  const mapUserToResponse = (user: User): Static<typeof userSchema> => ({
-    id: user.id,
-    email: user.email,
-    birthDate: user.birthDate.toISOString(),
-    gender: user.gender,
-    isVerified: user.isVerified,
-    isDeleted: user.isDeleted,
-    createdAt: user.createdAt.toISOString(),
-  });
+  const mapUserToResponse = (user: User): Static<typeof userSchema> => {
+    const userResponse: Static<typeof userSchema> = {
+      id: user.id,
+      email: user.email,
+      isVerified: user.isVerified,
+      isDeleted: user.isDeleted,
+      createdAt: user.createdAt.toISOString(),
+    };
+
+    if (user.birthDate) {
+      userResponse.birthDate = user.birthDate.toISOString();
+    }
+
+    if (user.gender) {
+      userResponse.gender = user.gender;
+    }
+
+    return userResponse;
+  };
 
   const refreshTokenCookie = {
     name: 'refresh-token',
@@ -115,20 +125,16 @@ export async function userRoutes(
       body: Type.Object({
         email: Type.String({ format: 'email' }),
         password: Type.String({ minLength: 8, maxLength: 64 }),
-        birthDate: Type.String({ format: 'date-time' }),
-        gender: Type.Union([Type.Literal('male'), Type.Literal('female')]),
       }),
       response: {
         201: userSchema,
       },
     },
     handler: async (request, reply) => {
-      const userData = {
-        ...request.body,
-        birthDate: new Date(request.body.birthDate),
-      };
-
-      const user = await createUserAction.execute(userData);
+      const user = await createUserAction.execute({
+        email: request.body.email,
+        password: request.body.password,
+      });
 
       return reply.status(201).send(mapUserToResponse(user));
     },

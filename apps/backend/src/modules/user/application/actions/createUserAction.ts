@@ -4,9 +4,14 @@ import { ResourceAlreadyExistsError } from '../../../../common/errors/resourceAl
 import type { LoggerService } from '../../../../common/logger/loggerService.ts';
 import type { Config } from '../../../../core/config.ts';
 import type { EmailRepository } from '../../domain/repositories/emailRepository.ts';
-import type { CreateUserData, UserRepository } from '../../domain/repositories/userRepository.ts';
+import type { UserRepository } from '../../domain/repositories/userRepository.ts';
 import type { User } from '../../domain/types/user.ts';
 import type { PasswordService } from '../services/passwordService.ts';
+
+export interface CreateUserActionPayload {
+  readonly email: string;
+  readonly password: string;
+}
 
 export class CreateUserAction {
   private readonly userRepository: UserRepository;
@@ -32,8 +37,8 @@ export class CreateUserAction {
     this.config = config;
   }
 
-  public async execute(userData: CreateUserData): Promise<User> {
-    const normalizedEmail = userData.email.toLowerCase();
+  public async execute(payload: CreateUserActionPayload): Promise<User> {
+    const normalizedEmail = payload.email.toLowerCase();
 
     this.loggerService.debug({
       message: 'Creating user...',
@@ -50,12 +55,11 @@ export class CreateUserAction {
       });
     }
 
-    this.passwordService.validatePassword(userData.password);
+    this.passwordService.validatePassword(payload.password);
 
-    const hashedPassword = await this.passwordService.hashPassword(userData.password);
+    const hashedPassword = await this.passwordService.hashPassword(payload.password);
 
     const user = await this.userRepository.create({
-      ...userData,
       email: normalizedEmail,
       password: hashedPassword,
     });

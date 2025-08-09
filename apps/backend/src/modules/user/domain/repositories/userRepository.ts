@@ -3,8 +3,8 @@ import type { Gender, User } from '../types/user.ts';
 export interface CreateUserData {
   readonly email: string;
   readonly password: string;
-  readonly birthDate: Date;
-  readonly gender: Gender;
+  readonly birthDate?: Date;
+  readonly gender?: Gender;
 }
 
 export interface UpdateUserData {

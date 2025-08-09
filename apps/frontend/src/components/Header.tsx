@@ -45,7 +45,7 @@ export default function Header() {
       </Button>
       <Button
         size="sm"
-        onClick={() => navigate('/register')}
+        onClick={() => navigate('/login?tab=register')}
         className="text-sm bg-teal-600 hover:bg-teal-700 shadow-md"
       >
         Zarejestruj się

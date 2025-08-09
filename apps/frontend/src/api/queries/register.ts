@@ -1,19 +1,9 @@
 import { config } from '../../config';
+import { User } from '../types/user';
 
 type RegisterUserRequest = {
   email: string;
   password: string;
-  birthDate: string;
-  gender: 'male' | 'female';
-};
-
-type User = {
-  id: string;
-  email: string;
-  birthDate: string;
-  gender: 'male' | 'female';
-  isVerified: boolean;
-  createdAt: string;
 };
 
 export const registerUser = async (input: RegisterUserRequest): Promise<User> => {
@@ -25,8 +15,6 @@ export const registerUser = async (input: RegisterUserRequest): Promise<User> =>
     body: JSON.stringify({
       email: input.email,
       password: input.password,
-      birthDate: new Date(input.birthDate).toISOString(),
-      gender: input.gender,
     }),
   });
 

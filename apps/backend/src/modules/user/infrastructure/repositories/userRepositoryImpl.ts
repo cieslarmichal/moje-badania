@@ -64,15 +64,23 @@ export class UserRepositoryImpl implements UserRepository {
   }
 
   private mapToUser(dbUser: typeof users.$inferSelect): User {
-    return {
+    let user: User = {
       id: dbUser.id,
       email: dbUser.email,
       password: dbUser.password,
-      birthDate: dbUser.birthDate,
-      gender: dbUser.gender as Gender,
       isVerified: dbUser.isVerified,
       isDeleted: dbUser.isDeleted,
       createdAt: dbUser.createdAt,
     };
+
+    if (dbUser.birthDate) {
+      user = { ...user, birthDate: dbUser.birthDate };
+    }
+
+    if (dbUser.gender) {
+      user = { ...user, gender: dbUser.gender as Gender };
+    }
+
+    return user;
   }
 }

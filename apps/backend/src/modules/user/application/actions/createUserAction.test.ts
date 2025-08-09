@@ -65,8 +65,6 @@ describe('CreateUserAction', () => {
       expect(result).toBeDefined();
       expect(result.id).toBeDefined();
       expect(result.email).toBe(userData.email);
-      expect(result.birthDate).toEqual(userData.birthDate);
-      expect(result.gender).toBe(userData.gender);
       expect(result.isVerified).toBe(false);
       expect(result.isDeleted).toBe(false);
       expect(result.createdAt).toBeDefined();
