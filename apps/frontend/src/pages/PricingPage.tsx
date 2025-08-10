@@ -50,6 +50,7 @@ export default function PricingPage() {
                 <div className="mb-6">
                   <div className="text-4xl font-bold text-gray-600 mb-2">Darmowy</div>
                   <div className="text-gray-500">7 dni</div>
+                  <div className="h-9"></div> {/* Spacer to match yearly plan height */}
                 </div>
               </CardHeader>
 
@@ -94,6 +95,7 @@ export default function PricingPage() {
                 <div className="mb-6">
                   <div className="text-4xl font-bold text-teal-600 mb-2">10 zł</div>
                   <div className="text-gray-500">/ miesięcznie</div>
+                  <div className="h-7"></div> {/* Spacer to match yearly plan height */}
                 </div>
               </CardHeader>
 
@@ -166,99 +168,6 @@ export default function PricingPage() {
                 >
                   Wybierz plan roczny
                 </Button>
-              </CardContent>
-            </Card>
-          </div>
-        </div>
-      </div>
-
-      {/* FAQ Section */}
-      <div className="py-16 bg-gray-50">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold text-gray-900 mb-4">Najczęściej zadawane pytania</h2>
-            <p className="text-lg text-gray-600">Masz pytania? Znajdź odpowiedzi poniżej</p>
-          </div>
-
-          <div className="space-y-6">
-            <Card className="border-gray-200 bg-white">
-              <CardHeader>
-                <CardTitle className="text-lg font-semibold text-gray-900">
-                  Czy mogę anulować subskrypcję w każdej chwili?
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <CardDescription className="text-gray-600">
-                  Tak, możesz anulować subskrypcję w każdej chwili bez dodatkowych opłat. Twój dostęp pozostanie aktywny
-                  do końca opłaconego okresu.
-                </CardDescription>
-              </CardContent>
-            </Card>
-
-            <Card className="border-gray-200 bg-white">
-              <CardHeader>
-                <CardTitle className="text-lg font-semibold text-gray-900">
-                  Co się stanie po zakończeniu okresu próbnego?
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <CardDescription className="text-gray-600">
-                  Po 7 dniach automatycznie rozpocznie się płatna subskrypcja zgodnie z wybranym planem. Możesz anulować
-                  w każdej chwili podczas okresu próbnego.
-                </CardDescription>
-              </CardContent>
-            </Card>
-
-            <Card className="border-gray-200 bg-white">
-              <CardHeader>
-                <CardTitle className="text-lg font-semibold text-gray-900">Jaka jest różnica między planami?</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <CardDescription className="text-gray-600">
-                  Okres próbny pozwala przechować do 5 wyników badań z podstawowymi funkcjami. Plany miesięczny i roczny
-                  oferują identyczne funkcje - nieograniczoną ilość wyników i pełne możliwości. Plan roczny to po prostu
-                  oszczędność 20 zł przy dłuższym zobowiązaniu.
-                </CardDescription>
-              </CardContent>
-            </Card>
-
-            <Card className="border-gray-200 bg-white">
-              <CardHeader>
-                <CardTitle className="text-lg font-semibold text-gray-900">Czy moje dane są bezpieczne?</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <CardDescription className="text-gray-600">
-                  Tak, wszystkie dane są szyfrowane i przechowywane zgodnie z najwyższymi standardami bezpieczeństwa.
-                  Więcej informacji znajdziesz w naszej polityce prywatności.
-                </CardDescription>
-              </CardContent>
-            </Card>
-
-            <Card className="border-gray-200 bg-white">
-              <CardHeader>
-                <CardTitle className="text-lg font-semibold text-gray-900">
-                  Jakie metody płatności są dostępne?
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <CardDescription className="text-gray-600">
-                  Akceptujemy płatności kartą kredytową/debetową (Visa, Mastercard) oraz przelewy bankowe. Wszystkie
-                  płatności są bezpieczne i szyfrowane.
-                </CardDescription>
-              </CardContent>
-            </Card>
-
-            <Card className="border-gray-200 bg-white">
-              <CardHeader>
-                <CardTitle className="text-lg font-semibold text-gray-900">
-                  Ile oszczędzam wybierając plan roczny?
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <CardDescription className="text-gray-600">
-                  Plan roczny kosztuje 100 zł zamiast 120 zł (12 x 10 zł), co daje oszczędność 20 zł rocznie.
-                  Otrzymujesz dokładnie te same funkcje co w planie miesięcznym, ale taniej.
-                </CardDescription>
               </CardContent>
             </Card>
           </div>
