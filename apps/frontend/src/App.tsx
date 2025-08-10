@@ -11,6 +11,7 @@ import HomePage from './pages/HomePage.tsx';
 import NewPasswordPage from './pages/NewPasswordPage.tsx';
 import VerifyEmailPage from './pages/VerifyEmailPage.tsx';
 import AboutPage from './pages/AboutPage.tsx';
+import PricingPage from './pages/PricingPage.tsx';
 import MyProfilePage from './pages/MyProfilePage.tsx';
 
 const router = createBrowserRouter([
@@ -25,6 +26,10 @@ const router = createBrowserRouter([
       {
         path: '/about',
         element: <AboutPage />,
+      },
+      {
+        path: '/pricing',
+        element: <PricingPage />,
       },
       {
         path: '/login',
