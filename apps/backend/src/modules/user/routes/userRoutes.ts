@@ -15,6 +15,7 @@ import { FindUserAction } from '../application/actions/findUserAction.ts';
 import { LoginUserAction } from '../application/actions/loginUserAction.ts';
 import { LogoutUserAction } from '../application/actions/logoutUserAction.ts';
 import { RefreshTokenAction } from '../application/actions/refreshTokenAction.ts';
+import { ResendVerificationEmailAction } from '../application/actions/resendVerificationEmailAction.ts';
 import { ResetPasswordAction } from '../application/actions/resetPasswordAction.ts';
 import { UpdateUserAction } from '../application/actions/updateUserAction.ts';
 import { VerifyAccountAction } from '../application/actions/verifyAccountAction.ts';
@@ -93,6 +94,13 @@ export async function userRoutes(
     loggerService,
     tokenService,
     passwordService,
+    config,
+  );
+  const resendVerificationEmailAction = new ResendVerificationEmailAction(
+    userRepository,
+    emailRepository,
+    loggerService,
+    tokenService,
     config,
   );
   const findUserAction = new FindUserAction(userRepository);
@@ -315,6 +323,24 @@ export async function userRoutes(
       await verifyAccountAction.execute({ token });
 
       return reply.status(204).send();
+    },
+  });
+
+  fastify.post('/users/resend-verification-email', {
+    schema: {
+      body: Type.Object({
+        email: Type.String({ format: 'email' }),
+      }),
+      response: {
+        200: Type.Null(),
+      },
+    },
+    handler: async (request, reply) => {
+      const { email } = request.body;
+
+      await resendVerificationEmailAction.execute({ email });
+
+      return reply.status(200).send();
     },
   });
 }

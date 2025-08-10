@@ -61,7 +61,7 @@ export default function ResetPasswordForm({ onSuccess }: Props) {
               </FormItem>
             )}
           />
-          <div className="flex justify-center w-full mt-8">
+          <div className="flex justify-center w-full">
             <Button
               type="submit"
               className="w-full h-11 bg-teal-600 hover:bg-teal-700 disabled:bg-gray-300 disabled:text-gray-500 font-medium transition-all duration-200 shadow-sm hover:shadow-md mt-6"

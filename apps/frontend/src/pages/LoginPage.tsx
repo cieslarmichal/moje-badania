@@ -3,8 +3,8 @@ import { useSearchParams, Link } from 'react-router-dom';
 import LoginForm from '../components/LoginForm';
 import RegisterForm from '../components/RegisterForm';
 import ResetPasswordForm from '../components/ResetPasswordForm';
+import EmailConfirmationStep from '../components/EmailConfirmationStep';
 import { toast } from 'sonner';
-import { Button } from '../components/ui/Button';
 import { ArrowLeft, Heart } from 'lucide-react';
 
 export default function LoginPage() {
@@ -56,23 +56,16 @@ export default function LoginPage() {
     if (activeTab === 'register') {
       if (isRegistered) {
         return {
-          title: 'Sprawdź swoją skrzynkę email',
-          description: 'Wysłaliśmy link aktywacyjny na Twój adres e-mail',
+          title: '',
+          description: '',
           content: (
-            <div className="text-center space-y-4">
-              <div className="mx-auto h-12 w-12 rounded-full bg-teal-100 flex items-center justify-center">
-                <Heart className="h-6 w-6 text-teal-600" />
-              </div>
-              <p className="text-gray-600">
-                Kliknij link w wiadomości email, aby aktywować swoje konto i rozpocząć korzystanie z platformy.
-              </p>
-              <Button
-                onClick={() => handleTabChange('login')}
-                className="w-full bg-teal-600 hover:bg-teal-700"
-              >
-                Przejdź do logowania
-              </Button>
-            </div>
+            <EmailConfirmationStep
+              title="Sprawdź swoją skrzynkę email"
+              description="Wysłaliśmy link aktywacyjny na Twój adres e-mail"
+              message="Kliknij link w wiadomości email, aby aktywować swoje konto i rozpocząć korzystanie z platformy."
+              buttonText="Przejdź do logowania"
+              onButtonClick={() => handleTabChange('login')}
+            />
           ),
         };
       }
@@ -86,21 +79,16 @@ export default function LoginPage() {
     if (activeTab === 'reset-password') {
       if (resetPasswordSent) {
         return {
-          title: 'Sprawdź swoją skrzynkę email',
-          description: 'Jeśli konto istnieje, otrzymasz link do resetowania hasła',
+          title: '',
+          description: '',
           content: (
-            <div className="text-center space-y-4">
-              <div className="mx-auto h-12 w-12 rounded-full bg-teal-100 flex items-center justify-center">
-                <Heart className="h-6 w-6 text-teal-600" />
-              </div>
-              <p className="text-gray-600">Kliknij link w wiadomości email, aby ustawić nowe hasło.</p>
-              <Button
-                onClick={() => handleTabChange('login')}
-                className="w-full bg-teal-600 hover:bg-teal-700"
-              >
-                Powrót do logowania
-              </Button>
-            </div>
+            <EmailConfirmationStep
+              title="Sprawdź swoją skrzynkę email"
+              description="Jeśli konto istnieje, otrzymasz link do resetowania hasła"
+              message="Kliknij link w wiadomości email, aby ustawić nowe hasło."
+              buttonText="Powrót do logowania"
+              onButtonClick={() => handleTabChange('login')}
+            />
           ),
         };
       }
@@ -133,8 +121,12 @@ export default function LoginPage() {
           {/* Logo and Header */}
           <div className="text-center space-y-3 mt-6">
             <div className="space-y-1">
-              <h2 className="text-3xl font-bold text-slate-900">{title || 'Witaj ponownie'}</h2>
-              <p className="text-slate-600 leading-relaxed">{description || 'Zaloguj się do swojego konta'}</p>
+              <h2 className="text-3xl font-bold text-slate-900">
+                {title || (!isRegistered && !resetPasswordSent ? 'Witaj ponownie' : '')}
+              </h2>
+              <p className="text-slate-600 leading-relaxed">
+                {description || (!isRegistered && !resetPasswordSent ? 'Zaloguj się do swojego konta' : '')}
+              </p>
             </div>
           </div>
 

@@ -4,8 +4,8 @@ type SendVerificationEmailRequest = {
   email: string;
 };
 
-export const sendVerificationEmail = async (input: SendVerificationEmailRequest): Promise<void> => {
-  await fetch(`${config.backendUrl}/users/send-verification-email`, {
+export const resendVerificationEmail = async (input: SendVerificationEmailRequest): Promise<void> => {
+  await fetch(`${config.backendUrl}/users/resend-verification-email`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
