@@ -1,10 +1,10 @@
-import type { MedicalRecord } from '../types/medicalRecord.ts';
+import type { MedicalRecord, MedicalRecordType } from '../types/medicalRecord.ts';
 
 export interface CreateMedicalRecordData {
   readonly userId: string;
   readonly fileId: string;
   readonly fileName: string;
-  readonly type: string;
+  readonly type: MedicalRecordType;
   readonly notes: string;
   readonly examinedAt: Date;
   readonly examinedBy: string;

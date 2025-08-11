@@ -28,7 +28,6 @@ export class BloodResultRepositoryImpl implements BloodResultRepository {
         value: data.value,
         normalMin: data.normalMin,
         normalMax: data.normalMax,
-        flag: data.flag,
       })
       .returning();
 
@@ -37,6 +36,32 @@ export class BloodResultRepositoryImpl implements BloodResultRepository {
     }
 
     return this.mapToBloodResult(record);
+  }
+
+  public async createMany(data: CreateBloodResultData[]): Promise<BloodResult[]> {
+    if (data.length === 0) {
+      return [];
+    }
+
+    const records = await this.database.db
+      .insert(bloodResults)
+      .values(
+        data.map((bloodResult) => ({
+          id: UuidService.generateUuid(),
+          medicalRecordId: bloodResult.medicalRecordId,
+          parameterId: bloodResult.parameterId,
+          value: bloodResult.value,
+          normalMin: bloodResult.normalMin,
+          normalMax: bloodResult.normalMax,
+        })),
+      )
+      .returning();
+
+    if (records.length !== data.length) {
+      throw new Error('Failed to create all blood results');
+    }
+
+    return records.map((record) => this.mapToBloodResult(record));
   }
 
   public async update(id: string, data: UpdateBloodResultData): Promise<BloodResult> {
@@ -96,7 +121,6 @@ export class BloodResultRepositoryImpl implements BloodResultRepository {
       value: dbRecord.value,
       normalMin: dbRecord.normalMin,
       normalMax: dbRecord.normalMax,
-      flag: dbRecord.flag,
     };
   }
 }

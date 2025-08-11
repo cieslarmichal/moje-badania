@@ -16,6 +16,7 @@ import { DownloadMedicalFileAction } from '../application/downloadMedicalFileAct
 import { FindMedicalRecordsAction } from '../application/findMedicalRecordsAction.ts';
 import { UploadMedicalFileAction } from '../application/uploadMedicalFileAction.ts';
 import { medicalRecordTypes, type MedicalRecord, type MedicalRecordType } from '../domain/types/medicalRecord.ts';
+import { BloodResultRepositoryImpl } from '../infrastructure/repositories/bloodResultRepositoryImpl.ts';
 import { MedicalRecordRepositoryImpl } from '../infrastructure/repositories/medicalRecordRepositoryImpl.ts';
 
 const medicalRecordSchema = Type.Object({
@@ -28,6 +29,13 @@ const medicalRecordSchema = Type.Object({
   examinedBy: Type.String(),
   examinedAt: Type.String({ format: 'date-time' }),
   createdAt: Type.String({ format: 'date-time' }),
+});
+
+const bloodResultSchema = Type.Object({
+  parameterId: Type.String({ minLength: 1 }),
+  value: Type.String({ minLength: 1 }),
+  normalMin: Type.String({ minLength: 1 }),
+  normalMax: Type.String({ minLength: 1 }),
 });
 
 type AttachedFile = {
@@ -61,11 +69,13 @@ export async function medicalRoutes(
 
   const userRepository = new UserRepositoryImpl(database);
   const medicalRecordRepository = new MedicalRecordRepositoryImpl(database);
+  const bloodResultRepository = new BloodResultRepositoryImpl(database);
   const uploadMedicalFileAction = new UploadMedicalFileAction(userRepository, loggerService, s3Service);
   const downloadMedicalFileAction = new DownloadMedicalFileAction(userRepository, loggerService, s3Service);
   const createMedicalRecordAction = new CreateMedicalRecordAction(
     userRepository,
     medicalRecordRepository,
+    bloodResultRepository,
     s3Service,
     loggerService,
   );
@@ -157,6 +167,7 @@ export async function medicalRoutes(
         notes: Type.String(),
         examinedBy: Type.String(),
         examinedAt: Type.String({ format: 'date-time' }),
+        bloodResults: Type.Optional(Type.Array(bloodResultSchema)),
       }),
       response: {
         201: medicalRecordSchema,
@@ -164,7 +175,7 @@ export async function medicalRoutes(
     },
     preHandler: [authenticationMiddleware],
     handler: async (request, reply) => {
-      const { fileId, fileName, type, notes, examinedAt, examinedBy } = request.body;
+      const { fileId, fileName, type, notes, examinedAt, examinedBy, bloodResults } = request.body;
 
       const userId = (request as typeof request & { user: { userId: string } }).user.userId;
 
@@ -176,6 +187,7 @@ export async function medicalRoutes(
         notes,
         examinedBy,
         examinedAt: new Date(examinedAt),
+        bloodResults,
       });
 
       return reply.status(201).send(mapMedicalRecordToResponse(medicalRecord));

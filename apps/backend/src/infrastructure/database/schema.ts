@@ -60,5 +60,4 @@ export const bloodResults = pgTable('blood_results', {
   value: text('value').notNull(),
   normalMin: text('normal_min').notNull(),
   normalMax: text('normal_max').notNull(),
-  flag: varchar('flag', { length: 10 }).notNull(),
 });

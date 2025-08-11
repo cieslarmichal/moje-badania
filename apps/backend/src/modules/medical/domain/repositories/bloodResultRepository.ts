@@ -6,14 +6,12 @@ export interface CreateBloodResultData {
   readonly value: string;
   readonly normalMin: string;
   readonly normalMax: string;
-  readonly flag: string;
 }
 
 export interface UpdateBloodResultData {
   readonly value?: string;
   readonly normalMin?: string;
   readonly normalMax?: string;
-  readonly flag?: string;
 }
 
 export interface FindManyBloodResultsParams {
@@ -25,6 +23,7 @@ export interface FindManyBloodResultsParams {
 
 export interface BloodResultRepository {
   create(data: CreateBloodResultData): Promise<BloodResult>;
+  createMany(data: CreateBloodResultData[]): Promise<BloodResult[]>;
   update(id: string, data: UpdateBloodResultData): Promise<BloodResult>;
   findMany(params: FindManyBloodResultsParams): Promise<BloodResult[]>;
   findById(id: string): Promise<BloodResult | null>;

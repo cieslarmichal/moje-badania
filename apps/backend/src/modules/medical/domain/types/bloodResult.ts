@@ -5,5 +5,4 @@ export interface BloodResult {
   readonly value: string;
   readonly normalMin: string;
   readonly normalMax: string;
-  readonly flag: string;
 }

@@ -4,7 +4,7 @@ import { v7 as uuidv7 } from 'uuid';
 import type { CreateBloodParameterData } from '../src/modules/medical/domain/repositories/bloodParameterRepository.ts';
 import type { CreateBloodResultData } from '../src/modules/medical/domain/repositories/bloodResultRepository.ts';
 import type { CreateMedicalRecordData } from '../src/modules/medical/domain/repositories/medicalRecordRepository.ts';
-import type { MedicalRecordType } from '../src/modules/medical/domain/types/medicalRecord.ts';
+import { medicalRecordTypes, type MedicalRecordType } from '../src/modules/medical/domain/types/medicalRecord.ts';
 import type { CreateUserData } from '../src/modules/user/domain/repositories/userRepository.ts';
 import type { Gender } from '../src/modules/user/domain/types/user.ts';
 
@@ -126,7 +126,14 @@ export class Generator {
   }
 
   public static medicalRecordType(): MedicalRecordType {
-    return faker.helpers.arrayElement(['blood_test', 'x_ray', 'mri', 'ct_scan', 'ultrasound', 'other']);
+    return faker.helpers.arrayElement([
+      medicalRecordTypes.bloodTests,
+      medicalRecordTypes.xRay,
+      medicalRecordTypes.mri,
+      medicalRecordTypes.ctScan,
+      medicalRecordTypes.ultrasound,
+      medicalRecordTypes.other,
+    ]);
   }
 
   public static fileName(extension = 'pdf'): string {
@@ -207,11 +214,6 @@ export class Generator {
     return Generator.number(1, 500, 0.1).toString();
   }
 
-  public static bloodTestFlag(): string {
-    const flags = ['Norma', 'Podwyższony', 'Obniżony'];
-    return faker.helpers.arrayElement(flags);
-  }
-
   public static bloodResultData(
     input: Partial<CreateBloodResultData> & { medicalRecordId: string; parameterId: string },
   ): CreateBloodResultData {
@@ -219,13 +221,10 @@ export class Generator {
     const normalMin = Generator.number(1, 100, 0.1).toString();
     const normalMax = Generator.number(150, 300, 0.1).toString();
 
-    const flag = value < normalMin ? 'Obniżony' : value > normalMax ? 'Podwyższony' : 'Norma';
-
     return {
       value,
       normalMin,
       normalMax,
-      flag,
       ...input,
     };
   }

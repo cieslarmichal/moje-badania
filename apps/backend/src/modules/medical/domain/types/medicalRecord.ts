@@ -1,9 +1,24 @@
 export const medicalRecordTypes = {
-  blood_test: 'blood_test',
-  x_ray: 'x_ray',
+  bloodTests: 'bloodTests', // Badania laboratoryjne (krew, mocz, kał)
+  xRay: 'xRay',
   mri: 'mri',
-  ct_scan: 'ct_scan',
+  ctScan: 'ctScan',
   ultrasound: 'ultrasound',
+  ecg: 'ecg', // EKG
+  echo: 'echo', // Echokardiografia
+  pathology: 'pathology', // Badanie histopatologiczne
+  cytology: 'cytology', // Badanie cytologiczne
+  endoscopy: 'endoscopy', // Endoskopia
+  colonoscopy: 'colonoscopy', // Kolonoskopia
+  gastroscopy: 'gastroscopy', // Gastroskopia
+  mammography: 'mammography', // Mammografia
+  dexa: 'dexa', // Densytometria (badanie gęstości kości)
+  spirometry: 'spirometry', // Spirometria (badanie płuc)
+  holter: 'holter', // Holter EKG
+  audiometry: 'audiometry', // Audiometria (badanie słuchu)
+  ophthalmology: 'ophthalmology', // Badanie okulistyczne
+  dermatology: 'dermatology', // Badanie dermatologiczne
+  doctorVisit: 'doctorVisit', // Wizyta u lekarza
   other: 'other',
 } as const;
 
