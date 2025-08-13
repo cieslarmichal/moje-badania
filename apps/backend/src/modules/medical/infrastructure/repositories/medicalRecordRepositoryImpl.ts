@@ -64,9 +64,7 @@ export class MedicalRecordRepositoryImpl implements MedicalRecordRepository {
       .from(medicalRecords)
       .leftJoin(medicalRecordCategories, eq(medicalRecords.categoryId, medicalRecordCategories.id));
 
-    if (params.userId) {
-      query.where(eq(medicalRecords.userId, params.userId));
-    }
+    query.where(eq(medicalRecords.userId, params.userId));
 
     if (params.categoryId) {
       query.where(eq(medicalRecords.categoryId, params.categoryId));
@@ -118,9 +116,7 @@ export class MedicalRecordRepositoryImpl implements MedicalRecordRepository {
   public async count(params: CountMedicalRecordsParams): Promise<number> {
     const query = this.database.db.select({ count: count() }).from(medicalRecords);
 
-    if (params.userId) {
-      query.where(eq(medicalRecords.userId, params.userId));
-    }
+    query.where(eq(medicalRecords.userId, params.userId));
 
     if (params.categoryId) {
       query.where(eq(medicalRecords.categoryId, params.categoryId));

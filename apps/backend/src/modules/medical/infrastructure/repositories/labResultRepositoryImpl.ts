@@ -2,7 +2,7 @@ import { and, count, eq } from 'drizzle-orm';
 
 import { UuidService } from '../../../../common/uuid/uuidService.ts';
 import type { Database } from '../../../../infrastructure/database/database.ts';
-import { labResults } from '../../../../infrastructure/database/schema.ts';
+import { labResults, medicalRecords } from '../../../../infrastructure/database/schema.ts';
 import type {
   LabResultRepository,
   CreateLabResultData,
@@ -76,28 +76,22 @@ export class LabResultRepositoryImpl implements LabResultRepository {
   }
 
   public async findMany(params: FindManyLabResultsParams): Promise<LabResult[]> {
-    const query = this.database.db.select().from(labResults);
-
-    const conditions = [];
+    const conditions = [eq(medicalRecords.userId, params.userId)];
 
     if (params.parameterId) {
       conditions.push(eq(labResults.parameterId, params.parameterId));
     }
 
-    if (params.userId) {
-      // TODO: implement
-    }
-
-    if (conditions.length > 0) {
-      query.where(and(...conditions));
-    }
-
-    const result = await query
+    const result = await this.database.db
+      .select({ labResult: labResults })
+      .from(labResults)
+      .innerJoin(medicalRecords, eq(labResults.medicalRecordId, medicalRecords.id))
+      .where(and(...conditions))
       .orderBy(labResults.id)
       .offset((params.page - 1) * params.pageSize)
       .limit(params.pageSize);
 
-    return result.map((record) => this.mapToLabResult(record));
+    return result.map((row) => this.mapToLabResult(row.labResult));
   }
 
   public async findById(id: string): Promise<LabResult | null> {
@@ -115,17 +109,17 @@ export class LabResultRepositoryImpl implements LabResultRepository {
   }
 
   public async count(params: CountLabResultsParams): Promise<number> {
-    const query = this.database.db.select({ count: count() }).from(labResults);
+    const conditions = [eq(medicalRecords.userId, params.userId)];
 
     if (params.parameterId) {
-      query.where(eq(labResults.parameterId, params.parameterId));
+      conditions.push(eq(labResults.parameterId, params.parameterId));
     }
 
-    if (params.userId) {
-      // TODO: implement
-    }
-
-    const result = await query;
+    const result = await this.database.db
+      .select({ count: count() })
+      .from(labResults)
+      .innerJoin(medicalRecords, eq(labResults.medicalRecordId, medicalRecords.id))
+      .where(and(...conditions));
 
     return result[0]?.count ?? 0;
   }

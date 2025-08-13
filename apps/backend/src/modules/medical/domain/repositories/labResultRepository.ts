@@ -15,15 +15,15 @@ export interface UpdateLabResultData {
 }
 
 export interface FindManyLabResultsParams {
+  readonly userId: string;
+  readonly parameterId?: string | undefined;
   readonly page: number;
   readonly pageSize: number;
-  readonly parameterId?: string | undefined;
-  readonly userId?: string | undefined;
 }
 
 export interface CountLabResultsParams {
+  readonly userId: string;
   readonly parameterId?: string;
-  readonly userId?: string;
 }
 
 export interface LabResultRepository {

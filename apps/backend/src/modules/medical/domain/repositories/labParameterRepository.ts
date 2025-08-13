@@ -6,9 +6,9 @@ export interface CreateLabParameterData {
 }
 
 export interface FindManyLabParametersParams {
+  readonly name?: string | undefined;
   readonly page: number;
   readonly pageSize: number;
-  readonly name?: string | undefined;
 }
 
 export interface CountLabParametersParams {
