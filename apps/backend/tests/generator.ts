@@ -3,8 +3,8 @@ import { v7 as uuidv7 } from 'uuid';
 
 import type { CreateLabParameterData } from '../src/modules/medical/domain/repositories/labParameterRepository.ts';
 import type { CreateLabResultData } from '../src/modules/medical/domain/repositories/labResultRepository.ts';
+import type { CreateMedicalRecordCategoryData } from '../src/modules/medical/domain/repositories/medicalRecordCategoryRepository.ts';
 import type { CreateMedicalRecordData } from '../src/modules/medical/domain/repositories/medicalRecordRepository.ts';
-import { medicalRecordTypes, type MedicalRecordType } from '../src/modules/medical/domain/types/medicalRecord.ts';
 import type { CreateUserData } from '../src/modules/user/domain/repositories/userRepository.ts';
 import type { Gender } from '../src/modules/user/domain/types/user.ts';
 
@@ -125,14 +125,29 @@ export class Generator {
     });
   }
 
-  public static medicalRecordType(): MedicalRecordType {
+  public static medicalRecordCategoryName(): string {
     return faker.helpers.arrayElement([
-      medicalRecordTypes.labTests,
-      medicalRecordTypes.xRay,
-      medicalRecordTypes.mri,
-      medicalRecordTypes.ctScan,
-      medicalRecordTypes.ultrasound,
-      medicalRecordTypes.other,
+      'Badania Laboratoryjne',
+      'RTG',
+      'MRI',
+      'Tomografia komputerowa',
+      'USG',
+      'EKG',
+      'Echokardiografia',
+      'Badanie histopatologiczne',
+      'Badanie cytologiczne',
+      'Endoskopia',
+      'Kolonoskopia',
+      'Gastroskopia',
+      'Mammografia',
+      'Densytometria',
+      'Spirometria',
+      'Holter EKG',
+      'Audiometria',
+      'Badanie okulistyczne',
+      'Badanie dermatologiczne',
+      'Wizyta u lekarza',
+      'Inne',
     ]);
   }
 
@@ -150,12 +165,44 @@ export class Generator {
     };
   }
 
+  public static slug(name: string): string {
+    const polishCharactersMapping: Record<string, string> = {
+      ą: 'a',
+      ć: 'c',
+      ę: 'e',
+      ł: 'l',
+      ń: 'n',
+      ó: 'o',
+      ś: 's',
+      ż: 'z',
+      ź: 'z',
+    };
+
+    return name
+      .replace(/\s+/g, '-')
+      .toLowerCase()
+      .replace(/[ąćęłńóśź]/g, (char) => polishCharactersMapping[char] || char);
+  }
+
+  public static medicalRecordCategoryData(
+    input?: Partial<CreateMedicalRecordCategoryData>,
+  ): CreateMedicalRecordCategoryData {
+    const name = Generator.medicalRecordCategoryName();
+
+    const slug = Generator.slug(name);
+
+    return {
+      name,
+      slug,
+      ...input,
+    };
+  }
+
   public static medicalRecordData(
-    input: Partial<CreateMedicalRecordData> & { userId: string; fileId: string },
+    input: Partial<CreateMedicalRecordData> & { userId: string; fileId: string; categoryId: string },
   ): CreateMedicalRecordData {
     return {
       fileName: Generator.fileName(),
-      type: Generator.medicalRecordType(),
       notes: Generator.sentences(2),
       examinedAt: Generator.pastDate(),
       examinedBy: Generator.firstName() + ' ' + Generator.lastName(),
@@ -217,14 +264,10 @@ export class Generator {
   public static labResultData(
     input: Partial<CreateLabResultData> & { medicalRecordId: string; parameterId: string },
   ): CreateLabResultData {
-    const value = Generator.labTestValue();
-    const normalMin = Generator.number(1, 100, 0.1).toString();
-    const normalMax = Generator.number(150, 300, 0.1).toString();
-
     return {
-      value,
-      normalMin,
-      normalMax,
+      value: Generator.labTestValue(),
+      normalMin: Generator.number(1, 100, 0.1),
+      normalMax: Generator.number(150, 300, 0.1),
       ...input,
     };
   }

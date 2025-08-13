@@ -1,4 +1,4 @@
-import { eq, ilike } from 'drizzle-orm';
+import { count, eq, ilike } from 'drizzle-orm';
 
 import { UuidService } from '../../../../common/uuid/uuidService.ts';
 import type { Database } from '../../../../infrastructure/database/database.ts';
@@ -7,6 +7,7 @@ import type {
   LabParameterRepository,
   CreateLabParameterData,
   FindManyLabParametersParams,
+  CountLabParametersParams,
 } from '../../domain/repositories/labParameterRepository.ts';
 import type { LabParameter } from '../../domain/types/labParameter.ts';
 
@@ -57,6 +58,18 @@ export class LabParameterRepositoryImpl implements LabParameterRepository {
     }
 
     return this.mapToLabParameter(record);
+  }
+
+  public async count(params: CountLabParametersParams): Promise<number> {
+    const query = this.database.db.select({ count: count() }).from(labParameters);
+
+    if (params.name) {
+      query.where(ilike(labParameters.name, `%${params.name}%`));
+    }
+
+    const result = await query;
+
+    return result[0]?.count ?? 0;
   }
 
   private mapToLabParameter(dbRecord: typeof labParameters.$inferSelect): LabParameter {

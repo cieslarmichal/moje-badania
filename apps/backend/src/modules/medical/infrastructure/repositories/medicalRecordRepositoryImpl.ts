@@ -1,15 +1,16 @@
-import { eq } from 'drizzle-orm';
+import { count, eq } from 'drizzle-orm';
 
 import { UuidService } from '../../../../common/uuid/uuidService.ts';
 import type { Database } from '../../../../infrastructure/database/database.ts';
 import { medicalRecords } from '../../../../infrastructure/database/schema.ts';
 import type {
+  CountMedicalRecordsParams,
   CreateMedicalRecordData,
   FindManyMedicalRecordsParams,
   MedicalRecordRepository,
   UpdateMedicalRecordData,
 } from '../../domain/repositories/medicalRecordRepository.ts';
-import type { MedicalRecord, MedicalRecordType } from '../../domain/types/medicalRecord.ts';
+import type { MedicalRecord } from '../../domain/types/medicalRecord.ts';
 
 export class MedicalRecordRepositoryImpl implements MedicalRecordRepository {
   private readonly database: Database;
@@ -26,7 +27,7 @@ export class MedicalRecordRepositoryImpl implements MedicalRecordRepository {
         userId: data.userId,
         fileId: data.fileId,
         fileName: data.fileName,
-        type: data.type,
+        categoryId: data.categoryId,
         notes: data.notes,
         examinedAt: data.examinedAt,
         examinedBy: data.examinedBy,
@@ -61,8 +62,8 @@ export class MedicalRecordRepositoryImpl implements MedicalRecordRepository {
       query.where(eq(medicalRecords.userId, params.userId));
     }
 
-    if (params.type) {
-      query.where(eq(medicalRecords.type, params.type));
+    if (params.categoryId) {
+      query.where(eq(medicalRecords.categoryId, params.categoryId));
     }
 
     const result = await query
@@ -101,17 +102,41 @@ export class MedicalRecordRepositoryImpl implements MedicalRecordRepository {
     await this.database.db.delete(medicalRecords).where(eq(medicalRecords.userId, userId));
   }
 
+  public async count(params: CountMedicalRecordsParams): Promise<number> {
+    const query = this.database.db.select({ count: count() }).from(medicalRecords);
+
+    if (params.userId) {
+      query.where(eq(medicalRecords.userId, params.userId));
+    }
+
+    if (params.categoryId) {
+      query.where(eq(medicalRecords.categoryId, params.categoryId));
+    }
+
+    const result = await query;
+
+    return result[0]?.count ?? 0;
+  }
+
   private mapToMedicalRecord(dbRecord: typeof medicalRecords.$inferSelect): MedicalRecord {
-    return {
+    let medicalRecord: MedicalRecord = {
       id: dbRecord.id,
       userId: dbRecord.userId,
       fileId: dbRecord.fileId,
       fileName: dbRecord.fileName,
-      type: dbRecord.type as MedicalRecordType,
-      notes: dbRecord.notes,
+      categoryId: dbRecord.categoryId,
       examinedAt: dbRecord.examinedAt,
-      examinedBy: dbRecord.examinedBy,
       createdAt: dbRecord.createdAt,
     };
+
+    if (dbRecord.notes) {
+      medicalRecord = { ...medicalRecord, notes: dbRecord.notes };
+    }
+
+    if (dbRecord.examinedBy) {
+      medicalRecord = { ...medicalRecord, examinedBy: dbRecord.examinedBy };
+    }
+
+    return medicalRecord;
   }
 }

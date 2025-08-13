@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { beforeEach, afterEach, describe, expect, it } from 'vitest';
 
 import { Generator } from '../../../../tests/generator.ts';
@@ -22,6 +23,8 @@ describe('UploadMedicalFileAction', () => {
   let loggerService: LoggerService;
 
   const config = createConfig();
+
+  const sampleFilePath = path.join(path.resolve(__dirname, '../../../../../../resources'), 'sample_image.jpg');
 
   beforeEach(async () => {
     database = new Database({ url: config.database.url });
@@ -59,7 +62,7 @@ describe('UploadMedicalFileAction', () => {
 
       const payload: UploadMedicalFileActionPayload = {
         userId: user.id,
-        filePath: '/home/michal/repos/moje-badania/resources/sample_image.jpg',
+        filePath: sampleFilePath,
         contentType: 'image/jpeg',
       };
 
@@ -79,7 +82,7 @@ describe('UploadMedicalFileAction', () => {
 
       const payload: UploadMedicalFileActionPayload = {
         userId: nonExistentUserId,
-        filePath: '/home/michal/repos/moje-badania/resources/sample_image.jpg',
+        filePath: sampleFilePath,
         contentType: 'image/jpeg',
       };
 

@@ -1,26 +1,31 @@
-import type { MedicalRecord, MedicalRecordType } from '../types/medicalRecord.ts';
+import type { MedicalRecord } from '../types/medicalRecord.ts';
 
 export interface CreateMedicalRecordData {
   readonly userId: string;
   readonly fileId: string;
   readonly fileName: string;
-  readonly type: MedicalRecordType;
-  readonly notes: string;
+  readonly categoryId: string;
+  readonly notes?: string | undefined;
+  readonly examinedBy?: string | undefined;
   readonly examinedAt: Date;
-  readonly examinedBy: string;
 }
 
 export interface UpdateMedicalRecordData {
-  readonly notes?: string;
-  readonly examinedAt?: Date;
-  readonly examinedBy?: string;
+  readonly notes?: string | undefined;
+  readonly examinedAt?: Date | undefined;
+  readonly examinedBy?: string | undefined;
 }
 
 export interface FindManyMedicalRecordsParams {
   readonly userId: string;
+  readonly categoryId?: string;
   readonly page: number;
   readonly pageSize: number;
-  readonly type?: string;
+}
+
+export interface CountMedicalRecordsParams {
+  readonly userId: string;
+  readonly categoryId?: string;
 }
 
 export interface MedicalRecordRepository {
@@ -31,4 +36,5 @@ export interface MedicalRecordRepository {
   findByFileId(fileId: string): Promise<MedicalRecord | null>;
   delete(id: string): Promise<void>;
   deleteByUserId(userId: string): Promise<void>;
+  count(params: CountMedicalRecordsParams): Promise<number>;
 }

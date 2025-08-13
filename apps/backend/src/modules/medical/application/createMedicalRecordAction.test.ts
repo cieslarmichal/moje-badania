@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { beforeEach, afterEach, describe, expect, it } from 'vitest';
 
 import { Generator } from '../../../../tests/generator.ts';
@@ -8,9 +9,10 @@ import { S3Service } from '../../../common/s3/s3Service.ts';
 import { S3TestUtils } from '../../../common/s3/tests/s3TestUtils.ts';
 import { createConfig } from '../../../core/config.ts';
 import { Database } from '../../../infrastructure/database/database.ts';
-import { users, medicalRecords, labResults } from '../../../infrastructure/database/schema.ts';
+import { users, medicalRecords, labResults, medicalRecordCategories } from '../../../infrastructure/database/schema.ts';
 import { UserRepositoryImpl } from '../../user/infrastructure/repositories/userRepositoryImpl.ts';
 import { LabResultRepositoryImpl } from '../infrastructure/repositories/labResultRepositoryImpl.ts';
+import { MedicalRecordCategoryRepositoryImpl } from '../infrastructure/repositories/medicalRecordCategoryRepositoryImpl.ts';
 import { MedicalRecordRepositoryImpl } from '../infrastructure/repositories/medicalRecordRepositoryImpl.ts';
 
 import { CreateMedicalRecordAction } from './createMedicalRecordAction.ts';
@@ -21,16 +23,20 @@ describe('CreateMedicalRecordAction', () => {
   let database: Database;
   let userRepository: UserRepositoryImpl;
   let medicalRecordRepository: MedicalRecordRepositoryImpl;
+  let medicalRecordCategoryRepository: MedicalRecordCategoryRepositoryImpl;
   let labResultRepository: LabResultRepositoryImpl;
   let action: CreateMedicalRecordAction;
   let loggerService: LoggerService;
 
   const config = createConfig();
 
+  const sampleFilePath = path.join(path.resolve(__dirname, '../../../../../../resources'), 'sample_image.jpg');
+
   beforeEach(async () => {
     database = new Database({ url: config.database.url });
     userRepository = new UserRepositoryImpl(database);
     medicalRecordRepository = new MedicalRecordRepositoryImpl(database);
+    medicalRecordCategoryRepository = new MedicalRecordCategoryRepositoryImpl(database);
     labResultRepository = new LabResultRepositoryImpl(database);
 
     loggerService = {
@@ -48,18 +54,21 @@ describe('CreateMedicalRecordAction', () => {
     action = new CreateMedicalRecordAction(
       userRepository,
       medicalRecordRepository,
+      medicalRecordCategoryRepository,
       labResultRepository,
       s3Service,
       loggerService,
     );
 
     await database.db.delete(labResults);
+    await database.db.delete(medicalRecordCategories);
     await database.db.delete(medicalRecords);
     await database.db.delete(users);
     await s3TestUtils.createBucket(config.aws.bucketName);
   });
   afterEach(async () => {
     await database.db.delete(labResults);
+    await database.db.delete(medicalRecordCategories);
     await database.db.delete(medicalRecords);
     await database.db.delete(users);
     await database.close();
@@ -76,17 +85,16 @@ describe('CreateMedicalRecordAction', () => {
       const fileName = 'test-file.pdf';
       const objectKey = `users/${user.id}/${fileId}`;
 
-      await s3TestUtils.uploadObject(
-        config.aws.bucketName,
-        objectKey,
-        '/home/michal/repos/moje-badania/resources/sample_image.jpg',
-        'image/jpeg',
-      );
+      await s3TestUtils.uploadObject(config.aws.bucketName, objectKey, sampleFilePath, 'image/jpeg');
+
+      const categoryData = Generator.medicalRecordCategoryData();
+      const category = await medicalRecordCategoryRepository.create(categoryData);
 
       const medicalRecordData = Generator.medicalRecordData({
         userId: user.id,
         fileId,
         fileName,
+        categoryId: category.id,
       });
 
       const result = await action.execute(medicalRecordData);
@@ -96,7 +104,7 @@ describe('CreateMedicalRecordAction', () => {
       expect(result.userId).toBe(medicalRecordData.userId);
       expect(result.fileId).toBe(medicalRecordData.fileId);
       expect(result.fileName).toBe(medicalRecordData.fileName);
-      expect(result.type).toBe(medicalRecordData.type);
+      expect(result.categoryId).toBe(medicalRecordData.categoryId);
       expect(result.notes).toBe(medicalRecordData.notes);
       expect(result.examinedAt).toEqual(medicalRecordData.examinedAt);
       expect(result.createdAt).toBeDefined();
@@ -106,9 +114,13 @@ describe('CreateMedicalRecordAction', () => {
       const nonExistentUserId = Generator.uuid();
       const fileId = Generator.uuid();
 
+      const categoryData = Generator.medicalRecordCategoryData();
+      const category = await medicalRecordCategoryRepository.create(categoryData);
+
       const medicalRecordData = Generator.medicalRecordData({
         userId: nonExistentUserId,
         fileId,
+        categoryId: category.id,
       });
 
       await expect(action.execute(medicalRecordData)).rejects.toThrow(OperationNotValidError);
@@ -117,12 +129,16 @@ describe('CreateMedicalRecordAction', () => {
     it('throws OperationNotValidError when file does not exist in S3', async () => {
       const userData = Generator.userData();
 
+      const categoryData = Generator.medicalRecordCategoryData();
+      const category = await medicalRecordCategoryRepository.create(categoryData);
+
       const user = await userRepository.create(userData);
       const nonExistentFileId = Generator.uuid();
 
       const medicalRecordData = Generator.medicalRecordData({
         userId: user.id,
         fileId: nonExistentFileId,
+        categoryId: category.id,
       });
 
       await expect(action.execute(medicalRecordData)).rejects.toThrow(OperationNotValidError);
@@ -130,24 +146,22 @@ describe('CreateMedicalRecordAction', () => {
 
     it('throws OperationNotValidError when medical record already exists for the file', async () => {
       const userData = Generator.userData();
-
       const user = await userRepository.create(userData);
+
+      const categoryData = Generator.medicalRecordCategoryData();
+      const category = await medicalRecordCategoryRepository.create(categoryData);
 
       const fileId = Generator.uuid();
       const fileName = 'test-file.pdf';
       const objectKey = `users/${user.id}/${fileId}`;
 
-      await s3TestUtils.uploadObject(
-        config.aws.bucketName,
-        objectKey,
-        '/home/michal/repos/moje-badania/resources/sample_image.jpg',
-        'image/jpeg',
-      );
+      await s3TestUtils.uploadObject(config.aws.bucketName, objectKey, sampleFilePath, 'image/jpeg');
 
       const medicalRecordData = Generator.medicalRecordData({
         userId: user.id,
         fileId,
         fileName,
+        categoryId: category.id,
       });
 
       await action.execute(medicalRecordData);

@@ -3,6 +3,6 @@ export interface LabResult {
   readonly medicalRecordId: string;
   readonly parameterId: string;
   readonly value: string;
-  readonly normalMin: string | null;
-  readonly normalMax: string | null;
+  readonly normalMin?: number | undefined;
+  readonly normalMax?: number | undefined;
 }

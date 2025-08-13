@@ -9,6 +9,11 @@ export interface FindMedicalRecordsActionPayload {
   readonly pageSize: number;
 }
 
+export interface FindMedicalRecordsActionResult {
+  readonly data: MedicalRecord[];
+  readonly total: number;
+}
+
 export class FindMedicalRecordsAction {
   private readonly userRepository: UserRepository;
   private readonly medicalRecordRepository: MedicalRecordRepository;
@@ -18,7 +23,7 @@ export class FindMedicalRecordsAction {
     this.medicalRecordRepository = medicalRecordRepository;
   }
 
-  public async execute(payload: FindMedicalRecordsActionPayload): Promise<MedicalRecord[]> {
+  public async execute(payload: FindMedicalRecordsActionPayload): Promise<FindMedicalRecordsActionResult> {
     const { userId, page, pageSize } = payload;
 
     const existingUser = await this.userRepository.findById(userId);
@@ -30,12 +35,17 @@ export class FindMedicalRecordsAction {
       });
     }
 
-    const records = await this.medicalRecordRepository.findMany({
-      userId,
-      page,
-      pageSize,
-    });
+    const [data, total] = await Promise.all([
+      this.medicalRecordRepository.findMany({
+        userId,
+        page,
+        pageSize,
+      }),
+      this.medicalRecordRepository.count({
+        userId,
+      }),
+    ]);
 
-    return records;
+    return { data, total };
   }
 }

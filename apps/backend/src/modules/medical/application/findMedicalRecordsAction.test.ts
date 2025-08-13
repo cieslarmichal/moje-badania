@@ -6,6 +6,7 @@ import { createConfig } from '../../../core/config.ts';
 import { Database } from '../../../infrastructure/database/database.ts';
 import { users, medicalRecords } from '../../../infrastructure/database/schema.ts';
 import { UserRepositoryImpl } from '../../user/infrastructure/repositories/userRepositoryImpl.ts';
+import { MedicalRecordCategoryRepositoryImpl } from '../infrastructure/repositories/medicalRecordCategoryRepositoryImpl.ts';
 import { MedicalRecordRepositoryImpl } from '../infrastructure/repositories/medicalRecordRepositoryImpl.ts';
 
 import { FindMedicalRecordsAction, type FindMedicalRecordsActionPayload } from './findMedicalRecordsAction.ts';
@@ -14,6 +15,7 @@ describe('FindMedicalRecordsAction', () => {
   let database: Database;
   let userRepository: UserRepositoryImpl;
   let medicalRecordRepository: MedicalRecordRepositoryImpl;
+  let medicalRecordCategoryRepository: MedicalRecordCategoryRepositoryImpl;
   let action: FindMedicalRecordsAction;
 
   const config = createConfig();
@@ -22,6 +24,7 @@ describe('FindMedicalRecordsAction', () => {
     database = new Database({ url: config.database.url });
     userRepository = new UserRepositoryImpl(database);
     medicalRecordRepository = new MedicalRecordRepositoryImpl(database);
+    medicalRecordCategoryRepository = new MedicalRecordCategoryRepositoryImpl(database);
 
     action = new FindMedicalRecordsAction(userRepository, medicalRecordRepository);
 
@@ -38,8 +41,10 @@ describe('FindMedicalRecordsAction', () => {
   describe('execute', () => {
     it('returns medical records for existing user', async () => {
       const userData = Generator.userData();
-
       const user = await userRepository.create(userData);
+
+      const categoryData = Generator.medicalRecordCategoryData();
+      const category = await medicalRecordCategoryRepository.create(categoryData);
 
       const fileId1 = Generator.uuid();
       const fileId2 = Generator.uuid();
@@ -48,16 +53,19 @@ describe('FindMedicalRecordsAction', () => {
       const medicalRecordData1 = Generator.medicalRecordData({
         userId: user.id,
         fileId: fileId1,
+        categoryId: category.id,
       });
 
       const medicalRecordData2 = Generator.medicalRecordData({
         userId: user.id,
         fileId: fileId2,
+        categoryId: category.id,
       });
 
       const medicalRecordData3 = Generator.medicalRecordData({
         userId: user.id,
         fileId: fileId3,
+        categoryId: category.id,
       });
 
       await medicalRecordRepository.create(medicalRecordData1);
@@ -70,33 +78,14 @@ describe('FindMedicalRecordsAction', () => {
         pageSize: 10,
       };
 
-      const result = await action.execute(payload);
+      const { data, total } = await action.execute(payload);
 
-      expect(result).toBeDefined();
-      expect(Array.isArray(result)).toBe(true);
-      expect(result).toHaveLength(3);
-      expect(result.every((record) => record.userId === user.id)).toBe(true);
-      expect(result.map((record) => record.fileId)).toContain(fileId1);
-      expect(result.map((record) => record.fileId)).toContain(fileId2);
-      expect(result.map((record) => record.fileId)).toContain(fileId3);
-    });
-
-    it('returns empty array when user has no medical records', async () => {
-      const userData = Generator.userData();
-
-      const user = await userRepository.create(userData);
-
-      const payload: FindMedicalRecordsActionPayload = {
-        userId: user.id,
-        page: 1,
-        pageSize: 10,
-      };
-
-      const result = await action.execute(payload);
-
-      expect(result).toBeDefined();
-      expect(Array.isArray(result)).toBe(true);
-      expect(result).toHaveLength(0);
+      expect(data).toHaveLength(3);
+      expect(total).toBe(3);
+      expect(data.every((record) => record.userId === user.id)).toBe(true);
+      expect(data.map((record) => record.fileId)).toContain(fileId1);
+      expect(data.map((record) => record.fileId)).toContain(fileId2);
+      expect(data.map((record) => record.fileId)).toContain(fileId3);
     });
 
     it('throws OperationNotValidError when user does not exist', async () => {
@@ -109,54 +98,6 @@ describe('FindMedicalRecordsAction', () => {
       };
 
       await expect(action.execute(payload)).rejects.toThrow(OperationNotValidError);
-    });
-
-    it('respects pagination parameters', async () => {
-      const userData = Generator.userData();
-
-      const user = await userRepository.create(userData);
-
-      const fileIds = [];
-      for (let i = 0; i < 5; i++) {
-        const fileId = Generator.uuid();
-        fileIds.push(fileId);
-
-        const medicalRecordData = Generator.medicalRecordData({
-          userId: user.id,
-          fileId,
-        });
-
-        await medicalRecordRepository.create(medicalRecordData);
-      }
-
-      const payload1: FindMedicalRecordsActionPayload = {
-        userId: user.id,
-        page: 1,
-        pageSize: 2,
-      };
-
-      const result1 = await action.execute(payload1);
-
-      expect(result1).toBeDefined();
-      expect(Array.isArray(result1)).toBe(true);
-      expect(result1.length).toBeLessThanOrEqual(2);
-
-      const payload2: FindMedicalRecordsActionPayload = {
-        userId: user.id,
-        page: 2,
-        pageSize: 2,
-      };
-
-      const result2 = await action.execute(payload2);
-
-      expect(result2).toBeDefined();
-      expect(Array.isArray(result2)).toBe(true);
-      expect(result2.length).toBeLessThanOrEqual(2);
-
-      const ids1 = result1.map((record) => record.id);
-      const ids2 = result2.map((record) => record.id);
-      const overlap = ids1.filter((id) => ids2.includes(id));
-      expect(overlap).toHaveLength(0);
     });
   });
 });

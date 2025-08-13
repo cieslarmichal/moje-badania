@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm';
+import { and, count, eq } from 'drizzle-orm';
 
 import { UuidService } from '../../../../common/uuid/uuidService.ts';
 import type { Database } from '../../../../infrastructure/database/database.ts';
@@ -8,6 +8,7 @@ import type {
   CreateLabResultData,
   FindManyLabResultsParams,
   UpdateLabResultData,
+  CountLabResultsParams,
 } from '../../domain/repositories/labResultRepository.ts';
 import type { LabResult } from '../../domain/types/labResult.ts';
 
@@ -83,8 +84,8 @@ export class LabResultRepositoryImpl implements LabResultRepository {
       conditions.push(eq(labResults.parameterId, params.parameterId));
     }
 
-    if (params.medicalRecordId) {
-      conditions.push(eq(labResults.medicalRecordId, params.medicalRecordId));
+    if (params.userId) {
+      // TODO: implement
     }
 
     if (conditions.length > 0) {
@@ -113,14 +114,38 @@ export class LabResultRepositoryImpl implements LabResultRepository {
     await this.database.db.delete(labResults).where(eq(labResults.id, id));
   }
 
+  public async count(params: CountLabResultsParams): Promise<number> {
+    const query = this.database.db.select({ count: count() }).from(labResults);
+
+    if (params.parameterId) {
+      query.where(eq(labResults.parameterId, params.parameterId));
+    }
+
+    if (params.userId) {
+      // TODO: implement
+    }
+
+    const result = await query;
+
+    return result[0]?.count ?? 0;
+  }
+
   private mapToLabResult(dbRecord: typeof labResults.$inferSelect): LabResult {
-    return {
+    let labResult: LabResult = {
       id: dbRecord.id,
       medicalRecordId: dbRecord.medicalRecordId,
       parameterId: dbRecord.parameterId,
       value: dbRecord.value,
-      normalMin: dbRecord.normalMin,
-      normalMax: dbRecord.normalMax,
     };
+
+    if (dbRecord.normalMin !== null) {
+      labResult = { ...labResult, normalMin: dbRecord.normalMin };
+    }
+
+    if (dbRecord.normalMax !== null) {
+      labResult = { ...labResult, normalMax: dbRecord.normalMax };
+    }
+
+    return labResult;
   }
 }

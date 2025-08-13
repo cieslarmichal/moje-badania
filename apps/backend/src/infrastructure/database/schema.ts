@@ -45,9 +45,8 @@ export const medicalRecords = pgTable('medical_records', {
     .references(() => medicalRecordCategories.id, { onDelete: 'restrict' }),
   fileId: uuid('file_id').notNull().unique(),
   fileName: varchar('file_name', { length: 255 }).notNull(),
-  type: varchar('type', { length: 32 }).notNull(),
-  notes: text('notes').notNull(),
-  examinedBy: varchar('examined_by', { length: 64 }).notNull(),
+  notes: text('notes'),
+  examinedBy: varchar('examined_by', { length: 64 }),
   examinedAt: timestamp('examined_at').notNull(),
   createdAt: timestamp('created_at').notNull().defaultNow(),
 });
@@ -67,6 +66,6 @@ export const labResults = pgTable('lab_results', {
     .notNull()
     .references(() => labParameters.id, { onDelete: 'cascade' }),
   value: numeric('value').notNull(),
-  normalMin: numeric('normal_min'),
-  normalMax: numeric('normal_max'),
+  normalMin: numeric('normal_min', { mode: 'number', precision: 10, scale: 2 }),
+  normalMax: numeric('normal_max', { mode: 'number', precision: 10, scale: 2 }),
 });

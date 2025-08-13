@@ -3,16 +3,17 @@ import type { LoggerService } from '../../../common/logger/loggerService.ts';
 import type { S3Service } from '../../../common/s3/s3Service.ts';
 import type { UserRepository } from '../../user/domain/repositories/userRepository.ts';
 import type { LabResultRepository, CreateLabResultData } from '../domain/repositories/labResultRepository.ts';
+import type { MedicalRecordCategoryRepository } from '../domain/repositories/medicalRecordCategoryRepository.ts';
 import type { MedicalRecordRepository } from '../domain/repositories/medicalRecordRepository.ts';
-import type { MedicalRecord, MedicalRecordType } from '../domain/types/medicalRecord.ts';
+import { type MedicalRecord } from '../domain/types/medicalRecord.ts';
 
 export interface CreateMedicalRecordActionPayload {
   readonly userId: string;
   readonly fileId: string;
   readonly fileName: string;
-  readonly type: MedicalRecordType;
-  readonly notes: string;
-  readonly examinedBy: string;
+  readonly categoryId: string;
+  readonly notes?: string | undefined;
+  readonly examinedBy?: string | undefined;
   readonly examinedAt: Date;
   readonly labResults?: Array<Omit<CreateLabResultData, 'medicalRecordId'>> | undefined;
 }
@@ -20,6 +21,7 @@ export interface CreateMedicalRecordActionPayload {
 export class CreateMedicalRecordAction {
   private readonly userRepository: UserRepository;
   private readonly medicalRecordRepository: MedicalRecordRepository;
+  private readonly medicalRecordCategoryRepository: MedicalRecordCategoryRepository;
   private readonly labResultRepository: LabResultRepository;
   private readonly s3Service: S3Service;
   private readonly loggerService: LoggerService;
@@ -27,38 +29,28 @@ export class CreateMedicalRecordAction {
   public constructor(
     userRepository: UserRepository,
     medicalRecordRepository: MedicalRecordRepository,
+    medicalRecordCategoryRepository: MedicalRecordCategoryRepository,
     labResultRepository: LabResultRepository,
     s3Service: S3Service,
     loggerService: LoggerService,
   ) {
     this.userRepository = userRepository;
     this.medicalRecordRepository = medicalRecordRepository;
+    this.medicalRecordCategoryRepository = medicalRecordCategoryRepository;
     this.labResultRepository = labResultRepository;
     this.s3Service = s3Service;
     this.loggerService = loggerService;
   }
 
   public async execute(payload: CreateMedicalRecordActionPayload): Promise<MedicalRecord> {
-    const { userId, fileId, fileName, type, notes, examinedAt, examinedBy, labResults } = payload;
-
-    if (type !== 'bloodTests' && labResults) {
-      throw new OperationNotValidError({
-        reason: 'Blood results can only be provided for blood test records.',
-        userId,
-        fileId,
-        type,
-      });
-    }
+    const { userId, fileId, fileName, categoryId, notes, examinedAt, examinedBy, labResults } = payload;
 
     this.loggerService.debug({
       message: 'Creating medical record...',
       userId,
       fileId,
       fileName,
-      type,
-      notes,
-      examinedAt,
-      examinedBy,
+      categoryId,
       labResultsCount: labResults?.length || 0,
     });
 
@@ -81,6 +73,23 @@ export class CreateMedicalRecordAction {
       });
     }
 
+    const category = await this.medicalRecordCategoryRepository.findById(categoryId);
+
+    if (!category) {
+      throw new OperationNotValidError({
+        reason: 'Medical record category does not exist.',
+        categoryId,
+      });
+    }
+
+    if (category.slug !== 'badania-laboratoryjne' && labResults) {
+      throw new OperationNotValidError({
+        reason: 'Lab results can only be provided for lab tests records.',
+        userId,
+        categoryId,
+      });
+    }
+
     const existingRecord = await this.medicalRecordRepository.findByFileId(fileId);
 
     if (existingRecord) {
@@ -95,7 +104,7 @@ export class CreateMedicalRecordAction {
       userId,
       fileId,
       fileName,
-      type,
+      categoryId,
       notes,
       examinedAt,
       examinedBy,
@@ -120,7 +129,7 @@ export class CreateMedicalRecordAction {
       message: 'Medical record created successfully.',
       medicalRecordId: medicalRecord.id,
       userId,
-      type,
+      categoryId,
       fileId,
       labResultsCount: labResults?.length || 0,
     });

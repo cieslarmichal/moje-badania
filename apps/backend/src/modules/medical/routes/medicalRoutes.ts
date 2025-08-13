@@ -13,22 +13,30 @@ import type { Database } from '../../../infrastructure/database/database.ts';
 import { UserRepositoryImpl } from '../../user/infrastructure/repositories/userRepositoryImpl.ts';
 import { CreateMedicalRecordAction } from '../application/createMedicalRecordAction.ts';
 import { DownloadMedicalFileAction } from '../application/downloadMedicalFileAction.ts';
+import { FindMedicalRecordCategoriesAction } from '../application/findMedicalRecordCategoriesAction.ts';
 import { FindMedicalRecordsAction } from '../application/findMedicalRecordsAction.ts';
 import { UploadMedicalFileAction } from '../application/uploadMedicalFileAction.ts';
-import { medicalRecordTypes, type MedicalRecord, type MedicalRecordType } from '../domain/types/medicalRecord.ts';
+import { type MedicalRecord } from '../domain/types/medicalRecord.ts';
 import { LabResultRepositoryImpl } from '../infrastructure/repositories/labResultRepositoryImpl.ts';
+import { MedicalRecordCategoryRepositoryImpl } from '../infrastructure/repositories/medicalRecordCategoryRepositoryImpl.ts';
 import { MedicalRecordRepositoryImpl } from '../infrastructure/repositories/medicalRecordRepositoryImpl.ts';
 
 const medicalRecordSchema = Type.Object({
   id: Type.String({ format: 'uuid' }),
   userId: Type.String({ format: 'uuid' }),
   fileId: Type.String({ format: 'uuid' }),
-  fileName: Type.String(),
-  type: Type.Union([...Object.values(medicalRecordTypes).map((type) => Type.Literal(type as MedicalRecordType))]),
-  notes: Type.String(),
-  examinedBy: Type.String(),
+  fileName: Type.String({ minLength: 1 }),
+  categoryId: Type.String({ format: 'uuid' }),
+  notes: Type.Optional(Type.String()),
+  examinedBy: Type.Optional(Type.String()),
   examinedAt: Type.String({ format: 'date-time' }),
   createdAt: Type.String({ format: 'date-time' }),
+});
+
+const medicalRecordCategorySchema = Type.Object({
+  id: Type.String({ format: 'uuid' }),
+  name: Type.String({ minLength: 1 }),
+  slug: Type.String({ minLength: 1 }),
 });
 
 const labResultSchema = Type.Object({
@@ -53,33 +61,46 @@ export async function medicalRoutes(
     s3Service,
   }: { database: Database; tokenService: TokenService; loggerService: LoggerService; s3Service: S3Service },
 ): Promise<void> {
-  const mapMedicalRecordToResponse = (record: MedicalRecord): Static<typeof medicalRecordSchema> => ({
-    id: record.id,
-    userId: record.userId,
-    fileId: record.fileId,
-    fileName: record.fileName,
-    type: record.type,
-    notes: record.notes,
-    examinedBy: record.examinedBy,
-    examinedAt: record.examinedAt.toISOString(),
-    createdAt: record.createdAt.toISOString(),
-  });
+  const mapMedicalRecordToResponse = (record: MedicalRecord): Static<typeof medicalRecordSchema> => {
+    const dto: Static<typeof medicalRecordSchema> = {
+      id: record.id,
+      userId: record.userId,
+      fileId: record.fileId,
+      fileName: record.fileName,
+      categoryId: record.categoryId,
+      examinedAt: record.examinedAt.toISOString(),
+      createdAt: record.createdAt.toISOString(),
+    };
+
+    if (record.notes) {
+      dto.notes = record.notes;
+    }
+
+    if (record.examinedBy) {
+      dto.examinedBy = record.examinedBy;
+    }
+
+    return dto;
+  };
 
   const authenticationMiddleware = createAuthenticationMiddleware(tokenService);
 
   const userRepository = new UserRepositoryImpl(database);
   const medicalRecordRepository = new MedicalRecordRepositoryImpl(database);
+  const medicalRecordCategoryRepository = new MedicalRecordCategoryRepositoryImpl(database);
   const labResultRepository = new LabResultRepositoryImpl(database);
   const uploadMedicalFileAction = new UploadMedicalFileAction(userRepository, loggerService, s3Service);
   const downloadMedicalFileAction = new DownloadMedicalFileAction(userRepository, loggerService, s3Service);
   const createMedicalRecordAction = new CreateMedicalRecordAction(
     userRepository,
     medicalRecordRepository,
+    medicalRecordCategoryRepository,
     labResultRepository,
     s3Service,
     loggerService,
   );
   const findMedicalRecordsAction = new FindMedicalRecordsAction(userRepository, medicalRecordRepository);
+  const findMedicalRecordCategoriesAction = new FindMedicalRecordCategoriesAction(medicalRecordCategoryRepository);
 
   fastify.post('/medical-files', {
     schema: {
@@ -163,7 +184,7 @@ export async function medicalRoutes(
       body: Type.Object({
         fileId: Type.String({ format: 'uuid' }),
         fileName: Type.String({ minLength: 1 }),
-        type: Type.Union([...Object.values(medicalRecordTypes).map((type) => Type.Literal(type as MedicalRecordType))]),
+        categoryId: Type.String({ format: 'uuid' }),
         notes: Type.String(),
         examinedBy: Type.String(),
         examinedAt: Type.String({ format: 'date-time' }),
@@ -175,26 +196,19 @@ export async function medicalRoutes(
     },
     preHandler: [authenticationMiddleware],
     handler: async (request, reply) => {
-      const { fileId, fileName, type, notes, examinedAt, examinedBy, labResults } = request.body;
+      const { fileId, fileName, categoryId, notes, examinedAt, examinedBy, labResults } = request.body;
 
       const userId = (request as typeof request & { user: { userId: string } }).user.userId;
-
-      // Convert number fields to strings for storage
-      const convertedLabResults = labResults?.map((result) => ({
-        ...result,
-        normalMin: result.normalMin?.toString() ?? null,
-        normalMax: result.normalMax?.toString() ?? null,
-      }));
 
       const medicalRecord = await createMedicalRecordAction.execute({
         userId,
         fileId,
         fileName,
-        type,
+        categoryId,
         notes,
         examinedBy,
         examinedAt: new Date(examinedAt),
-        labResults: convertedLabResults,
+        labResults,
       });
 
       return reply.status(201).send(mapMedicalRecordToResponse(medicalRecord));
@@ -208,7 +222,10 @@ export async function medicalRoutes(
         pageSize: Type.Optional(Type.Number({ minimum: 1 })),
       }),
       response: {
-        200: Type.Array(medicalRecordSchema),
+        200: Type.Object({
+          data: Type.Array(medicalRecordSchema),
+          total: Type.Number(),
+        }),
       },
     },
     preHandler: [authenticationMiddleware],
@@ -217,13 +234,45 @@ export async function medicalRoutes(
 
       const { page = 1, pageSize = 10 } = request.query;
 
-      const records = await findMedicalRecordsAction.execute({
+      const { data, total } = await findMedicalRecordsAction.execute({
         userId,
         page,
         pageSize,
       });
 
-      return records.map(mapMedicalRecordToResponse);
+      return {
+        data: data.map(mapMedicalRecordToResponse),
+        total,
+      };
+    },
+  });
+
+  fastify.get('/medical-record-categories', {
+    schema: {
+      querystring: Type.Object({
+        page: Type.Optional(Type.Number({ minimum: 1 })),
+        pageSize: Type.Optional(Type.Number({ minimum: 1 })),
+      }),
+      response: {
+        200: Type.Object({
+          data: Type.Array(medicalRecordCategorySchema),
+          total: Type.Number(),
+        }),
+      },
+    },
+    preHandler: [authenticationMiddleware],
+    handler: async (request) => {
+      const { page = 1, pageSize = 10 } = request.query;
+
+      const { data, total } = await findMedicalRecordCategoriesAction.execute({
+        page,
+        pageSize,
+      });
+
+      return {
+        data,
+        total,
+      };
     },
   });
 }

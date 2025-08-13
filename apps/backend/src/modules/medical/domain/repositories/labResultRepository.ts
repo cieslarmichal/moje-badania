@@ -4,21 +4,26 @@ export interface CreateLabResultData {
   readonly medicalRecordId: string;
   readonly parameterId: string;
   readonly value: string;
-  readonly normalMin: string | null;
-  readonly normalMax: string | null;
+  readonly normalMin?: number | undefined;
+  readonly normalMax?: number | undefined;
 }
 
 export interface UpdateLabResultData {
   readonly value?: string;
-  readonly normalMin?: string | null;
-  readonly normalMax?: string | null;
+  readonly normalMin?: number | undefined;
+  readonly normalMax?: number | undefined;
 }
 
 export interface FindManyLabResultsParams {
   readonly page: number;
   readonly pageSize: number;
+  readonly parameterId?: string | undefined;
+  readonly userId?: string | undefined;
+}
+
+export interface CountLabResultsParams {
   readonly parameterId?: string;
-  readonly medicalRecordId?: string;
+  readonly userId?: string;
 }
 
 export interface LabResultRepository {
@@ -28,4 +33,5 @@ export interface LabResultRepository {
   findMany(params: FindManyLabResultsParams): Promise<LabResult[]>;
   findById(id: string): Promise<LabResult | null>;
   delete(id: string): Promise<void>;
+  count(params: CountLabResultsParams): Promise<number>;
 }
