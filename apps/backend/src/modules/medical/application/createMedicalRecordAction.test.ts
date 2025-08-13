@@ -61,15 +61,15 @@ describe('CreateMedicalRecordAction', () => {
     );
 
     await database.db.delete(labResults);
-    await database.db.delete(medicalRecordCategories);
     await database.db.delete(medicalRecords);
+    await database.db.delete(medicalRecordCategories);
     await database.db.delete(users);
     await s3TestUtils.createBucket(config.aws.bucketName);
   });
   afterEach(async () => {
     await database.db.delete(labResults);
-    await database.db.delete(medicalRecordCategories);
     await database.db.delete(medicalRecords);
+    await database.db.delete(medicalRecordCategories);
     await database.db.delete(users);
     await database.close();
     await s3TestUtils.deleteBucket(config.aws.bucketName);

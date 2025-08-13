@@ -4,7 +4,7 @@ import { Generator } from '../../../../tests/generator.ts';
 import { OperationNotValidError } from '../../../common/errors/operationNotValidError.ts';
 import { createConfig } from '../../../core/config.ts';
 import { Database } from '../../../infrastructure/database/database.ts';
-import { users, medicalRecords } from '../../../infrastructure/database/schema.ts';
+import { users, medicalRecords, medicalRecordCategories } from '../../../infrastructure/database/schema.ts';
 import { UserRepositoryImpl } from '../../user/infrastructure/repositories/userRepositoryImpl.ts';
 import { MedicalRecordCategoryRepositoryImpl } from '../infrastructure/repositories/medicalRecordCategoryRepositoryImpl.ts';
 import { MedicalRecordRepositoryImpl } from '../infrastructure/repositories/medicalRecordRepositoryImpl.ts';
@@ -29,11 +29,13 @@ describe('FindMedicalRecordsAction', () => {
     action = new FindMedicalRecordsAction(userRepository, medicalRecordRepository);
 
     await database.db.delete(medicalRecords);
+    await database.db.delete(medicalRecordCategories);
     await database.db.delete(users);
   });
 
   afterEach(async () => {
     await database.db.delete(medicalRecords);
+    await database.db.delete(medicalRecordCategories);
     await database.db.delete(users);
     await database.close();
   });
