@@ -1,0 +1,126 @@
+import { and, eq } from 'drizzle-orm';
+
+import { UuidService } from '../../../../common/uuid/uuidService.ts';
+import type { Database } from '../../../../infrastructure/database/database.ts';
+import { labResults } from '../../../../infrastructure/database/schema.ts';
+import type {
+  LabResultRepository,
+  CreateLabResultData,
+  FindManyLabResultsParams,
+  UpdateLabResultData,
+} from '../../domain/repositories/labResultRepository.ts';
+import type { LabResult } from '../../domain/types/labResult.ts';
+
+export class LabResultRepositoryImpl implements LabResultRepository {
+  private readonly database: Database;
+
+  public constructor(database: Database) {
+    this.database = database;
+  }
+
+  public async create(data: CreateLabResultData): Promise<LabResult> {
+    const [record] = await this.database.db
+      .insert(labResults)
+      .values({
+        id: UuidService.generateUuid(),
+        medicalRecordId: data.medicalRecordId,
+        parameterId: data.parameterId,
+        value: data.value,
+        normalMin: data.normalMin,
+        normalMax: data.normalMax,
+      })
+      .returning();
+
+    if (!record) {
+      throw new Error('Failed to create lab result');
+    }
+
+    return this.mapToLabResult(record);
+  }
+
+  public async createMany(data: CreateLabResultData[]): Promise<LabResult[]> {
+    if (data.length === 0) {
+      return [];
+    }
+
+    const records = await this.database.db
+      .insert(labResults)
+      .values(
+        data.map((labResult) => ({
+          id: UuidService.generateUuid(),
+          medicalRecordId: labResult.medicalRecordId,
+          parameterId: labResult.parameterId,
+          value: labResult.value,
+          normalMin: labResult.normalMin,
+          normalMax: labResult.normalMax,
+        })),
+      )
+      .returning();
+
+    if (records.length !== data.length) {
+      throw new Error('Failed to create all lab results');
+    }
+
+    return records.map((record) => this.mapToLabResult(record));
+  }
+
+  public async update(id: string, data: UpdateLabResultData): Promise<LabResult> {
+    const [record] = await this.database.db.update(labResults).set(data).where(eq(labResults.id, id)).returning();
+
+    if (!record) {
+      throw new Error('Failed to update lab result');
+    }
+
+    return this.mapToLabResult(record);
+  }
+
+  public async findMany(params: FindManyLabResultsParams): Promise<LabResult[]> {
+    const query = this.database.db.select().from(labResults);
+
+    const conditions = [];
+
+    if (params.parameterId) {
+      conditions.push(eq(labResults.parameterId, params.parameterId));
+    }
+
+    if (params.medicalRecordId) {
+      conditions.push(eq(labResults.medicalRecordId, params.medicalRecordId));
+    }
+
+    if (conditions.length > 0) {
+      query.where(and(...conditions));
+    }
+
+    const result = await query
+      .orderBy(labResults.id)
+      .offset((params.page - 1) * params.pageSize)
+      .limit(params.pageSize);
+
+    return result.map((record) => this.mapToLabResult(record));
+  }
+
+  public async findById(id: string): Promise<LabResult | null> {
+    const [record] = await this.database.db.select().from(labResults).where(eq(labResults.id, id));
+
+    if (!record) {
+      return null;
+    }
+
+    return this.mapToLabResult(record);
+  }
+
+  public async delete(id: string): Promise<void> {
+    await this.database.db.delete(labResults).where(eq(labResults.id, id));
+  }
+
+  private mapToLabResult(dbRecord: typeof labResults.$inferSelect): LabResult {
+    return {
+      id: dbRecord.id,
+      medicalRecordId: dbRecord.medicalRecordId,
+      parameterId: dbRecord.parameterId,
+      value: dbRecord.value,
+      normalMin: dbRecord.normalMin,
+      normalMax: dbRecord.normalMax,
+    };
+  }
+}

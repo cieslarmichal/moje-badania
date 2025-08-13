@@ -1,8 +1,8 @@
 import { fakerPL as faker } from '@faker-js/faker';
 import { v7 as uuidv7 } from 'uuid';
 
-import type { CreateBloodParameterData } from '../src/modules/medical/domain/repositories/bloodParameterRepository.ts';
-import type { CreateBloodResultData } from '../src/modules/medical/domain/repositories/bloodResultRepository.ts';
+import type { CreateLabParameterData } from '../src/modules/medical/domain/repositories/labParameterRepository.ts';
+import type { CreateLabResultData } from '../src/modules/medical/domain/repositories/labResultRepository.ts';
 import type { CreateMedicalRecordData } from '../src/modules/medical/domain/repositories/medicalRecordRepository.ts';
 import { medicalRecordTypes, type MedicalRecordType } from '../src/modules/medical/domain/types/medicalRecord.ts';
 import type { CreateUserData } from '../src/modules/user/domain/repositories/userRepository.ts';
@@ -127,7 +127,7 @@ export class Generator {
 
   public static medicalRecordType(): MedicalRecordType {
     return faker.helpers.arrayElement([
-      medicalRecordTypes.bloodTests,
+      medicalRecordTypes.labTests,
       medicalRecordTypes.xRay,
       medicalRecordTypes.mri,
       medicalRecordTypes.ctScan,
@@ -163,7 +163,7 @@ export class Generator {
     };
   }
 
-  public static bloodParameterName(): string {
+  public static labParameterName(): string {
     const parameters = [
       'Hemoglobina',
       'Hematokryt',
@@ -197,27 +197,27 @@ export class Generator {
     return faker.helpers.arrayElement(parameters);
   }
 
-  public static bloodParameterUnit(): string {
+  public static labParameterUnit(): string {
     const units = ['g/dL', 'mg/dL', 'mmol/L', 'U/L', 'mEq/L', '%', 'K/μL', 'M/μL', 'ng/mL', 'μg/dL'];
     return faker.helpers.arrayElement(units);
   }
 
-  public static bloodParameterData(input?: Partial<CreateBloodParameterData>): CreateBloodParameterData {
+  public static labParameterData(input?: Partial<CreateLabParameterData>): CreateLabParameterData {
     return {
-      name: Generator.bloodParameterName(),
-      unit: Generator.bloodParameterUnit(),
+      name: Generator.labParameterName(),
+      unit: Generator.labParameterUnit(),
       ...input,
     };
   }
 
-  public static bloodTestValue(): string {
+  public static labTestValue(): string {
     return Generator.number(1, 500, 0.1).toString();
   }
 
-  public static bloodResultData(
-    input: Partial<CreateBloodResultData> & { medicalRecordId: string; parameterId: string },
-  ): CreateBloodResultData {
-    const value = Generator.bloodTestValue();
+  public static labResultData(
+    input: Partial<CreateLabResultData> & { medicalRecordId: string; parameterId: string },
+  ): CreateLabResultData {
+    const value = Generator.labTestValue();
     const normalMin = Generator.number(1, 100, 0.1).toString();
     const normalMax = Generator.number(150, 300, 0.1).toString();
 

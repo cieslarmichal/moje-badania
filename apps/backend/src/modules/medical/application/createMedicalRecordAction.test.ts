@@ -8,9 +8,9 @@ import { S3Service } from '../../../common/s3/s3Service.ts';
 import { S3TestUtils } from '../../../common/s3/tests/s3TestUtils.ts';
 import { createConfig } from '../../../core/config.ts';
 import { Database } from '../../../infrastructure/database/database.ts';
-import { users, medicalRecords, bloodResults } from '../../../infrastructure/database/schema.ts';
+import { users, medicalRecords, labResults } from '../../../infrastructure/database/schema.ts';
 import { UserRepositoryImpl } from '../../user/infrastructure/repositories/userRepositoryImpl.ts';
-import { BloodResultRepositoryImpl } from '../infrastructure/repositories/bloodResultRepositoryImpl.ts';
+import { LabResultRepositoryImpl } from '../infrastructure/repositories/labResultRepositoryImpl.ts';
 import { MedicalRecordRepositoryImpl } from '../infrastructure/repositories/medicalRecordRepositoryImpl.ts';
 
 import { CreateMedicalRecordAction } from './createMedicalRecordAction.ts';
@@ -21,7 +21,7 @@ describe('CreateMedicalRecordAction', () => {
   let database: Database;
   let userRepository: UserRepositoryImpl;
   let medicalRecordRepository: MedicalRecordRepositoryImpl;
-  let bloodResultRepository: BloodResultRepositoryImpl;
+  let labResultRepository: LabResultRepositoryImpl;
   let action: CreateMedicalRecordAction;
   let loggerService: LoggerService;
 
@@ -31,7 +31,7 @@ describe('CreateMedicalRecordAction', () => {
     database = new Database({ url: config.database.url });
     userRepository = new UserRepositoryImpl(database);
     medicalRecordRepository = new MedicalRecordRepositoryImpl(database);
-    bloodResultRepository = new BloodResultRepositoryImpl(database);
+    labResultRepository = new LabResultRepositoryImpl(database);
 
     loggerService = {
       debug: () => {},
@@ -48,18 +48,18 @@ describe('CreateMedicalRecordAction', () => {
     action = new CreateMedicalRecordAction(
       userRepository,
       medicalRecordRepository,
-      bloodResultRepository,
+      labResultRepository,
       s3Service,
       loggerService,
     );
 
-    await database.db.delete(bloodResults);
+    await database.db.delete(labResults);
     await database.db.delete(medicalRecords);
     await database.db.delete(users);
     await s3TestUtils.createBucket(config.aws.bucketName);
   });
   afterEach(async () => {
-    await database.db.delete(bloodResults);
+    await database.db.delete(labResults);
     await database.db.delete(medicalRecords);
     await database.db.delete(users);
     await database.close();

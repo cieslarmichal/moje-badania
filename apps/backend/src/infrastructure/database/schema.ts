@@ -1,4 +1,4 @@
-import { boolean, pgTable, text, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
+import { boolean, numeric, pgTable, text, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
 
 export const users = pgTable('users', {
   id: uuid('id').primaryKey(),
@@ -29,11 +29,20 @@ export const emails = pgTable('emails', {
   createdAt: timestamp('created_at').notNull().defaultNow(),
 });
 
+export const medicalRecordCategories = pgTable('medical_record_categories', {
+  id: uuid('id').primaryKey(),
+  name: varchar('name', { length: 255 }).notNull().unique(),
+  slug: varchar('slug', { length: 255 }).notNull().unique(),
+});
+
 export const medicalRecords = pgTable('medical_records', {
   id: uuid('id').primaryKey(),
   userId: uuid('user_id')
     .notNull()
     .references(() => users.id, { onDelete: 'cascade' }),
+  categoryId: uuid('category_id')
+    .notNull()
+    .references(() => medicalRecordCategories.id, { onDelete: 'restrict' }),
   fileId: uuid('file_id').notNull().unique(),
   fileName: varchar('file_name', { length: 255 }).notNull(),
   type: varchar('type', { length: 32 }).notNull(),
@@ -43,21 +52,21 @@ export const medicalRecords = pgTable('medical_records', {
   createdAt: timestamp('created_at').notNull().defaultNow(),
 });
 
-export const bloodParameters = pgTable('blood_parameters', {
+export const labParameters = pgTable('lab_parameters', {
   id: uuid('id').primaryKey(),
   name: varchar('name', { length: 255 }).notNull(),
   unit: varchar('unit', { length: 16 }).notNull(),
 });
 
-export const bloodResults = pgTable('blood_results', {
+export const labResults = pgTable('lab_results', {
   id: uuid('id').primaryKey(),
   medicalRecordId: uuid('medical_record_id')
     .notNull()
     .references(() => medicalRecords.id, { onDelete: 'cascade' }),
   parameterId: uuid('parameter_id')
     .notNull()
-    .references(() => bloodParameters.id, { onDelete: 'cascade' }),
-  value: text('value').notNull(),
-  normalMin: text('normal_min').notNull(),
-  normalMax: text('normal_max').notNull(),
+    .references(() => labParameters.id, { onDelete: 'cascade' }),
+  value: numeric('value').notNull(),
+  normalMin: numeric('normal_min'),
+  normalMax: numeric('normal_max'),
 });

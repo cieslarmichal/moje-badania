@@ -1,5 +1,5 @@
 export const medicalRecordTypes = {
-  bloodTests: 'bloodTests', // Badania laboratoryjne (krew, mocz, kał)
+  labTests: 'labTests', // Badania laboratoryjne (krew, mocz, kał)
   xRay: 'xRay',
   mri: 'mri',
   ctScan: 'ctScan',
@@ -29,7 +29,7 @@ export interface MedicalRecord {
   readonly userId: string;
   readonly fileId: string;
   readonly fileName: string;
-  readonly type: MedicalRecordType;
+  readonly categoryId: MedicalRecordType;
   readonly notes: string;
   readonly examinedBy: string;
   readonly examinedAt: Date;

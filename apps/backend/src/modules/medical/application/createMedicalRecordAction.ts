@@ -2,7 +2,7 @@ import { OperationNotValidError } from '../../../common/errors/operationNotValid
 import type { LoggerService } from '../../../common/logger/loggerService.ts';
 import type { S3Service } from '../../../common/s3/s3Service.ts';
 import type { UserRepository } from '../../user/domain/repositories/userRepository.ts';
-import type { BloodResultRepository, CreateBloodResultData } from '../domain/repositories/bloodResultRepository.ts';
+import type { LabResultRepository, CreateLabResultData } from '../domain/repositories/labResultRepository.ts';
 import type { MedicalRecordRepository } from '../domain/repositories/medicalRecordRepository.ts';
 import type { MedicalRecord, MedicalRecordType } from '../domain/types/medicalRecord.ts';
 
@@ -14,34 +14,34 @@ export interface CreateMedicalRecordActionPayload {
   readonly notes: string;
   readonly examinedBy: string;
   readonly examinedAt: Date;
-  readonly bloodResults?: Array<Omit<CreateBloodResultData, 'medicalRecordId'>> | undefined;
+  readonly labResults?: Array<Omit<CreateLabResultData, 'medicalRecordId'>> | undefined;
 }
 
 export class CreateMedicalRecordAction {
   private readonly userRepository: UserRepository;
   private readonly medicalRecordRepository: MedicalRecordRepository;
-  private readonly bloodResultRepository: BloodResultRepository;
+  private readonly labResultRepository: LabResultRepository;
   private readonly s3Service: S3Service;
   private readonly loggerService: LoggerService;
 
   public constructor(
     userRepository: UserRepository,
     medicalRecordRepository: MedicalRecordRepository,
-    bloodResultRepository: BloodResultRepository,
+    labResultRepository: LabResultRepository,
     s3Service: S3Service,
     loggerService: LoggerService,
   ) {
     this.userRepository = userRepository;
     this.medicalRecordRepository = medicalRecordRepository;
-    this.bloodResultRepository = bloodResultRepository;
+    this.labResultRepository = labResultRepository;
     this.s3Service = s3Service;
     this.loggerService = loggerService;
   }
 
   public async execute(payload: CreateMedicalRecordActionPayload): Promise<MedicalRecord> {
-    const { userId, fileId, fileName, type, notes, examinedAt, examinedBy, bloodResults } = payload;
+    const { userId, fileId, fileName, type, notes, examinedAt, examinedBy, labResults } = payload;
 
-    if (type !== 'bloodTests' && bloodResults) {
+    if (type !== 'bloodTests' && labResults) {
       throw new OperationNotValidError({
         reason: 'Blood results can only be provided for blood test records.',
         userId,
@@ -59,7 +59,7 @@ export class CreateMedicalRecordAction {
       notes,
       examinedAt,
       examinedBy,
-      bloodResultsCount: bloodResults?.length || 0,
+      labResultsCount: labResults?.length || 0,
     });
 
     const existingUser = await this.userRepository.findById(userId);
@@ -101,19 +101,18 @@ export class CreateMedicalRecordAction {
       examinedBy,
     });
 
-    // Create blood results if provided
-    if (bloodResults && bloodResults.length > 0) {
-      const bloodResultsData = bloodResults.map((bloodResult) => ({
-        ...bloodResult,
+    if (labResults && labResults.length > 0) {
+      const labResultsData = labResults.map((labResult) => ({
+        ...labResult,
         medicalRecordId: medicalRecord.id,
       }));
 
-      await this.bloodResultRepository.createMany(bloodResultsData);
+      await this.labResultRepository.createMany(labResultsData);
 
       this.loggerService.debug({
         message: 'Blood results created successfully.',
         medicalRecordId: medicalRecord.id,
-        bloodResultsCount: bloodResults.length,
+        labResultsCount: labResults.length,
       });
     }
 
@@ -123,7 +122,7 @@ export class CreateMedicalRecordAction {
       userId,
       type,
       fileId,
-      bloodResultsCount: bloodResults?.length || 0,
+      labResultsCount: labResults?.length || 0,
     });
 
     return medicalRecord;
