@@ -2,7 +2,7 @@ import { count, eq } from 'drizzle-orm';
 
 import { UuidService } from '../../../../common/uuid/uuidService.ts';
 import type { Database } from '../../../../infrastructure/database/database.ts';
-import { medicalRecords } from '../../../../infrastructure/database/schema.ts';
+import { medicalRecords, medicalRecordCategories } from '../../../../infrastructure/database/schema.ts';
 import type {
   CountMedicalRecordsParams,
   CreateMedicalRecordData,
@@ -56,7 +56,13 @@ export class MedicalRecordRepositoryImpl implements MedicalRecordRepository {
   }
 
   public async findMany(params: FindManyMedicalRecordsParams): Promise<MedicalRecord[]> {
-    const query = this.database.db.select().from(medicalRecords);
+    const query = this.database.db
+      .select({
+        medicalRecord: medicalRecords,
+        category: medicalRecordCategories,
+      })
+      .from(medicalRecords)
+      .leftJoin(medicalRecordCategories, eq(medicalRecords.categoryId, medicalRecordCategories.id));
 
     if (params.userId) {
       query.where(eq(medicalRecords.userId, params.userId));
@@ -71,17 +77,24 @@ export class MedicalRecordRepositoryImpl implements MedicalRecordRepository {
       .offset((params.page - 1) * params.pageSize)
       .limit(params.pageSize);
 
-    return result.map((record) => this.mapToMedicalRecord(record));
+    return result.map((row) => this.mapToMedicalRecordWithCategory(row.medicalRecord, row.category));
   }
 
   public async findById(id: string): Promise<MedicalRecord | null> {
-    const [record] = await this.database.db.select().from(medicalRecords).where(eq(medicalRecords.id, id));
+    const [result] = await this.database.db
+      .select({
+        medicalRecord: medicalRecords,
+        category: medicalRecordCategories,
+      })
+      .from(medicalRecords)
+      .leftJoin(medicalRecordCategories, eq(medicalRecords.categoryId, medicalRecordCategories.id))
+      .where(eq(medicalRecords.id, id));
 
-    if (!record) {
+    if (!result) {
       return null;
     }
 
-    return this.mapToMedicalRecord(record);
+    return this.mapToMedicalRecordWithCategory(result.medicalRecord, result.category);
   }
 
   public async findByFileId(fileId: string): Promise<MedicalRecord | null> {
@@ -135,6 +148,42 @@ export class MedicalRecordRepositoryImpl implements MedicalRecordRepository {
 
     if (dbRecord.examinedBy) {
       medicalRecord = { ...medicalRecord, examinedBy: dbRecord.examinedBy };
+    }
+
+    return medicalRecord;
+  }
+
+  private mapToMedicalRecordWithCategory(
+    dbRecord: typeof medicalRecords.$inferSelect,
+    categoryRecord: typeof medicalRecordCategories.$inferSelect | null,
+  ): MedicalRecord {
+    let medicalRecord: MedicalRecord = {
+      id: dbRecord.id,
+      userId: dbRecord.userId,
+      fileId: dbRecord.fileId,
+      fileName: dbRecord.fileName,
+      categoryId: dbRecord.categoryId,
+      examinedAt: dbRecord.examinedAt,
+      createdAt: dbRecord.createdAt,
+    };
+
+    if (dbRecord.notes) {
+      medicalRecord = { ...medicalRecord, notes: dbRecord.notes };
+    }
+
+    if (dbRecord.examinedBy) {
+      medicalRecord = { ...medicalRecord, examinedBy: dbRecord.examinedBy };
+    }
+
+    if (categoryRecord) {
+      medicalRecord = {
+        ...medicalRecord,
+        category: {
+          id: categoryRecord.id,
+          name: categoryRecord.name,
+          slug: categoryRecord.slug,
+        },
+      };
     }
 
     return medicalRecord;

@@ -21,29 +21,30 @@ import { LabResultRepositoryImpl } from '../infrastructure/repositories/labResul
 import { MedicalRecordCategoryRepositoryImpl } from '../infrastructure/repositories/medicalRecordCategoryRepositoryImpl.ts';
 import { MedicalRecordRepositoryImpl } from '../infrastructure/repositories/medicalRecordRepositoryImpl.ts';
 
-const medicalRecordSchema = Type.Object({
-  id: Type.String({ format: 'uuid' }),
-  userId: Type.String({ format: 'uuid' }),
-  fileId: Type.String({ format: 'uuid' }),
-  fileName: Type.String({ minLength: 1 }),
-  categoryId: Type.String({ format: 'uuid' }),
-  notes: Type.Optional(Type.String()),
-  examinedBy: Type.Optional(Type.String()),
-  examinedAt: Type.String({ format: 'date-time' }),
-  createdAt: Type.String({ format: 'date-time' }),
-});
-
 const medicalRecordCategorySchema = Type.Object({
   id: Type.String({ format: 'uuid' }),
   name: Type.String({ minLength: 1 }),
   slug: Type.String({ minLength: 1 }),
 });
 
+const medicalRecordSchema = Type.Object({
+  id: Type.String({ format: 'uuid' }),
+  userId: Type.String({ format: 'uuid' }),
+  fileId: Type.String({ format: 'uuid' }),
+  fileName: Type.String({ minLength: 1 }),
+  categoryId: Type.String({ format: 'uuid' }),
+  category: Type.Optional(medicalRecordCategorySchema),
+  notes: Type.Optional(Type.String({ minLength: 1 })),
+  examinedBy: Type.Optional(Type.String({ minLength: 1 })),
+  examinedAt: Type.String({ format: 'date-time' }),
+  createdAt: Type.String({ format: 'date-time' }),
+});
+
 const labResultSchema = Type.Object({
   parameterId: Type.String({ minLength: 1 }),
   value: Type.String({ minLength: 1 }),
-  normalMin: Type.Optional(Type.Number()),
-  normalMax: Type.Optional(Type.Number()),
+  normalMin: Type.Optional(Type.Number({ minimum: 0 })),
+  normalMax: Type.Optional(Type.Number({ minimum: 0 })),
 });
 
 type AttachedFile = {
@@ -78,6 +79,10 @@ export async function medicalRoutes(
 
     if (record.examinedBy) {
       dto.examinedBy = record.examinedBy;
+    }
+
+    if (record.category) {
+      dto.category = record.category;
     }
 
     return dto;
@@ -185,8 +190,8 @@ export async function medicalRoutes(
         fileId: Type.String({ format: 'uuid' }),
         fileName: Type.String({ minLength: 1 }),
         categoryId: Type.String({ format: 'uuid' }),
-        notes: Type.String(),
-        examinedBy: Type.String(),
+        notes: Type.Optional(Type.String({ minLength: 1 })),
+        examinedBy: Type.Optional(Type.String({ minLength: 1 })),
         examinedAt: Type.String({ format: 'date-time' }),
         labResults: Type.Optional(Type.Array(labResultSchema)),
       }),

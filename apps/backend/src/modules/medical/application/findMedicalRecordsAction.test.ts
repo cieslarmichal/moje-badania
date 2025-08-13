@@ -42,8 +42,8 @@ describe('FindMedicalRecordsAction', () => {
 
   describe('execute', () => {
     it('returns medical records for existing user', async () => {
-      const userData = Generator.userData();
-      const user = await userRepository.create(userData);
+      const user1 = await userRepository.create(Generator.userData());
+      const user2 = await userRepository.create(Generator.userData());
 
       const categoryData = Generator.medicalRecordCategoryData();
       const category = await medicalRecordCategoryRepository.create(categoryData);
@@ -53,19 +53,19 @@ describe('FindMedicalRecordsAction', () => {
       const fileId3 = Generator.uuid();
 
       const medicalRecordData1 = Generator.medicalRecordData({
-        userId: user.id,
+        userId: user1.id,
         fileId: fileId1,
         categoryId: category.id,
       });
 
       const medicalRecordData2 = Generator.medicalRecordData({
-        userId: user.id,
+        userId: user1.id,
         fileId: fileId2,
         categoryId: category.id,
       });
 
       const medicalRecordData3 = Generator.medicalRecordData({
-        userId: user.id,
+        userId: user2.id,
         fileId: fileId3,
         categoryId: category.id,
       });
@@ -75,19 +75,17 @@ describe('FindMedicalRecordsAction', () => {
       await medicalRecordRepository.create(medicalRecordData3);
 
       const payload: FindMedicalRecordsActionPayload = {
-        userId: user.id,
+        userId: user2.id,
         page: 1,
         pageSize: 10,
       };
 
       const { data, total } = await action.execute(payload);
 
-      expect(data).toHaveLength(3);
-      expect(total).toBe(3);
-      expect(data.every((record) => record.userId === user.id)).toBe(true);
-      expect(data.map((record) => record.fileId)).toContain(fileId1);
-      expect(data.map((record) => record.fileId)).toContain(fileId2);
-      expect(data.map((record) => record.fileId)).toContain(fileId3);
+      expect(data).toHaveLength(1);
+      expect(total).toBe(1);
+      expect(data[0]?.userId).toBe(user2.id);
+      expect(data[0]?.fileId).toBe(fileId3);
     });
 
     it('throws OperationNotValidError when user does not exist', async () => {
