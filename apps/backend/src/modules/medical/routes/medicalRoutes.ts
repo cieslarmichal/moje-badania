@@ -34,8 +34,8 @@ const medicalRecordSchema = Type.Object({
 const labResultSchema = Type.Object({
   parameterId: Type.String({ minLength: 1 }),
   value: Type.String({ minLength: 1 }),
-  normalMin: Type.String({ minLength: 1 }),
-  normalMax: Type.String({ minLength: 1 }),
+  normalMin: Type.Optional(Type.Number()),
+  normalMax: Type.Optional(Type.Number()),
 });
 
 type AttachedFile = {
@@ -179,6 +179,13 @@ export async function medicalRoutes(
 
       const userId = (request as typeof request & { user: { userId: string } }).user.userId;
 
+      // Convert number fields to strings for storage
+      const convertedLabResults = labResults?.map((result) => ({
+        ...result,
+        normalMin: result.normalMin?.toString() ?? null,
+        normalMax: result.normalMax?.toString() ?? null,
+      }));
+
       const medicalRecord = await createMedicalRecordAction.execute({
         userId,
         fileId,
@@ -187,7 +194,7 @@ export async function medicalRoutes(
         notes,
         examinedBy,
         examinedAt: new Date(examinedAt),
-        labResults,
+        labResults: convertedLabResults,
       });
 
       return reply.status(201).send(mapMedicalRecordToResponse(medicalRecord));
