@@ -1,4 +1,4 @@
-import { count, eq } from 'drizzle-orm';
+import { count, eq, ilike } from 'drizzle-orm';
 
 import { UuidService } from '../../../../common/uuid/uuidService.ts';
 import type { Database } from '../../../../infrastructure/database/database.ts';
@@ -70,6 +70,10 @@ export class MedicalRecordRepositoryImpl implements MedicalRecordRepository {
       query.where(eq(medicalRecords.categoryId, params.categoryId));
     }
 
+    if (params.fileName) {
+      query.where(ilike(medicalRecords.fileName, `%${params.fileName}%`));
+    }
+
     const result = await query
       .orderBy(medicalRecords.id)
       .offset((params.page - 1) * params.pageSize)
@@ -120,6 +124,10 @@ export class MedicalRecordRepositoryImpl implements MedicalRecordRepository {
 
     if (params.categoryId) {
       query.where(eq(medicalRecords.categoryId, params.categoryId));
+    }
+
+    if (params.fileName) {
+      query.where(ilike(medicalRecords.fileName, `%${params.fileName}%`));
     }
 
     const result = await query;
@@ -178,6 +186,7 @@ export class MedicalRecordRepositoryImpl implements MedicalRecordRepository {
           id: categoryRecord.id,
           name: categoryRecord.name,
           slug: categoryRecord.slug,
+          priority: categoryRecord.priority,
         },
       };
     }

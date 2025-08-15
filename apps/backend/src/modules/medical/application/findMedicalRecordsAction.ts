@@ -6,6 +6,7 @@ import type { MedicalRecord } from '../domain/types/medicalRecord.ts';
 export interface FindMedicalRecordsActionPayload {
   readonly userId: string;
   readonly categoryId?: string | undefined;
+  readonly fileName?: string | undefined;
   readonly page: number;
   readonly pageSize: number;
 }
@@ -25,7 +26,7 @@ export class FindMedicalRecordsAction {
   }
 
   public async execute(payload: FindMedicalRecordsActionPayload): Promise<FindMedicalRecordsActionResult> {
-    const { userId, categoryId, page, pageSize } = payload;
+    const { userId, categoryId, fileName, page, pageSize } = payload;
 
     const existingUser = await this.userRepository.findById(userId);
 
@@ -40,12 +41,14 @@ export class FindMedicalRecordsAction {
       this.medicalRecordRepository.findMany({
         userId,
         categoryId,
+        fileName,
         page,
         pageSize,
       }),
       this.medicalRecordRepository.count({
         userId,
         categoryId,
+        fileName,
       }),
     ]);
 

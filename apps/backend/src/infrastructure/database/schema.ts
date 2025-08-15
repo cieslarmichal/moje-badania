@@ -1,4 +1,4 @@
-import { boolean, numeric, pgTable, text, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
+import { boolean, numeric, pgTable, text, timestamp, uuid, varchar, integer } from 'drizzle-orm/pg-core';
 
 export const users = pgTable('users', {
   id: uuid('id').primaryKey(),
@@ -33,6 +33,7 @@ export const medicalRecordCategories = pgTable('medical_record_categories', {
   id: uuid('id').primaryKey(),
   name: varchar('name', { length: 255 }).notNull().unique(),
   slug: varchar('slug', { length: 255 }).notNull().unique(),
+  priority: integer('priority').notNull(),
 });
 
 export const medicalRecords = pgTable('medical_records', {

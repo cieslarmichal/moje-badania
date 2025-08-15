@@ -19,6 +19,7 @@ export interface UpdateMedicalRecordData {
 export interface FindManyMedicalRecordsParams {
   readonly userId: string;
   readonly categoryId?: string | undefined;
+  readonly fileName?: string | undefined;
   readonly page: number;
   readonly pageSize: number;
 }
@@ -26,6 +27,7 @@ export interface FindManyMedicalRecordsParams {
 export interface CountMedicalRecordsParams {
   readonly userId: string;
   readonly categoryId?: string | undefined;
+  readonly fileName?: string | undefined;
 }
 
 export interface MedicalRecordRepository {

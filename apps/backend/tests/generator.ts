@@ -191,9 +191,12 @@ export class Generator {
 
     const slug = Generator.slug(name);
 
+    const priority = Generator.number(1, 50);
+
     return {
       name,
       slug,
+      priority,
       ...input,
     };
   }

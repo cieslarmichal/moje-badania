@@ -3,6 +3,7 @@ import type { MedicalRecordCategory } from '../types/medicalRecordCategory.ts';
 export interface CreateMedicalRecordCategoryData {
   readonly name: string;
   readonly slug: string;
+  readonly priority: number;
 }
 
 export interface FindManyMedicalRecordCategoriesParams {

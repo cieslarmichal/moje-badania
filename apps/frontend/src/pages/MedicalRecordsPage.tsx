@@ -58,17 +58,12 @@ const MedicalRecordsPage: React.FC = () => {
           accessToken,
           page,
           pageSize: ITEMS_PER_PAGE,
-          name: search || undefined,
+          fileName: search || undefined,
+          categoryId: categoryId && categoryId !== 'all' ? categoryId : undefined,
         });
 
-        // Filtrujemy po kategorii po stronie frontendu, ponieważ API nie obsługuje tego parametru
-        let filteredRecords = response.data;
-        if (categoryId && categoryId !== 'all') {
-          filteredRecords = response.data.filter((record) => record.categoryId === categoryId);
-        }
-
-        setRecords(filteredRecords);
-        setTotal(categoryId && categoryId !== 'all' ? filteredRecords.length : response.total);
+        setRecords(response.data);
+        setTotal(response.total);
       } catch (error) {
         console.error('Error fetching records:', error);
         toast.error('Błąd podczas pobierania rekordów medycznych');

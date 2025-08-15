@@ -1,4 +1,4 @@
-import { count, desc, ilike, eq } from 'drizzle-orm';
+import { count, ilike, eq, asc } from 'drizzle-orm';
 
 import { UuidService } from '../../../../common/uuid/uuidService.ts';
 import type { Database } from '../../../../infrastructure/database/database.ts';
@@ -25,6 +25,7 @@ export class MedicalRecordCategoryRepositoryImpl implements MedicalRecordCategor
         id: UuidService.generateUuid(),
         name: data.name,
         slug: data.slug,
+        priority: data.priority,
       })
       .returning();
 
@@ -56,7 +57,7 @@ export class MedicalRecordCategoryRepositoryImpl implements MedicalRecordCategor
     const query = this.database.db
       .select()
       .from(medicalRecordCategories)
-      .orderBy(desc(medicalRecordCategories.name))
+      .orderBy(asc(medicalRecordCategories.priority))
       .limit(pageSize)
       .offset(offset);
 
@@ -88,6 +89,7 @@ export class MedicalRecordCategoryRepositoryImpl implements MedicalRecordCategor
       id: dbRecord.id,
       name: dbRecord.name,
       slug: dbRecord.slug,
+      priority: dbRecord.priority,
     };
   }
 }

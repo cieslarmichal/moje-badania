@@ -25,6 +25,7 @@ const medicalRecordCategorySchema = Type.Object({
   id: Type.String({ format: 'uuid' }),
   name: Type.String({ minLength: 1 }),
   slug: Type.String({ minLength: 1 }),
+  priority: Type.Number({ minimum: 0 }),
 });
 
 const medicalRecordSchema = Type.Object({
@@ -226,6 +227,7 @@ export async function medicalRoutes(
         page: Type.Optional(Type.Number({ minimum: 1 })),
         pageSize: Type.Optional(Type.Number({ minimum: 1 })),
         categoryId: Type.Optional(Type.String({ format: 'uuid' })),
+        fileName: Type.Optional(Type.String({ minLength: 1 })),
       }),
       response: {
         200: Type.Object({
@@ -238,13 +240,14 @@ export async function medicalRoutes(
     handler: async (request) => {
       const userId = (request as typeof request & { user: { userId: string } }).user.userId;
 
-      const { page = 1, pageSize = 10, categoryId } = request.query;
+      const { page = 1, pageSize = 10, categoryId, fileName } = request.query;
 
       const { data, total } = await findMedicalRecordsAction.execute({
         userId,
         page,
         pageSize,
         categoryId,
+        fileName,
       });
 
       return {
