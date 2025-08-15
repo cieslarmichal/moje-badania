@@ -225,6 +225,7 @@ export async function medicalRoutes(
       querystring: Type.Object({
         page: Type.Optional(Type.Number({ minimum: 1 })),
         pageSize: Type.Optional(Type.Number({ minimum: 1 })),
+        name: Type.Optional(Type.String({ minLength: 1 })),
       }),
       response: {
         200: Type.Object({
@@ -255,6 +256,7 @@ export async function medicalRoutes(
   fastify.get('/medical-record-categories', {
     schema: {
       querystring: Type.Object({
+        name: Type.Optional(Type.String({ minLength: 1 })),
         page: Type.Optional(Type.Number({ minimum: 1 })),
         pageSize: Type.Optional(Type.Number({ minimum: 1 })),
       }),
@@ -267,11 +269,12 @@ export async function medicalRoutes(
     },
     preHandler: [authenticationMiddleware],
     handler: async (request) => {
-      const { page = 1, pageSize = 10 } = request.query;
+      const { page = 1, pageSize = 10, name } = request.query;
 
       const { data, total } = await findMedicalRecordCategoriesAction.execute({
         page,
         pageSize,
+        name,
       });
 
       return {
