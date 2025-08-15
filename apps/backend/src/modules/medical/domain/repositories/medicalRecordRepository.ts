@@ -18,14 +18,14 @@ export interface UpdateMedicalRecordData {
 
 export interface FindManyMedicalRecordsParams {
   readonly userId: string;
-  readonly categoryId?: string;
+  readonly categoryId?: string | undefined;
   readonly page: number;
   readonly pageSize: number;
 }
 
 export interface CountMedicalRecordsParams {
   readonly userId: string;
-  readonly categoryId?: string;
+  readonly categoryId?: string | undefined;
 }
 
 export interface MedicalRecordRepository {

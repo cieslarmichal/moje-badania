@@ -1,0 +1,51 @@
+export interface MedicalRecordCategory {
+  readonly id: string;
+  readonly name: string;
+  readonly slug: string;
+}
+
+export interface MedicalRecord {
+  readonly id: string;
+  readonly userId: string;
+  readonly fileId: string;
+  readonly fileName: string;
+  readonly categoryId: string;
+  readonly category?: MedicalRecordCategory;
+  readonly notes?: string;
+  readonly examinedBy?: string;
+  readonly examinedAt: string;
+  readonly createdAt: string;
+}
+
+export interface MedicalRecordsResponse {
+  readonly data: MedicalRecord[];
+  readonly total: number;
+}
+
+export interface MedicalRecordCategoriesResponse {
+  readonly data: MedicalRecordCategory[];
+  readonly total: number;
+}
+
+export interface CreateMedicalRecordRequest {
+  readonly fileId: string;
+  readonly fileName: string;
+  readonly categoryId: string;
+  readonly notes?: string;
+  readonly examinedBy?: string;
+  readonly examinedAt: string;
+  readonly labResults?: Array<{
+    readonly parameterId: string;
+    readonly value: string;
+    readonly normalMin?: number;
+    readonly normalMax?: number;
+  }>;
+}
+
+export interface UploadMedicalFileResponse {
+  readonly fileId: string;
+}
+
+export interface DownloadMedicalFileResponse {
+  readonly downloadUrl: string;
+}

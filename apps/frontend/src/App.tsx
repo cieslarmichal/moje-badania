@@ -13,6 +13,7 @@ import VerifyEmailPage from './pages/VerifyEmailPage.tsx';
 import AboutPage from './pages/AboutPage.tsx';
 import PricingPage from './pages/PricingPage.tsx';
 import MyProfilePage from './pages/MyProfilePage.tsx';
+import MedicalRecordsPage from './pages/MedicalRecordsPage.tsx';
 
 const router = createBrowserRouter([
   {
@@ -58,6 +59,14 @@ const router = createBrowserRouter([
       {
         path: '/my-profile',
         element: <MyProfilePage />,
+      },
+      {
+        path: '/medical-records',
+        element: (
+          <PrivateRoute>
+            <MedicalRecordsPage />
+          </PrivateRoute>
+        ),
       },
     ],
   },

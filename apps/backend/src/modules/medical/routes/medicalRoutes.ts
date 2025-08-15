@@ -225,7 +225,7 @@ export async function medicalRoutes(
       querystring: Type.Object({
         page: Type.Optional(Type.Number({ minimum: 1 })),
         pageSize: Type.Optional(Type.Number({ minimum: 1 })),
-        name: Type.Optional(Type.String({ minLength: 1 })),
+        categoryId: Type.Optional(Type.String({ format: 'uuid' })),
       }),
       response: {
         200: Type.Object({
@@ -238,12 +238,13 @@ export async function medicalRoutes(
     handler: async (request) => {
       const userId = (request as typeof request & { user: { userId: string } }).user.userId;
 
-      const { page = 1, pageSize = 10 } = request.query;
+      const { page = 1, pageSize = 10, categoryId } = request.query;
 
       const { data, total } = await findMedicalRecordsAction.execute({
         userId,
         page,
         pageSize,
+        categoryId,
       });
 
       return {
