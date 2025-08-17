@@ -39,7 +39,7 @@ export default function LoginForm() {
 
       updateAccessToken(response.accessToken);
 
-      navigate('/');
+      navigate('/medical-records');
     } catch {
       form.setError('root', {
         message: 'Niepoprawny adres e-mail lub hasło',

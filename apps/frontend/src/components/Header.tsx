@@ -66,7 +66,7 @@ export default function Header() {
 
   return (
     <header className="sticky top-0 z-50 backdrop-blur-md bg-white/80 border-b border-slate-200 shadow-sm transition-shadow duration-300">
-      <div className="px-4 sm:px-6 lg:px-8 py-4 max-w-7xl mx-auto">
+      <div className="px-4 sm:px-6 lg:px-8 py-4">
         <div className="flex items-center justify-between">
           <Link
             to="/"
