@@ -57,6 +57,7 @@ export const MedicalRecordsFilters: React.FC<MedicalRecordsFiltersProps> = ({
                 <SelectItem
                   key={category.id}
                   value={category.id}
+                  className="cursor-pointer hover:bg-gray-100 focus:bg-gray-100"
                 >
                   {category.name}
                 </SelectItem>

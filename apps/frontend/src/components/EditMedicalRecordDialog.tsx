@@ -1,0 +1,237 @@
+import React, { useState, useContext, useEffect } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { Button } from './ui/Button';
+import { Input } from './ui/Input';
+import { Textarea } from './ui/Textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/Select';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/Dialog';
+import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from './ui/Form';
+import { AuthContext } from '../context/AuthContext';
+import { MedicalRecord, MedicalRecordCategory } from '../api/types/medicalRecord';
+import { updateMedicalRecord } from '../api/queries/updateMedicalRecord';
+import { toast } from 'sonner';
+import { format } from 'date-fns';
+
+const updateMedicalRecordSchema = z.object({
+  name: z.string().min(1, 'Nazwa jest wymagana'),
+  categoryId: z.string().min(1, 'Kategoria jest wymagana'),
+  notes: z.string().optional(),
+  examinedBy: z.string().optional(),
+  examinedAt: z.string().min(1, 'Data badania jest wymagana'),
+});
+
+type UpdateMedicalRecordForm = z.infer<typeof updateMedicalRecordSchema>;
+
+interface EditMedicalRecordDialogProps {
+  record: MedicalRecord;
+  categories: MedicalRecordCategory[];
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onRecordUpdated: () => void;
+}
+
+export const EditMedicalRecordDialog: React.FC<EditMedicalRecordDialogProps> = ({
+  record,
+  categories,
+  open,
+  onOpenChange,
+  onRecordUpdated,
+}) => {
+  const { accessToken } = useContext(AuthContext);
+  const [isLoading, setIsLoading] = useState(false);
+
+  const form = useForm<UpdateMedicalRecordForm>({
+    resolver: zodResolver(updateMedicalRecordSchema),
+    defaultValues: {
+      name: '',
+      categoryId: '',
+      notes: '',
+      examinedBy: '',
+      examinedAt: '',
+    },
+  });
+
+  // Update form values when record changes
+  useEffect(() => {
+    if (record && open) {
+      form.reset({
+        name: record.name,
+        categoryId: record.categoryId,
+        notes: record.notes || '',
+        examinedBy: record.examinedBy || '',
+        examinedAt: format(new Date(record.examinedAt), 'yyyy-MM-dd'),
+      });
+    }
+  }, [record, open, form]);
+
+  const onSubmit = async (data: UpdateMedicalRecordForm) => {
+    if (!accessToken) {
+      toast.error('Brak tokena autoryzacji');
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      await updateMedicalRecord({
+        accessToken,
+        recordId: record.id,
+        name: data.name,
+        categoryId: data.categoryId,
+        notes: data.notes || undefined,
+        examinedBy: data.examinedBy || undefined,
+        examinedAt: new Date(data.examinedAt).toISOString(),
+      });
+
+      toast.success('Rekord medyczny został zaktualizowany pomyślnie');
+      onOpenChange(false);
+      onRecordUpdated();
+    } catch (error) {
+      console.error('Error updating medical record:', error);
+      toast.error('Błąd podczas aktualizacji rekordu medycznego');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+    >
+      <DialogContent className="sm:max-w-[425px]">
+        <DialogHeader>
+          <DialogTitle>Edytuj rekord medyczny</DialogTitle>
+        </DialogHeader>
+        <Form {...form}>
+          <form
+            onSubmit={form.handleSubmit(onSubmit)}
+            className="space-y-4"
+          >
+            <FormField
+              control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Nazwa rekordu</FormLabel>
+                  <FormControl>
+                    <Input
+                      placeholder="np. Badanie krwi, RTG klatki piersiowej"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="categoryId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Kategoria</FormLabel>
+                  <Select
+                    onValueChange={field.onChange}
+                    value={field.value}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Wybierz kategorię" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {categories.map((category) => (
+                        <SelectItem
+                          key={category.id}
+                          value={category.id}
+                          className="cursor-pointer hover:bg-gray-100 focus:bg-gray-100"
+                        >
+                          {category.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="examinedAt"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Data badania</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="date"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="examinedBy"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>
+                    Wykonujący badanie<span className="text-muted-foreground font-normal">(opcjonalnie)</span>
+                  </FormLabel>
+                  <FormControl>
+                    <Input
+                      placeholder="Dr Jan Kowalski"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="notes"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>
+                    Notatki<span className="text-muted-foreground font-normal">(opcjonalnie)</span>
+                  </FormLabel>
+                  <FormControl>
+                    <Textarea
+                      placeholder="Dodatkowe uwagi..."
+                      className="resize-none"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <div className="flex justify-end space-x-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => onOpenChange(false)}
+              >
+                Anuluj
+              </Button>
+              <Button
+                type="submit"
+                disabled={isLoading}
+              >
+                {isLoading ? 'Aktualizowanie...' : 'Zaktualizuj rekord'}
+              </Button>
+            </div>
+          </form>
+        </Form>
+      </DialogContent>
+    </Dialog>
+  );
+};

@@ -3,7 +3,7 @@ import type { MedicalRecord } from '../types/medicalRecord.ts';
 export interface CreateMedicalRecordData {
   readonly userId: string;
   readonly fileId: string;
-  readonly fileName: string;
+  readonly name: string;
   readonly categoryId: string;
   readonly notes?: string | undefined;
   readonly examinedBy?: string | undefined;
@@ -19,7 +19,7 @@ export interface UpdateMedicalRecordData {
 export interface FindManyMedicalRecordsParams {
   readonly userId: string;
   readonly categoryId?: string | undefined;
-  readonly fileName?: string | undefined;
+  readonly name?: string | undefined;
   readonly page: number;
   readonly pageSize: number;
 }
@@ -27,7 +27,7 @@ export interface FindManyMedicalRecordsParams {
 export interface CountMedicalRecordsParams {
   readonly userId: string;
   readonly categoryId?: string | undefined;
-  readonly fileName?: string | undefined;
+  readonly name?: string | undefined;
 }
 
 export interface MedicalRecordRepository {

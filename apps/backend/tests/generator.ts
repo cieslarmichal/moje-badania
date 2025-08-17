@@ -205,7 +205,7 @@ export class Generator {
     input: Partial<CreateMedicalRecordData> & { userId: string; fileId: string; categoryId: string },
   ): CreateMedicalRecordData {
     return {
-      fileName: Generator.fileName(),
+      name: Generator.word(),
       notes: Generator.sentences(2),
       examinedAt: Generator.pastDate(),
       examinedBy: Generator.firstName() + ' ' + Generator.lastName(),

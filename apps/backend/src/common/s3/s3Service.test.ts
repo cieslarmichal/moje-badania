@@ -26,6 +26,7 @@ describe('S3Service', () => {
     s3Service = new S3Service(s3Client, config.aws.bucketName);
     s3TestUtils = new S3TestUtils(s3Client);
 
+    await s3TestUtils.deleteBucket(config.aws.bucketName);
     await s3TestUtils.createBucket(config.aws.bucketName);
   });
 

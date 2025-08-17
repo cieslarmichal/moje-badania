@@ -10,7 +10,7 @@ import { type MedicalRecord } from '../domain/types/medicalRecord.ts';
 export interface CreateMedicalRecordActionPayload {
   readonly userId: string;
   readonly fileId: string;
-  readonly fileName: string;
+  readonly name: string;
   readonly categoryId: string;
   readonly notes?: string | undefined;
   readonly examinedBy?: string | undefined;
@@ -43,13 +43,13 @@ export class CreateMedicalRecordAction {
   }
 
   public async execute(payload: CreateMedicalRecordActionPayload): Promise<MedicalRecord> {
-    const { userId, fileId, fileName, categoryId, notes, examinedAt, examinedBy, labResults } = payload;
+    const { userId, fileId, name, categoryId, notes, examinedAt, examinedBy, labResults } = payload;
 
     this.loggerService.debug({
       message: 'Creating medical record...',
       userId,
       fileId,
-      fileName,
+      name,
       categoryId,
       labResultsCount: labResults?.length || 0,
     });
@@ -103,7 +103,7 @@ export class CreateMedicalRecordAction {
     const medicalRecord = await this.medicalRecordRepository.create({
       userId,
       fileId,
-      fileName,
+      name,
       categoryId,
       notes,
       examinedAt,

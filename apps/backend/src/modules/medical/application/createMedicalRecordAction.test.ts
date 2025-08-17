@@ -64,6 +64,7 @@ describe('CreateMedicalRecordAction', () => {
     await database.db.delete(medicalRecords);
     await database.db.delete(medicalRecordCategories);
     await database.db.delete(users);
+    await s3TestUtils.deleteBucket(config.aws.bucketName);
     await s3TestUtils.createBucket(config.aws.bucketName);
   });
   afterEach(async () => {
@@ -82,7 +83,7 @@ describe('CreateMedicalRecordAction', () => {
       const user = await userRepository.create(userData);
 
       const fileId = Generator.uuid();
-      const fileName = 'test-file.pdf';
+      const name = Generator.word();
       const objectKey = `users/${user.id}/${fileId}`;
 
       await s3TestUtils.uploadObject(config.aws.bucketName, objectKey, sampleFilePath, 'image/jpeg');
@@ -93,7 +94,7 @@ describe('CreateMedicalRecordAction', () => {
       const medicalRecordData = Generator.medicalRecordData({
         userId: user.id,
         fileId,
-        fileName,
+        name,
         categoryId: category.id,
       });
 
@@ -103,7 +104,7 @@ describe('CreateMedicalRecordAction', () => {
       expect(result.id).toBeDefined();
       expect(result.userId).toBe(medicalRecordData.userId);
       expect(result.fileId).toBe(medicalRecordData.fileId);
-      expect(result.fileName).toBe(medicalRecordData.fileName);
+      expect(result.name).toBe(medicalRecordData.name);
       expect(result.categoryId).toBe(medicalRecordData.categoryId);
       expect(result.notes).toBe(medicalRecordData.notes);
       expect(result.examinedAt).toEqual(medicalRecordData.examinedAt);
@@ -152,7 +153,7 @@ describe('CreateMedicalRecordAction', () => {
       const category = await medicalRecordCategoryRepository.create(categoryData);
 
       const fileId = Generator.uuid();
-      const fileName = 'test-file.pdf';
+      const name = Generator.word();
       const objectKey = `users/${user.id}/${fileId}`;
 
       await s3TestUtils.uploadObject(config.aws.bucketName, objectKey, sampleFilePath, 'image/jpeg');
@@ -160,7 +161,7 @@ describe('CreateMedicalRecordAction', () => {
       const medicalRecordData = Generator.medicalRecordData({
         userId: user.id,
         fileId,
-        fileName,
+        name,
         categoryId: category.id,
       });
 

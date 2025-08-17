@@ -5,20 +5,20 @@ type GetMedicalRecordsRequest = {
   accessToken: string;
   page?: number;
   pageSize?: number;
-  fileName?: string;
+  name?: string;
   categoryId?: string;
 };
 
 export const getMedicalRecords = async (input: GetMedicalRecordsRequest): Promise<MedicalRecordsResponse> => {
-  const { accessToken, page = 1, pageSize = 10, fileName, categoryId } = input;
+  const { accessToken, page = 1, pageSize = 10, name, categoryId } = input;
 
   const params = new URLSearchParams({
     page: page.toString(),
     pageSize: pageSize.toString(),
   });
 
-  if (fileName) {
-    params.append('fileName', fileName);
+  if (name) {
+    params.append('name', name);
   }
 
   if (categoryId && categoryId !== 'all') {

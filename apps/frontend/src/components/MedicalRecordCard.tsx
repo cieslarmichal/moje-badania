@@ -1,21 +1,27 @@
-import React, { useContext } from 'react';
+import React, { useContext, useState } from 'react';
 import { format } from 'date-fns';
 import { pl } from 'date-fns/locale';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/Card';
 import { Button } from './ui/Button';
 import { Badge } from './ui/Badge';
-import { MedicalRecord } from '../api/types/medicalRecord';
+import { MedicalRecord, MedicalRecordCategory } from '../api/types/medicalRecord';
 import { AuthContext } from '../context/AuthContext';
 import { downloadMedicalFile } from '../api/queries/downloadMedicalFile';
+import { EditMedicalRecordDialog } from './EditMedicalRecordDialog';
+import { DeleteMedicalRecordDialog } from './DeleteMedicalRecordDialog';
 import { toast } from 'sonner';
-import { Download, FileText, Calendar, User } from 'lucide-react';
+import { Download, FileText, Calendar, User, Edit, Trash2 } from 'lucide-react';
 
 interface MedicalRecordCardProps {
   record: MedicalRecord;
+  categories: MedicalRecordCategory[];
+  onRecordUpdated: () => void;
 }
 
-export const MedicalRecordCard: React.FC<MedicalRecordCardProps> = ({ record }) => {
+export const MedicalRecordCard: React.FC<MedicalRecordCardProps> = ({ record, categories, onRecordUpdated }) => {
   const { accessToken } = useContext(AuthContext);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
   const handleDownload = async () => {
     if (!accessToken) {
@@ -38,56 +44,89 @@ export const MedicalRecordCard: React.FC<MedicalRecordCardProps> = ({ record }) 
   };
 
   return (
-    <Card className="h-full">
-      <CardHeader className="pb-3">
-        <div className="flex items-start justify-between">
-          <CardTitle className="text-lg flex items-center gap-2">
-            <FileText className="h-5 w-5" />
-            {record.fileName}
-          </CardTitle>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleDownload}
-            className="flex items-center gap-1"
-          >
-            <Download className="h-4 w-4" />
-            Pobierz
-          </Button>
-        </div>
-        {record.category && (
-          <Badge
-            variant="secondary"
-            className="w-fit"
-          >
-            {record.category.name}
-          </Badge>
-        )}
-      </CardHeader>
-      <CardContent className="space-y-3">
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Calendar className="h-4 w-4" />
-          <span>Badanie: {format(new Date(record.examinedAt), 'dd MMMM yyyy', { locale: pl })}</span>
-        </div>
-
-        {record.examinedBy && (
+    <>
+      <Card className="h-full">
+        <CardHeader className="pb-3">
+          <div className="flex items-start justify-between gap-2">
+            <CardTitle className="text-lg flex items-center gap-2 min-w-0 flex-1">
+              <FileText className="h-5 w-5 flex-shrink-0" />
+              <span className="truncate">{record.name}</span>
+            </CardTitle>
+            <div className="flex items-center gap-1 flex-shrink-0">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleDownload}
+                className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground hover:bg-muted"
+                title="Pobierz plik"
+              >
+                <Download className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setEditDialogOpen(true)}
+                className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground hover:bg-muted"
+                title="Edytuj rekord"
+              >
+                <Edit className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setDeleteDialogOpen(true)}
+                className="h-8 w-8 p-0 text-muted-foreground hover:text-muted-foreground hover:bg-muted/50"
+                title="Usuń rekord"
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+          {record.category && (
+            <Badge
+              variant="secondary"
+              className="w-fit"
+            >
+              {record.category.name}
+            </Badge>
+          )}
+        </CardHeader>
+        <CardContent className="space-y-3">
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <User className="h-4 w-4" />
-            <span>Badający: {record.examinedBy}</span>
+            <Calendar className="h-4 w-4" />
+            <span>Badanie: {format(new Date(record.examinedAt), 'dd MMMM yyyy', { locale: pl })}</span>
           </div>
-        )}
 
-        {record.notes && (
-          <div className="text-sm">
-            <p className="text-muted-foreground mb-1">Notatki:</p>
-            <p className="text-foreground">{record.notes}</p>
-          </div>
-        )}
+          {record.examinedBy && (
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <User className="h-4 w-4" />
+              <span>Wykonujący badanie: {record.examinedBy}</span>
+            </div>
+          )}
 
-        <div className="text-xs text-muted-foreground pt-2 border-t">
-          Dodano: {format(new Date(record.createdAt), 'dd.MM.yyyy HH:mm', { locale: pl })}
-        </div>
-      </CardContent>
-    </Card>
+          {record.notes && (
+            <div className="text-sm">
+              <p className="text-muted-foreground mb-1">Notatki:</p>
+              <p className="text-foreground">{record.notes}</p>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <EditMedicalRecordDialog
+        record={record}
+        categories={categories}
+        open={editDialogOpen}
+        onOpenChange={setEditDialogOpen}
+        onRecordUpdated={onRecordUpdated}
+      />
+
+      <DeleteMedicalRecordDialog
+        record={record}
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        onRecordDeleted={onRecordUpdated}
+      />
+    </>
   );
 };

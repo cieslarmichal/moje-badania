@@ -40,6 +40,7 @@ describe('DeleteUserAction', () => {
     deleteUserAction = new DeleteUserAction(userRepository, loggerService, s3Service);
 
     await database.db.delete(users);
+    await s3TestUtils.deleteBucket(config.aws.bucketName);
     await s3TestUtils.createBucket(config.aws.bucketName);
   });
   afterEach(async () => {

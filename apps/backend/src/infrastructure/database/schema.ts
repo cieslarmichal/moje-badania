@@ -44,8 +44,8 @@ export const medicalRecords = pgTable('medical_records', {
   categoryId: uuid('category_id')
     .notNull()
     .references(() => medicalRecordCategories.id, { onDelete: 'restrict' }),
+  name: varchar('name', { length: 255 }).notNull(),
   fileId: uuid('file_id').notNull().unique(),
-  fileName: varchar('file_name', { length: 255 }).notNull(),
   notes: text('notes'),
   examinedBy: varchar('examined_by', { length: 64 }),
   examinedAt: timestamp('examined_at').notNull(),

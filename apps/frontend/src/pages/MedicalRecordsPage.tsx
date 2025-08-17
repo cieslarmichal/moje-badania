@@ -58,7 +58,7 @@ const MedicalRecordsPage: React.FC = () => {
           accessToken,
           page,
           pageSize: ITEMS_PER_PAGE,
-          fileName: search || undefined,
+          name: search || undefined,
           categoryId: categoryId && categoryId !== 'all' ? categoryId : undefined,
         });
 
@@ -94,6 +94,10 @@ const MedicalRecordsPage: React.FC = () => {
   }, [currentPage, accessToken, debouncedSearchTerm, selectedCategory, fetchRecords]);
 
   const handleRecordAdded = () => {
+    fetchRecords(currentPage, debouncedSearchTerm, selectedCategory);
+  };
+
+  const handleRecordUpdated = () => {
     fetchRecords(currentPage, debouncedSearchTerm, selectedCategory);
   };
 
@@ -174,6 +178,8 @@ const MedicalRecordsPage: React.FC = () => {
                 <MedicalRecordCard
                   key={record.id}
                   record={record}
+                  categories={categories}
+                  onRecordUpdated={handleRecordUpdated}
                 />
               ))}
             </div>

@@ -62,7 +62,7 @@ export class MedicalRecordCategoryRepositoryImpl implements MedicalRecordCategor
       .offset(offset);
 
     if (name) {
-      query.where(ilike(medicalRecordCategories.name, `%${name}%`));
+      query.where(ilike(medicalRecordCategories.name, `${name}%`));
     }
 
     const records = await query;
@@ -76,7 +76,7 @@ export class MedicalRecordCategoryRepositoryImpl implements MedicalRecordCategor
     const query = this.database.db.select({ count: count() }).from(medicalRecordCategories);
 
     if (name) {
-      query.where(ilike(medicalRecordCategories.name, `%${name}%`));
+      query.where(ilike(medicalRecordCategories.name, `${name}%`));
     }
 
     const result = await query;

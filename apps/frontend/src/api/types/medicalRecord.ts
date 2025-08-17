@@ -8,7 +8,7 @@ export interface MedicalRecord {
   readonly id: string;
   readonly userId: string;
   readonly fileId: string;
-  readonly fileName: string;
+  readonly name: string;
   readonly categoryId: string;
   readonly category?: MedicalRecordCategory;
   readonly notes?: string;
@@ -29,7 +29,7 @@ export interface MedicalRecordCategoriesResponse {
 
 export interface CreateMedicalRecordRequest {
   readonly fileId: string;
-  readonly fileName: string;
+  readonly name: string;
   readonly categoryId: string;
   readonly notes?: string;
   readonly examinedBy?: string;
@@ -40,6 +40,14 @@ export interface CreateMedicalRecordRequest {
     readonly normalMin?: number;
     readonly normalMax?: number;
   }>;
+}
+
+export interface UpdateMedicalRecordRequest {
+  readonly name: string;
+  readonly categoryId: string;
+  readonly notes?: string;
+  readonly examinedBy?: string;
+  readonly examinedAt: string;
 }
 
 export interface UploadMedicalFileResponse {

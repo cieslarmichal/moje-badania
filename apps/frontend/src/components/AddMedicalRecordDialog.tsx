@@ -17,6 +17,7 @@ import { format } from 'date-fns';
 
 const createMedicalRecordSchema = z.object({
   file: z.instanceof(File, { message: 'Plik jest wymagany' }),
+  name: z.string().min(1, 'Nazwa jest wymagana'),
   categoryId: z.string().min(1, 'Kategoria jest wymagana'),
   notes: z.string().optional(),
   examinedBy: z.string().optional(),
@@ -38,6 +39,7 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
   const form = useForm<CreateMedicalRecordForm>({
     resolver: zodResolver(createMedicalRecordSchema),
     defaultValues: {
+      name: '',
       categoryId: '',
       notes: '',
       examinedBy: '',
@@ -53,7 +55,6 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
 
     setIsLoading(true);
     try {
-      // Najpierw wgrywamy plik
       const uploadResponse = await uploadMedicalFile({
         accessToken,
         file: data.file,
@@ -63,7 +64,7 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
       await createMedicalRecord({
         accessToken,
         fileId: uploadResponse.fileId,
-        fileName: data.file.name,
+        name: data.name,
         categoryId: data.categoryId,
         notes: data.notes || undefined,
         examinedBy: data.examinedBy || undefined,
@@ -101,25 +102,74 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
           >
             <FormField
               control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Nazwa rekordu</FormLabel>
+                  <FormControl>
+                    <Input
+                      placeholder="np. Badanie krwi, RTG klatki piersiowej"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
               name="file"
               render={({ field: { onChange, ...field } }) => (
                 <FormItem>
                   <FormLabel>Plik</FormLabel>
                   <FormControl>
-                    <Input
-                      type="file"
-                      accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) {
-                          onChange(file);
-                        }
-                      }}
-                      name={field.name}
-                      ref={field.ref}
-                      onBlur={field.onBlur}
-                      disabled={field.disabled}
-                    />
+                    <div>
+                      <div className="flex items-center gap-4">
+                        <label
+                          htmlFor="medical-file"
+                          className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg cursor-pointer hover:bg-blue-700 transition-colors duration-200 shadow-sm"
+                        >
+                          Wybierz plik
+                        </label>
+                        <span className="text-sm text-gray-600 flex-1">
+                          {form.watch('file')?.name || 'Nie wybrano pliku'}
+                        </span>
+                      </div>
+                      <Input
+                        id="medical-file"
+                        type="file"
+                        accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) {
+                            const allowedTypes = [
+                              'application/pdf',
+                              'image/jpeg',
+                              'image/jpg',
+                              'image/png',
+                              'application/msword',
+                              'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                            ];
+                            if (allowedTypes.includes(file.type)) {
+                              onChange(file);
+                              form.clearErrors('file');
+                            } else {
+                              form.setError('file', {
+                                type: 'manual',
+                                message: 'Niepoprawny typ pliku. Dozwolone: PDF, JPG, PNG, DOC, DOCX',
+                              });
+                            }
+                          }
+                        }}
+                        name={field.name}
+                        ref={field.ref}
+                        onBlur={field.onBlur}
+                        disabled={field.disabled}
+                      />
+                      <p className="text-xs text-gray-500 mt-2">Dozwolone formaty: PDF, JPG, PNG, DOC, DOCX</p>
+                    </div>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -146,6 +196,7 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
                         <SelectItem
                           key={category.id}
                           value={category.id}
+                          className="cursor-pointer hover:bg-gray-100 focus:bg-gray-100"
                         >
                           {category.name}
                         </SelectItem>
@@ -179,10 +230,12 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
               name="examinedBy"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Badający (opcjonalnie)</FormLabel>
+                  <FormLabel>
+                    Wykonujący badanie<span className="text-muted-foreground font-normal">(opcjonalnie)</span>
+                  </FormLabel>
                   <FormControl>
                     <Input
-                      placeholder="Dr Jan Kowalski"
+                      placeholder="Diagnostyka"
                       {...field}
                     />
                   </FormControl>
@@ -196,7 +249,9 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
               name="notes"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Notatki (opcjonalnie)</FormLabel>
+                  <FormLabel>
+                    Notatki<span className="text-muted-foreground font-normal">(opcjonalnie)</span>
+                  </FormLabel>
                   <FormControl>
                     <Textarea
                       placeholder="Dodatkowe uwagi..."

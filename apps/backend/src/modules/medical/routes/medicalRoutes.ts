@@ -32,7 +32,7 @@ const medicalRecordSchema = Type.Object({
   id: Type.String({ format: 'uuid' }),
   userId: Type.String({ format: 'uuid' }),
   fileId: Type.String({ format: 'uuid' }),
-  fileName: Type.String({ minLength: 1 }),
+  name: Type.String({ minLength: 1 }),
   categoryId: Type.String({ format: 'uuid' }),
   category: Type.Optional(medicalRecordCategorySchema),
   notes: Type.Optional(Type.String({ minLength: 1 })),
@@ -68,7 +68,7 @@ export async function medicalRoutes(
       id: record.id,
       userId: record.userId,
       fileId: record.fileId,
-      fileName: record.fileName,
+      name: record.name,
       categoryId: record.categoryId,
       examinedAt: record.examinedAt.toISOString(),
       createdAt: record.createdAt.toISOString(),
@@ -189,7 +189,7 @@ export async function medicalRoutes(
     schema: {
       body: Type.Object({
         fileId: Type.String({ format: 'uuid' }),
-        fileName: Type.String({ minLength: 1 }),
+        name: Type.String({ minLength: 1 }),
         categoryId: Type.String({ format: 'uuid' }),
         notes: Type.Optional(Type.String({ minLength: 1 })),
         examinedBy: Type.Optional(Type.String({ minLength: 1 })),
@@ -202,14 +202,14 @@ export async function medicalRoutes(
     },
     preHandler: [authenticationMiddleware],
     handler: async (request, reply) => {
-      const { fileId, fileName, categoryId, notes, examinedAt, examinedBy, labResults } = request.body;
+      const { fileId, name, categoryId, notes, examinedAt, examinedBy, labResults } = request.body;
 
       const userId = (request as typeof request & { user: { userId: string } }).user.userId;
 
       const medicalRecord = await createMedicalRecordAction.execute({
         userId,
         fileId,
-        fileName,
+        name,
         categoryId,
         notes,
         examinedBy,
@@ -227,7 +227,7 @@ export async function medicalRoutes(
         page: Type.Optional(Type.Number({ minimum: 1 })),
         pageSize: Type.Optional(Type.Number({ minimum: 1 })),
         categoryId: Type.Optional(Type.String({ format: 'uuid' })),
-        fileName: Type.Optional(Type.String({ minLength: 1 })),
+        name: Type.Optional(Type.String({ minLength: 1 })),
       }),
       response: {
         200: Type.Object({
@@ -240,14 +240,14 @@ export async function medicalRoutes(
     handler: async (request) => {
       const userId = (request as typeof request & { user: { userId: string } }).user.userId;
 
-      const { page = 1, pageSize = 10, categoryId, fileName } = request.query;
+      const { page = 1, pageSize = 10, categoryId, name } = request.query;
 
       const { data, total } = await findMedicalRecordsAction.execute({
         userId,
         page,
         pageSize,
         categoryId,
-        fileName,
+        name,
       });
 
       return {

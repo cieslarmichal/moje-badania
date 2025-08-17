@@ -1,4 +1,4 @@
-import { count, eq, ilike } from 'drizzle-orm';
+import { count, eq, ilike, desc } from 'drizzle-orm';
 
 import { UuidService } from '../../../../common/uuid/uuidService.ts';
 import type { Database } from '../../../../infrastructure/database/database.ts';
@@ -26,7 +26,7 @@ export class MedicalRecordRepositoryImpl implements MedicalRecordRepository {
         id: UuidService.generateUuid(),
         userId: data.userId,
         fileId: data.fileId,
-        fileName: data.fileName,
+        name: data.name,
         categoryId: data.categoryId,
         notes: data.notes,
         examinedAt: data.examinedAt,
@@ -70,12 +70,12 @@ export class MedicalRecordRepositoryImpl implements MedicalRecordRepository {
       query.where(eq(medicalRecords.categoryId, params.categoryId));
     }
 
-    if (params.fileName) {
-      query.where(ilike(medicalRecords.fileName, `%${params.fileName}%`));
+    if (params.name) {
+      query.where(ilike(medicalRecords.name, `${params.name}%`));
     }
 
     const result = await query
-      .orderBy(medicalRecords.id)
+      .orderBy(desc(medicalRecords.examinedAt))
       .offset((params.page - 1) * params.pageSize)
       .limit(params.pageSize);
 
@@ -126,8 +126,8 @@ export class MedicalRecordRepositoryImpl implements MedicalRecordRepository {
       query.where(eq(medicalRecords.categoryId, params.categoryId));
     }
 
-    if (params.fileName) {
-      query.where(ilike(medicalRecords.fileName, `%${params.fileName}%`));
+    if (params.name) {
+      query.where(ilike(medicalRecords.name, `${params.name}%`));
     }
 
     const result = await query;
@@ -140,7 +140,7 @@ export class MedicalRecordRepositoryImpl implements MedicalRecordRepository {
       id: dbRecord.id,
       userId: dbRecord.userId,
       fileId: dbRecord.fileId,
-      fileName: dbRecord.fileName,
+      name: dbRecord.name,
       categoryId: dbRecord.categoryId,
       examinedAt: dbRecord.examinedAt,
       createdAt: dbRecord.createdAt,
@@ -165,7 +165,7 @@ export class MedicalRecordRepositoryImpl implements MedicalRecordRepository {
       id: dbRecord.id,
       userId: dbRecord.userId,
       fileId: dbRecord.fileId,
-      fileName: dbRecord.fileName,
+      name: dbRecord.name,
       categoryId: dbRecord.categoryId,
       examinedAt: dbRecord.examinedAt,
       createdAt: dbRecord.createdAt,
