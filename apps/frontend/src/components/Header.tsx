@@ -1,125 +1,117 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Button } from './ui/Button';
 import { useContext } from 'react';
 import { AuthContext } from '../context/AuthContext';
 import { cn } from '../lib/utils';
+import { FileText, Activity, Heart, LogIn, User, LogOut } from 'lucide-react';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/Tooltip';
+import {
+  Menubar,
+  MenubarContent,
+  MenubarItem,
+  MenubarMenu,
+  MenubarSeparator,
+  MenubarTrigger,
+} from '@/components/ui/Menubar';
 
-const navItems = [
-  { name: 'Subskrypcja', href: '/pricing' },
-  { name: 'O nas', href: '/about' },
+const appSections = [
+  { name: 'Dokumenty', href: '/documents', icon: FileText },
+  { name: 'Analiza krwi', href: '/blood-analysis', icon: Activity },
+  { name: 'Profilaktyka', href: '/prevention', icon: Heart },
 ];
 
-const authenticatedNavItems = [{ name: 'Moje badania', href: '/medical-records' }];
-
 export default function Header() {
-  const { userData, userDataInitialized } = useContext(AuthContext);
-  const navigate = useNavigate();
+  const { userData } = useContext(AuthContext);
   const location = useLocation();
+  const navigate = useNavigate();
 
-  const renderedAuthSection = !userDataInitialized ? (
-    <div className="flex items-center gap-2">
-      <div className="h-4 w-20 bg-slate-200 animate-pulse rounded"></div>
-      <div className="h-8 w-24 bg-slate-200 animate-pulse rounded"></div>
-    </div>
-  ) : userData ? (
-    <div className="flex items-center gap-3">
-      <Button
-        variant="link"
-        size="sm"
-        onClick={() => navigate('/my-profile')}
-        className={cn(
-          'px-4 py-2 text-sm text-slate-600',
-          location.pathname === '/my-profile' && 'text-teal-500 font-medium',
-        )}
-      >
-        Moje konto
-      </Button>
-      <Button
-        variant="link"
-        size="sm"
-        onClick={() => navigate('/logout')}
-        className="px-4 py-2 text-sm text-slate-600"
-      >
-        Wyloguj
-      </Button>
-    </div>
-  ) : (
-    <div className="flex items-center gap-3">
-      <Button
-        variant="link"
-        size="sm"
-        onClick={() => navigate('/login')}
-        className="px-4 py-2 text-sm text-slate-600"
-      >
-        Zaloguj się
-      </Button>
-      <Button
-        size="sm"
-        onClick={() => navigate('/login?tab=register')}
-        className="text-sm px-5 py-2 hover:from-teal-700 hover:to-emerald-600
-             transition-all duration-300 transform hover:scale-105 font-semibold text-white rounded-md"
-      >
-        Zarejestruj się
-      </Button>
-    </div>
-  );
+  const initial = (userData?.email?.[0] || 'U').toUpperCase();
 
   return (
-    <header className="sticky top-0 z-50 backdrop-blur-md bg-white/80 border-b border-slate-200 shadow-sm transition-shadow duration-300">
-      <div className="px-4 sm:px-6 lg:px-8 py-4">
-        <div className="flex items-center justify-between">
-          <Link
-            to="/"
-            className="flex items-center gap-3 group"
-          >
-            <div className="h-9 w-9 bg-gradient-to-br from-teal-600 to-emerald-600 rounded-lg flex items-center justify-center shadow-md group-hover:scale-105 transition-transform">
-              <span className="text-white font-bold text-lg">M</span>
-            </div>
-            <h1 className="text-xl sm:text-2xl font-extrabold text-slate-800 tracking-tight">Moje Badania</h1>
-          </Link>
+    <header className="sticky top-0 z-50 bg-white border-b border-slate-200 shadow-sm">
+      <div className="flex items-center justify-between px-4 sm:px-6 lg:px-8 py-2">
+        <Link
+          to="/"
+          className="flex items-center gap-2"
+        >
+          <div className="h-9 w-9 bg-gradient-to-br from-teal-600 to-emerald-600 rounded-lg flex items-center justify-center shadow-md">
+            <span className="text-white font-bold text-lg">M</span>
+          </div>
+          <span className="hidden sm:block text-xl font-bold text-slate-800">Moje Badania</span>
+        </Link>
 
-          <div className="flex items-center gap-4 sm:gap-6">
-            <nav className="hidden md:flex items-center gap-2">
-              {/* Public navigation */}
-              {navItems.map((item) => (
-                <Button
-                  key={item.href}
-                  variant="link"
-                  size="sm"
-                  onClick={() => navigate(item.href)}
-                  className={cn(
-                    'relative px-4 py-2 text-sm font-medium text-slate-600 hover:text-teal-700 rounded-md transition-colors',
-                    location.pathname === item.href && 'text-teal-500 font-medium',
-                  )}
-                >
-                  {item.name}
-                </Button>
-              ))}
-
-              {/* Authenticated navigation - only show for logged in users */}
-              {userData && (
-                <>
-                  <div className="w-px h-5 bg-slate-300 mx-2" />
-                  {authenticatedNavItems.map((item) => (
-                    <Button
-                      key={item.href}
-                      variant="link"
-                      size="sm"
+        <nav className="flex-1 flex justify-center gap-1">
+          <TooltipProvider>
+            {appSections.map((item) => {
+              const isActive = location.pathname === item.href;
+              return (
+                <Tooltip key={item.href}>
+                  <TooltipTrigger asChild>
+                    <button
                       onClick={() => navigate(item.href)}
+                      aria-current={isActive ? 'page' : undefined}
                       className={cn(
-                        'relative px-4 py-2 text-sm font-medium text-slate-600 hover:text-teal-700 rounded-md transition-colors',
-                        location.pathname === item.href && 'text-teal-700 font-semibold',
+                        'relative h-12 w-32 sm:w-40 md:w-48 rounded-lg flex flex-col items-center justify-center cursor-pointer',
+                        'text-slate-500 hover:text-teal-600 hover:bg-slate-100 transition-colors',
+                        isActive && 'text-teal-600',
                       )}
                     >
-                      {item.name}
-                    </Button>
-                  ))}
-                </>
-              )}
-            </nav>
+                      <item.icon className="h-8 w-8" />
+                      {isActive && (
+                        <span className="absolute -bottom-[1px] left-1/2 -translate-x-1/2 w-16 sm:w-20 md:w-24 h-1 bg-teal-600 rounded-full" />
+                      )}
+                      <span className="sr-only">{item.name}</span>
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom">{item.name}</TooltipContent>
+                </Tooltip>
+              );
+            })}
+          </TooltipProvider>
+        </nav>
 
-            {renderedAuthSection}
-          </div>
+        <div className="flex items-center gap-3">
+          {userData ? (
+            <Menubar className="rounded-none space-x-0 border-none data-[state=open]:!bg-none">
+              <MenubarMenu>
+                <MenubarTrigger
+                  omitOpenBg
+                  className="h-10 w-10 rounded-full overflow-hidden bg-slate-200 ring-1 ring-slate-300 hover:ring-teal-500 transition p-0 cursor-pointer"
+                >
+                  <span className="h-full w-full flex items-center justify-center text-sm font-semibold text-slate-700">
+                    {initial}
+                  </span>
+                </MenubarTrigger>
+                <MenubarContent>
+                  <MenubarItem
+                    onClick={() => {
+                      navigate('/my-profile');
+                    }}
+                    className="pt-2 hover:text-primary cursor-pointer flex items-center gap-2"
+                  >
+                    <User className="h-4 w-4" />
+                    Mój profil
+                  </MenubarItem>
+                  <MenubarSeparator />
+                  <MenubarItem
+                    onClick={() => {
+                      navigate('/logout');
+                    }}
+                    className="pt-2 hover:text-primary cursor-pointer flex items-center gap-2"
+                  >
+                    <LogOut className="h-4 w-4" />
+                    Wyloguj się
+                  </MenubarItem>
+                </MenubarContent>
+              </MenubarMenu>
+            </Menubar>
+          ) : (
+            <button
+              onClick={() => navigate('/login')}
+              className="flex items-center gap-1 px-3 py-2 text-sm text-slate-600 hover:text-teal-600 cursor-pointer"
+            >
+              <LogIn className="h-4 w-4" /> Zaloguj się
+            </button>
+          )}
         </div>
       </div>
     </header>
