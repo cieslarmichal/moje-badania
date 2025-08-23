@@ -60,7 +60,6 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
         file: data.file,
       });
 
-      // Następnie tworzymy rekord medyczny
       await createMedicalRecord({
         accessToken,
         fileId: uploadResponse.fileId,

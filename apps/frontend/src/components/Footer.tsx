@@ -38,7 +38,7 @@ export default function Footer() {
               </li>
               <li>
                 <Link
-                  to="/subscriptions"
+                  to="/pricing"
                   className="text-slate-300 hover:text-teal-400 transition-colors"
                 >
                   Subskrypcje

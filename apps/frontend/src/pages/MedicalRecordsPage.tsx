@@ -120,7 +120,7 @@ const MedicalRecordsPage: React.FC = () => {
           <div>
             <h1 className="text-3xl font-bold flex items-center gap-2">
               <FileText className="h-8 w-8" />
-              Moje rekordy medyczne
+              Moje dokumenty medyczne
             </h1>
             <p className="text-muted-foreground mt-2">Zarządzaj swoimi dokumentami medycznymi w jednym miejscu</p>
           </div>

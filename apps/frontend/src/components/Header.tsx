@@ -15,14 +15,14 @@ import {
 import { Button } from './ui/Button';
 
 const appSections = [
-  { name: 'Dokumenty', href: '/documents', icon: FileText },
+  { name: 'Dokumenty', href: '/medical-records', icon: FileText },
   { name: 'Analiza krwi', href: '/blood-analysis', icon: Activity },
   { name: 'Profilaktyka', href: '/prevention', icon: Heart },
 ];
 
 const publicSections = [
   { name: 'O nas', href: '/about', icon: Info },
-  { name: 'Subskrypcje', href: '/subscriptions', icon: CreditCard },
+  { name: 'Subskrypcje', href: '/pricing', icon: CreditCard },
 ];
 
 export default function Header() {
@@ -35,7 +35,6 @@ export default function Header() {
   return (
     <header className="sticky top-0 z-50 bg-white border-b border-slate-200 shadow-sm">
       <div className="flex items-center px-4 sm:px-6 lg:px-8 py-2">
-        {/* Left side - Logo - Fixed width */}
         <div className="w-48 flex items-center">
           <Link
             to="/"
@@ -48,12 +47,10 @@ export default function Header() {
           </Link>
         </div>
 
-        {/* Center - Navigation - Flexible */}
         <nav className="flex-1 flex justify-center gap-1">
           <TooltipProvider>
             {userData
-              ? // Authenticated user sections
-                appSections.map((item) => {
+              ? appSections.map((item) => {
                   const isActive = location.pathname === item.href;
                   return (
                     <Tooltip key={item.href}>
@@ -78,8 +75,7 @@ export default function Header() {
                     </Tooltip>
                   );
                 })
-              : // Public sections for non-authenticated users
-                publicSections.map((item) => {
+              : publicSections.map((item) => {
                   const isActive = location.pathname === item.href;
                   return (
                     <Tooltip key={item.href}>
@@ -107,7 +103,6 @@ export default function Header() {
           </TooltipProvider>
         </nav>
 
-        {/* Right side - Auth buttons/Profile - Fixed width */}
         <div className="w-48 flex items-center justify-end">
           {userData ? (
             <div className="min-w-[120px] flex justify-end">
@@ -159,17 +154,16 @@ export default function Header() {
             <div className="min-w-[120px] flex items-center gap-2 justify-end">
               <Button
                 variant="link"
-                size="sm"
+                size="lg"
                 onClick={() => navigate('/login')}
-                className="px-3 py-2 text-sm text-slate-600"
+                className="text-sm text-slate-600"
               >
                 Zaloguj się
               </Button>
               <Button
-                size="sm"
+                size="lg"
                 onClick={() => navigate('/login?tab=register')}
-                className="text-sm px-4 py-2 hover:from-teal-700 hover:to-emerald-600
-             transition-all duration-300 font-semibold text-white rounded-md"
+                className="text-sm hover:from-teal-700 hover:to-emerald-600 transition-all duration-300 font-semibold text-white rounded-md"
               >
                 Zarejestruj się
               </Button>
