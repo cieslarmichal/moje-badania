@@ -2,6 +2,10 @@
 
 @plugin 'tailwindcss-animate';
 
+html {
+  overflow-y: scroll; /* always show vertical scrollbar */
+}
+
 body {
   background-color: white;
 }
