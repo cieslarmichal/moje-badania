@@ -14,6 +14,7 @@ import AboutPage from './pages/AboutPage.tsx';
 import PricingPage from './pages/PricingPage.tsx';
 import MyProfilePage from './pages/MyProfilePage.tsx';
 import MedicalRecordsPage from './pages/MedicalRecordsPage.tsx';
+import { TooltipProvider } from './components/ui/Tooltip.tsx';
 
 const router = createBrowserRouter([
   {
@@ -77,7 +78,9 @@ function App() {
     <StrictMode>
       <CookiesProvider>
         <AuthContextProvider>
-          <RouterProvider router={router} />
+          <TooltipProvider>
+            <RouterProvider router={router} />
+          </TooltipProvider>
         </AuthContextProvider>
       </CookiesProvider>
     </StrictMode>

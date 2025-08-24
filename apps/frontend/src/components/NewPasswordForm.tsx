@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/Form';
 import { Input } from '@/components/ui/Input';
 import { useNavigate } from 'react-router-dom';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/Tooltip';
+import { Tooltip, TooltipContent, TooltipTrigger } from './ui/Tooltip';
 import { EyeIcon, EyeOffIcon, InfoIcon } from 'lucide-react';
 import { useState } from 'react';
 import { changePassword } from '../api/queries/changePassword';
@@ -77,20 +77,18 @@ export default function NewPasswordForm() {
             <FormItem>
               <FormLabel className="flex items-center gap-2">
                 Nowe hasło
-                <TooltipProvider>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <span className="text-gray-500 cursor-pointer">
-                        <InfoIcon className="w-4 h-4" />
-                      </span>
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      <p>
-                        Hasło musi zawierać co najmniej 8 znaków, jedną małą literę, jedną wielką literę i jedną cyfrę.
-                      </p>
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span className="text-gray-500 cursor-pointer">
+                      <InfoIcon className="w-4 h-4" />
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>
+                      Hasło musi zawierać co najmniej 8 znaków, jedną małą literę, jedną wielką literę i jedną cyfrę.
+                    </p>
+                  </TooltipContent>
+                </Tooltip>
               </FormLabel>
               <FormControl>
                 <div className="relative">

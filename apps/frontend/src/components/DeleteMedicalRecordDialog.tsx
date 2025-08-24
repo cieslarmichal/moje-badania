@@ -36,12 +36,12 @@ export const DeleteMedicalRecordDialog: React.FC<DeleteMedicalRecordDialogProps>
         recordId: record.id,
       });
 
-      toast.success('Rekord medyczny został usunięty pomyślnie');
+      toast.success('Dokument medyczny został usunięty pomyślnie');
       onOpenChange(false);
       onRecordDeleted();
     } catch (error) {
       console.error('Error deleting medical record:', error);
-      toast.error('Błąd podczas usuwania rekordu medycznego');
+      toast.error('Błąd podczas usuwania dokumentu medycznego');
     } finally {
       setIsLoading(false);
     }
@@ -56,17 +56,17 @@ export const DeleteMedicalRecordDialog: React.FC<DeleteMedicalRecordDialogProps>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <AlertTriangle className="h-5 w-5 text-red-500" />
-            Usuń rekord medyczny
+            Usuń dokument medyczny
           </DialogTitle>
         </DialogHeader>
         <div className="py-4">
-          <p className="text-sm text-muted-foreground mb-2">Czy na pewno chcesz usunąć ten rekord medyczny?</p>
+          <p className="text-sm text-muted-foreground mb-2">Czy na pewno chcesz usunąć ten dokument medyczny?</p>
           <div className="bg-gray-50 p-3 rounded-lg">
             <p className="font-medium">{record.name}</p>
             {record.category && <p className="text-sm text-muted-foreground">{record.category.name}</p>}
           </div>
           <p className="text-sm text-red-600 mt-3">
-            <strong>Uwaga:</strong> Ta akcja jest nieodwracalna. Plik oraz wszystkie dane związane z tym rekordem
+            <strong>Uwaga:</strong> Ta akcja jest nieodwracalna. Plik oraz wszystkie dane związane z tym dokumentem
             zostaną permanentnie usunięte.
           </p>
         </div>
@@ -85,7 +85,7 @@ export const DeleteMedicalRecordDialog: React.FC<DeleteMedicalRecordDialogProps>
             onClick={handleDelete}
             disabled={isLoading}
           >
-            {isLoading ? 'Usuwanie...' : 'Usuń rekord'}
+            {isLoading ? 'Usuwanie...' : 'Usuń dokument'}
           </Button>
         </DialogFooter>
       </DialogContent>

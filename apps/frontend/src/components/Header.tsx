@@ -2,8 +2,8 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useContext } from 'react';
 import { AuthContext } from '../context/AuthContext';
 import { cn } from '../lib/utils';
-import { FileText, Activity, Heart, User, LogOut, Info, CreditCard } from 'lucide-react';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/Tooltip';
+import { FileText, Activity, Heart, User, LogOut, Users, CreditCard } from 'lucide-react';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/Tooltip';
 import {
   Menubar,
   MenubarContent,
@@ -21,7 +21,7 @@ const appSections = [
 ];
 
 const publicSections = [
-  { name: 'O nas', href: '/about', icon: Info },
+  { name: 'O nas', href: '/about', icon: Users },
   { name: 'Subskrypcje', href: '/pricing', icon: CreditCard },
 ];
 
@@ -48,59 +48,57 @@ export default function Header() {
         </div>
 
         <nav className="flex-1 flex justify-center gap-1">
-          <TooltipProvider>
-            {userData
-              ? appSections.map((item) => {
-                  const isActive = location.pathname === item.href;
-                  return (
-                    <Tooltip key={item.href}>
-                      <TooltipTrigger asChild>
-                        <button
-                          onClick={() => navigate(item.href)}
-                          aria-current={isActive ? 'page' : undefined}
-                          className={cn(
-                            'relative h-12 w-32 sm:w-40 md:w-48 rounded-lg flex flex-col items-center justify-center cursor-pointer',
-                            'text-slate-500 hover:text-teal-600 hover:bg-slate-100 transition-colors',
-                            isActive && 'text-teal-600',
-                          )}
-                        >
-                          <item.icon className="h-8 w-8" />
-                          {isActive && (
-                            <span className="absolute -bottom-[1px] left-1/2 -translate-x-1/2 w-16 sm:w-20 md:w-24 h-1 bg-teal-600 rounded-full" />
-                          )}
-                          <span className="sr-only">{item.name}</span>
-                        </button>
-                      </TooltipTrigger>
-                      <TooltipContent side="bottom">{item.name}</TooltipContent>
-                    </Tooltip>
-                  );
-                })
-              : publicSections.map((item) => {
-                  const isActive = location.pathname === item.href;
-                  return (
-                    <Tooltip key={item.href}>
-                      <TooltipTrigger asChild>
-                        <button
-                          onClick={() => navigate(item.href)}
-                          aria-current={isActive ? 'page' : undefined}
-                          className={cn(
-                            'relative h-12 w-32 sm:w-40 md:w-48 rounded-lg flex flex-col items-center justify-center cursor-pointer',
-                            'text-slate-500 hover:text-teal-600 hover:bg-slate-100 transition-colors',
-                            isActive && 'text-teal-600',
-                          )}
-                        >
-                          <item.icon className="h-8 w-8" />
-                          {isActive && (
-                            <span className="absolute -bottom-[1px] left-1/2 -translate-x-1/2 w-16 sm:w-20 md:w-24 h-1 bg-teal-600 rounded-full" />
-                          )}
-                          <span className="sr-only">{item.name}</span>
-                        </button>
-                      </TooltipTrigger>
-                      <TooltipContent side="bottom">{item.name}</TooltipContent>
-                    </Tooltip>
-                  );
-                })}
-          </TooltipProvider>
+          {userData
+            ? appSections.map((item) => {
+                const isActive = location.pathname === item.href;
+                return (
+                  <Tooltip key={item.href}>
+                    <TooltipTrigger asChild>
+                      <button
+                        onClick={() => navigate(item.href)}
+                        aria-current={isActive ? 'page' : undefined}
+                        className={cn(
+                          'relative h-12 w-32 sm:w-40 md:w-48 rounded-lg flex flex-col items-center justify-center cursor-pointer',
+                          'text-slate-500 hover:text-teal-600 hover:bg-slate-100 transition-colors',
+                          isActive && 'text-teal-600',
+                        )}
+                      >
+                        <item.icon className="h-8 w-8" />
+                        {isActive && (
+                          <span className="absolute -bottom-[1px] left-1/2 -translate-x-1/2 w-16 sm:w-20 md:w-24 h-1 bg-teal-600 rounded-full" />
+                        )}
+                        <span className="sr-only">{item.name}</span>
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom">{item.name}</TooltipContent>
+                  </Tooltip>
+                );
+              })
+            : publicSections.map((item) => {
+                const isActive = location.pathname === item.href;
+                return (
+                  <Tooltip key={item.href}>
+                    <TooltipTrigger asChild>
+                      <button
+                        onClick={() => navigate(item.href)}
+                        aria-current={isActive ? 'page' : undefined}
+                        className={cn(
+                          'relative h-12 w-32 sm:w-40 md:w-48 rounded-lg flex flex-col items-center justify-center cursor-pointer',
+                          'text-slate-500 hover:text-teal-600 hover:bg-slate-100 transition-colors',
+                          isActive && 'text-teal-600',
+                        )}
+                      >
+                        <item.icon className="h-8 w-8" />
+                        {isActive && (
+                          <span className="absolute -bottom-[1px] left-1/2 -translate-x-1/2 w-16 sm:w-20 md:w-24 h-1 bg-teal-600 rounded-full" />
+                        )}
+                        <span className="sr-only">{item.name}</span>
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom">{item.name}</TooltipContent>
+                  </Tooltip>
+                );
+              })}
         </nav>
 
         <div className="w-48 flex items-center justify-end">

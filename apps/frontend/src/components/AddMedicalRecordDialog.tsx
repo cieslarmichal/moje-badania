@@ -70,13 +70,13 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
         examinedAt: new Date(data.examinedAt).toISOString(),
       });
 
-      toast.success('Rekord medyczny został dodany pomyślnie');
+      toast.success('Dokument medyczny został dodany pomyślnie');
       form.reset();
       setOpen(false);
       onRecordAdded();
     } catch (error) {
       console.error('Error creating medical record:', error);
-      toast.error('Błąd podczas dodawania rekordu medycznego');
+      toast.error('Błąd podczas dodawania dokumentu medycznego');
     } finally {
       setIsLoading(false);
     }
@@ -88,11 +88,11 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
       onOpenChange={setOpen}
     >
       <DialogTrigger asChild>
-        <Button>Dodaj nowy rekord</Button>
+        <Button>Dodaj nowy dokument</Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle>Dodaj nowy rekord medyczny</DialogTitle>
+          <DialogTitle>Dodaj nowy dokument medyczny</DialogTitle>
         </DialogHeader>
         <Form {...form}>
           <form
@@ -104,7 +104,7 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Nazwa rekordu</FormLabel>
+                  <FormLabel>Nazwa dokumentu</FormLabel>
                   <FormControl>
                     <Input
                       placeholder="np. Badanie krwi, RTG klatki piersiowej"
@@ -275,7 +275,7 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
                 type="submit"
                 disabled={isLoading}
               >
-                {isLoading ? 'Dodawanie...' : 'Dodaj rekord'}
+                {isLoading ? 'Dodawanie...' : 'Dodaj dokument'}
               </Button>
             </div>
           </form>

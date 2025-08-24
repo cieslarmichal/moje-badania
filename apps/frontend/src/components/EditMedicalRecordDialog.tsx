@@ -84,12 +84,12 @@ export const EditMedicalRecordDialog: React.FC<EditMedicalRecordDialogProps> = (
         examinedAt: new Date(data.examinedAt).toISOString(),
       });
 
-      toast.success('Rekord medyczny został zaktualizowany pomyślnie');
+      toast.success('Dokument medyczny został zaktualizowany pomyślnie');
       onOpenChange(false);
       onRecordUpdated();
     } catch (error) {
       console.error('Error updating medical record:', error);
-      toast.error('Błąd podczas aktualizacji rekordu medycznego');
+      toast.error('Błąd podczas aktualizacji dokumentu medycznego');
     } finally {
       setIsLoading(false);
     }
@@ -102,7 +102,7 @@ export const EditMedicalRecordDialog: React.FC<EditMedicalRecordDialogProps> = (
     >
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle>Edytuj rekord medyczny</DialogTitle>
+          <DialogTitle>Edytuj dokument medyczny</DialogTitle>
         </DialogHeader>
         <Form {...form}>
           <form
@@ -114,7 +114,7 @@ export const EditMedicalRecordDialog: React.FC<EditMedicalRecordDialogProps> = (
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Nazwa rekordu</FormLabel>
+                  <FormLabel>Nazwa dokumentu</FormLabel>
                   <FormControl>
                     <Input
                       placeholder="np. Badanie krwi, RTG klatki piersiowej"
@@ -226,7 +226,7 @@ export const EditMedicalRecordDialog: React.FC<EditMedicalRecordDialogProps> = (
                 type="submit"
                 disabled={isLoading}
               >
-                {isLoading ? 'Aktualizowanie...' : 'Zaktualizuj rekord'}
+                {isLoading ? 'Aktualizowanie...' : 'Zaktualizuj dokument'}
               </Button>
             </div>
           </form>

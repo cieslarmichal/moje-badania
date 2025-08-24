@@ -123,19 +123,19 @@ export default function AboutPage() {
               <div className="text-center">
                 <h3 className="font-semibold text-gray-900 mb-2">Email</h3>
                 <a
-                  href="mailto:kontakt@mojebadania.pl"
+                  href="mailto:kontakt@mojebadania.com"
                   className="text-teal-600 hover:text-teal-700"
                 >
-                  kontakt@mojebadania.pl
+                  kontakt@mojebadania.com
                 </a>
               </div>
               <div className="text-center">
                 <h3 className="font-semibold text-gray-900 mb-2">Telefon</h3>
                 <a
-                  href="tel:+48123456789"
+                  href="tel:+48795252322"
                   className="text-teal-600 hover:text-teal-700"
                 >
-                  +48 123 456 789
+                  +48 795 252 322
                 </a>
               </div>
             </div>

@@ -107,7 +107,7 @@ const MedicalRecordsPage: React.FC = () => {
     return (
       <div className="container mx-auto px-4 py-8">
         <div className="text-center">
-          <p>Musisz być zalogowany, aby przeglądać rekordy medyczne.</p>
+          <p>Musisz być zalogowany, aby przeglądać dokumenty medyczne.</p>
         </div>
       </div>
     );
@@ -152,11 +152,11 @@ const MedicalRecordsPage: React.FC = () => {
         ) : records.length === 0 ? (
           <div className="text-center py-12">
             <FileText className="h-24 w-24 mx-auto text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold mb-2">Brak rekordów medycznych</h3>
+            <h3 className="text-lg font-semibold mb-2">Brak dokumentów medycznych</h3>
             <p className="text-muted-foreground mb-4">
               {searchTerm || (selectedCategory && selectedCategory !== 'all')
-                ? 'Nie znaleziono rekordów spełniających kryteria wyszukiwania.'
-                : 'Nie masz jeszcze żadnych rekordów medycznych.'}
+                ? 'Nie znaleziono dokumentów spełniających kryteria wyszukiwania.'
+                : 'Nie masz jeszcze żadnych dokumentów medycznych.'}
             </p>
             {!searchTerm && (!selectedCategory || selectedCategory === 'all') && (
               <AddMedicalRecordDialog
@@ -169,7 +169,7 @@ const MedicalRecordsPage: React.FC = () => {
           <>
             <div className="flex items-center justify-between">
               <p className="text-sm text-muted-foreground">
-                Znaleziono {total} rekord{total !== 1 ? 'ów' : ''}
+                Znaleziono {total} dokument{total === 1 ? '' : total > 4 ? 'ów' : 'y'}
               </p>
             </div>
 

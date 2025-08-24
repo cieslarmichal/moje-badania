@@ -33,7 +33,7 @@ export const MedicalRecordsFilters: React.FC<MedicalRecordsFiltersProps> = ({
         <div className="relative">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
-            placeholder="Wyszukaj po nazwie rekordu..."
+            placeholder="Wyszukaj po nazwie dokumentu..."
             value={searchTerm}
             onChange={(e) => onSearchChange(e.target.value)}
             className="pl-10 h-10 border-gray-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
