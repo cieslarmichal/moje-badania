@@ -39,7 +39,7 @@ export class DownloadMedicalFileAction {
       });
     }
 
-    const downloadUrl = await this.s3Service.getBlobSignedUrl(userId, fileId);
+    const downloadUrl = await this.s3Service.getFileSignedUrl(userId, fileId);
 
     this.loggerService.debug({
       message: 'Download URL generated successfully.',

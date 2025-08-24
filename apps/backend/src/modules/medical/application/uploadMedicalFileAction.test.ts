@@ -74,7 +74,7 @@ describe('UploadMedicalFileAction', () => {
       expect(typeof result.fileId).toBe('string');
       expect(result.fileId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i); // UUID format
 
-      const fileExists = await s3Service.blobExists(user.id, result.fileId);
+      const fileExists = await s3Service.fileExists(user.id, result.fileId);
       expect(fileExists).toBe(true);
     });
 

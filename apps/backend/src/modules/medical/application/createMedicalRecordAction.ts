@@ -63,7 +63,7 @@ export class CreateMedicalRecordAction {
       });
     }
 
-    const existingFile = await this.s3Service.blobExists(userId, fileId);
+    const existingFile = await this.s3Service.fileExists(userId, fileId);
 
     if (!existingFile) {
       throw new OperationNotValidError({

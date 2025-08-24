@@ -51,8 +51,8 @@ export class UploadMedicalFileAction {
 
     const fileId = UuidService.generateUuid();
 
-    await this.s3Service.uploadBlob({
-      blobId: fileId,
+    await this.s3Service.uploadFile({
+      fileId,
       userId,
       data: createReadStream(filePath),
       contentType,
