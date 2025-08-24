@@ -125,29 +125,8 @@ const MedicalRecordsPage: React.FC = () => {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8">
+    <div className="container mx-auto px-4 py-8 min-h-screen">
       <div className="space-y-8">
-        {/* Header Section */}
-        <div className="bg-white rounded-xl border border-gray-200 p-8 shadow-sm">
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-            <div className="space-y-3">
-              <h1 className="text-4xl font-bold flex items-center gap-3 text-gray-900">
-                <div className="p-2 bg-gray-100 rounded-xl">
-                  <FileText className="h-8 w-8 text-gray-700" />
-                </div>
-                Moje dokumenty medyczne
-              </h1>
-              <p className="text-lg text-gray-600">Zarządzaj swoimi dokumentami medycznymi w jednym miejscu</p>
-            </div>
-            <div className="flex-shrink-0">
-              <AddMedicalRecordDialog
-                categories={categories}
-                onRecordAdded={handleRecordAdded}
-              />
-            </div>
-          </div>
-        </div>
-
         {/* Filters Section */}
         <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
           <div className="flex flex-col lg:flex-row gap-6 items-stretch lg:items-center justify-between">

@@ -42,7 +42,6 @@ export const AuthContextProvider = ({ children }: { children: ReactNode }) => {
     [setCookie, removeCookie],
   );
 
-  // Skonfiguruj callback do automatycznego odświeżania tokenów
   useEffect(() => {
     setTokenRefreshCallback((newToken: string) => {
       updateAccessToken(newToken);

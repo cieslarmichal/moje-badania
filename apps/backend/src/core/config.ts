@@ -22,7 +22,7 @@ const configSchema = Type.Object({
   token: Type.Object({
     access: Type.Object({
       secret: Type.String({ minLength: 1 }),
-      expiresIn: Type.Number({ minimum: 60 }),
+      expiresIn: Type.Number({ minimum: 1 }),
     }),
     refresh: Type.Object({
       secret: Type.String({ minLength: 1 }),

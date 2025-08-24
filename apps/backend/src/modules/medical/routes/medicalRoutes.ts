@@ -208,6 +208,7 @@ export async function medicalRoutes(
 
       const userId = (request as typeof request & { user: { userId: string } }).user.userId;
 
+      console.log({ fileId });
       const medicalRecord = await createMedicalRecordAction.execute({
         userId,
         fileId,

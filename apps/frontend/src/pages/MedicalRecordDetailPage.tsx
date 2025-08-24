@@ -26,12 +26,12 @@ const MedicalRecordDetailPage: React.FC = () => {
     const fetchData = async () => {
       try {
         setIsLoading(true);
-        const [recordResponse, categoriesResponse] = await Promise.all([
-          getMedicalRecord({ accessToken, id }),
-          getMedicalRecordCategories({ accessToken, pageSize: 100 }),
-        ]);
-        setRecord(recordResponse);
-        setCategories(categoriesResponse.data);
+
+        const medicalRecord = await getMedicalRecord({ accessToken, id });
+        setRecord(medicalRecord);
+
+        const medicalCategories = await getMedicalRecordCategories({ accessToken, pageSize: 100 });
+        setCategories(medicalCategories.data);
       } catch (error) {
         console.error('Error fetching data:', error);
         toast.error('Błąd podczas pobierania dokumentu');
@@ -171,6 +171,14 @@ const MedicalRecordDetailPage: React.FC = () => {
                       <label className="text-sm font-medium text-gray-600">Kategoria</label>
                       <p className="text-gray-900 mt-1">{record.category?.name || 'Brak kategorii'}</p>
                     </div>
+                    <div>
+                      <label className="text-sm font-medium text-gray-600">Nazwa pliku</label>
+                      <p className="text-gray-900 mt-1">dokument_badania.pdf</p>
+                    </div>
+                    <div>
+                      <label className="text-sm font-medium text-gray-600">Rozmiar</label>
+                      <p className="text-gray-900 mt-1">2.4 MB</p>
+                    </div>
                   </div>
                   {record.notes && (
                     <div className="mt-6 pt-6 border-t">
@@ -180,6 +188,26 @@ const MedicalRecordDetailPage: React.FC = () => {
                       </div>
                     </div>
                   )}
+                </div>
+
+                {/* File Preview Section */}
+                <div className="mt-8 pt-8 border-t">
+                  <h2 className="text-xl font-semibold text-gray-900 mb-4">Podgląd dokumentu</h2>
+                  <div className="bg-gray-50 rounded-lg p-6 text-center">
+                    <div className="flex flex-col items-center justify-center py-12">
+                      <div className="p-4 bg-gray-100 rounded-lg mb-4">
+                        <FileText className="h-12 w-12 text-gray-400" />
+                      </div>
+                      <h3 className="text-lg font-medium text-gray-900 mb-2">dokument_badania.pdf</h3>
+                      <p className="text-gray-600 mb-4">Kliknij aby otworzyć podgląd pliku</p>
+                      <Button
+                        variant="outline"
+                        className="border-2 border-teal-400 text-teal-600 hover:bg-teal-50"
+                      >
+                        <FileText className="h-4 w-4 mr-2" /> Otwórz podgląd
+                      </Button>
+                    </div>
+                  </div>
                 </div>
 
                 {/* Lab Results Section */}

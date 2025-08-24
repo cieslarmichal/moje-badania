@@ -1,7 +1,7 @@
 export function serializeError(
   error: unknown,
-  seen = new WeakSet<object>(),
   includeStack = false,
+  seen = new WeakSet<object>(),
 ): Record<string, unknown> {
   if (error instanceof Error) {
     if (seen.has(error)) {
@@ -15,17 +15,17 @@ export function serializeError(
       ...Object.fromEntries(
         Object.getOwnPropertyNames(error)
           .filter((key) => includeStack || key !== 'stack')
-          .map((key) => [key, serializeValue(Reflect.get(error, key), seen, includeStack)]),
+          .map((key) => [key, serializeValue(Reflect.get(error, key), includeStack, seen)]),
       ),
     };
   }
 
-  return { error: serializeValue(error, seen, includeStack) };
+  return { error: serializeValue(error, includeStack, seen) };
 }
 
-function serializeValue(value: unknown, seen: WeakSet<object>, includeStack = false): unknown {
+function serializeValue(value: unknown, includeStack = false, seen: WeakSet<object>): unknown {
   if (value instanceof Error) {
-    return serializeError(value, seen, includeStack);
+    return serializeError(value, includeStack, seen);
   } else if (typeof value === 'object' && value !== null) {
     if (seen.has(value)) {
       return 'Circular reference';
@@ -33,7 +33,7 @@ function serializeValue(value: unknown, seen: WeakSet<object>, includeStack = fa
     seen.add(value);
 
     return Object.fromEntries(
-      Object.entries(value).map(([key, val]) => [key, serializeValue(val, seen, includeStack)]),
+      Object.entries(value).map(([key, val]) => [key, serializeValue(val, includeStack, seen)]),
     );
   }
 

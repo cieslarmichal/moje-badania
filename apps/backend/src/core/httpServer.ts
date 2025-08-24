@@ -144,6 +144,21 @@ export class HttpServer {
     });
 
     this.fastifyServer.setErrorHandler((error, request, reply) => {
+      if (error instanceof TypeError) {
+        const serializedError = serializeError(error, true);
+
+        this.loggerService.error({
+          message: 'HTTP request error',
+          reqId: request.id,
+          error: serializedError,
+          endpoint: `${request.method} ${request.url}`,
+        });
+
+        return reply.status(httpStatusCodes.internalServerError).send({
+          name: 'InternalServerError',
+          message: 'Internal server error',
+        });
+      }
       const serializedError = serializeError(error);
 
       this.loggerService.error({

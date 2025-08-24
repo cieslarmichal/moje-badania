@@ -15,7 +15,7 @@ import {
 import { Button } from './ui/Button';
 
 const appSections = [
-  { name: 'Dokumenty', href: '/medical-records', icon: FileText },
+  { name: 'Dokumenty', href: '/documents', icon: FileText },
   { name: 'Analiza krwi', href: '/blood-analysis', icon: Activity },
   { name: 'Profilaktyka', href: '/prevention', icon: Heart },
 ];

@@ -16,7 +16,7 @@ export const blacklistedRefreshTokens = pgTable('blacklisted_refresh_tokens', {
   userId: uuid('user_id')
     .notNull()
     .references(() => users.id, { onDelete: 'cascade' }),
-  tokenHash: text('token_hash').notNull().unique(),
+  tokenHash: text('token_hash').notNull(),
   expiresAt: timestamp('expires_at').notNull(),
 });
 

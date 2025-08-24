@@ -11,6 +11,6 @@ export const createMedicalRecord = async (input: CreateMedicalRecordRequestWithT
   return apiRequest<MedicalRecord>('/medical-records', {
     method: 'POST',
     accessToken,
-    body: JSON.stringify(requestData),
+    body: requestData,
   });
 };

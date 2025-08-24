@@ -35,7 +35,7 @@
   "token": {
     "access": {
       "secret": null,
-      "expiresIn": 60
+      "expiresIn": 10
     },
     "refresh": {
       "secret": null,

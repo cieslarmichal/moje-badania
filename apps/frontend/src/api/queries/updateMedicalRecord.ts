@@ -12,6 +12,6 @@ export const updateMedicalRecord = async (input: UpdateMedicalRecordRequestWithT
   return apiRequest<MedicalRecord>(`/medical-records/${recordId}`, {
     method: 'PUT',
     accessToken,
-    body: JSON.stringify(requestData),
+    body: requestData,
   });
 };
