@@ -1,4 +1,4 @@
-import { config } from '../../config';
+import { apiRequest } from '../apiRequest';
 import { MedicalRecordsResponse } from '../types/medicalRecord';
 
 type GetMedicalRecordsRequest = {
@@ -25,19 +25,9 @@ export const getMedicalRecords = async (input: GetMedicalRecordsRequest): Promis
     params.append('categoryId', categoryId);
   }
 
-  const response = await fetch(`${config.backendUrl}/medical-records?${params}`, {
+  return apiRequest<MedicalRecordsResponse>('/medical-records', {
     method: 'GET',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${accessToken}`,
-    },
+    accessToken,
+    params,
   });
-
-  if (!response.ok) {
-    throw new Error('Failed to get medical records');
-  }
-
-  const data = await response.json();
-
-  return data as MedicalRecordsResponse;
 };

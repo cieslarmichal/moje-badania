@@ -28,24 +28,24 @@ export const MedicalRecordsFilters: React.FC<MedicalRecordsFiltersProps> = ({
   };
 
   return (
-    <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
-      <div className="flex-1 max-w-lg">
+    <div className="flex flex-col sm:flex-row gap-4 items-stretch sm:items-center">
+      <div className="flex-1 max-w-xl">
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
           <Input
             placeholder="Wyszukaj po nazwie dokumentu..."
             value={searchTerm}
             onChange={(e) => onSearchChange(e.target.value)}
-            className="pl-10 h-10 border-gray-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+            className="pl-10 pr-10 h-10 border-gray-200 focus:border-gray-400 focus:ring-1 focus:ring-gray-200 transition-all duration-200"
           />
           {searchTerm && (
             <Button
               variant="ghost"
               size="sm"
               onClick={() => onSearchChange('')}
-              className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8 p-0 hover:bg-gray-100"
+              className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8 p-0 hover:bg-gray-100 transition-all duration-200"
             >
-              <X className="h-3 w-3" />
+              <X className="h-4 w-4 text-gray-500" />
             </Button>
           )}
         </div>
@@ -57,16 +57,16 @@ export const MedicalRecordsFilters: React.FC<MedicalRecordsFiltersProps> = ({
             value={selectedCategory}
             onValueChange={onCategoryChange}
           >
-            <SelectTrigger className="h-10 border-gray-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+            <SelectTrigger className="h-10 border-gray-200 focus:border-gray-400 focus:ring-1 focus:ring-gray-200 transition-all duration-200">
               <div className="flex items-center gap-2">
-                <Filter className="h-3 w-3 text-muted-foreground" />
-                <SelectValue placeholder="Kategoria" />
+                <Filter className="h-4 w-4 text-gray-500" />
+                <SelectValue placeholder="Wszystkie kategorie" />
               </div>
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className="border-gray-200">
               <SelectItem
                 value="all"
-                className="cursor-pointer hover:bg-gray-100 focus:bg-gray-100"
+                className="cursor-pointer hover:bg-gray-50 focus:bg-gray-50"
               >
                 Wszystkie kategorie
               </SelectItem>
@@ -74,7 +74,7 @@ export const MedicalRecordsFilters: React.FC<MedicalRecordsFiltersProps> = ({
                 <SelectItem
                   key={category.id}
                   value={category.id}
-                  className="cursor-pointer hover:bg-gray-100 focus:bg-gray-100"
+                  className="cursor-pointer hover:bg-gray-50 focus:bg-gray-50"
                 >
                   {category.name}
                 </SelectItem>
@@ -88,8 +88,9 @@ export const MedicalRecordsFilters: React.FC<MedicalRecordsFiltersProps> = ({
             variant="ghost"
             size="sm"
             onClick={clearFilters}
-            className="text-muted-foreground hover:text-foreground px-3 h-10"
+            className="text-gray-500 hover:text-gray-700 hover:bg-gray-100 px-3 h-10 transition-all duration-200"
           >
+            <X className="h-4 w-4 mr-1" />
             Wyczyść
           </Button>
         )}

@@ -1,4 +1,4 @@
-import { config } from '../../config';
+import { apiRequest } from '../apiRequest';
 import { MedicalRecordCategoriesResponse } from '../types/medicalRecord';
 
 type GetMedicalRecordCategoriesRequest = {
@@ -22,19 +22,9 @@ export const getMedicalRecordCategories = async (
     params.append('name', name);
   }
 
-  const response = await fetch(`${config.backendUrl}/medical-record-categories?${params}`, {
+  return apiRequest<MedicalRecordCategoriesResponse>('/medical-record-categories', {
     method: 'GET',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${accessToken}`,
-    },
+    accessToken,
+    params,
   });
-
-  if (!response.ok) {
-    throw new Error('Failed to get medical record categories');
-  }
-
-  const data = await response.json();
-
-  return data as MedicalRecordCategoriesResponse;
 };

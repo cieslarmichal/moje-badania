@@ -13,6 +13,7 @@ import type { Database } from '../../../infrastructure/database/database.ts';
 import { UserRepositoryImpl } from '../../user/infrastructure/repositories/userRepositoryImpl.ts';
 import { CreateMedicalRecordAction } from '../application/createMedicalRecordAction.ts';
 import { DownloadMedicalFileAction } from '../application/downloadMedicalFileAction.ts';
+import { FindMedicalRecordAction } from '../application/findMedicalRecordAction.ts';
 import { FindMedicalRecordCategoriesAction } from '../application/findMedicalRecordCategoriesAction.ts';
 import { FindMedicalRecordsAction } from '../application/findMedicalRecordsAction.ts';
 import { UploadMedicalFileAction } from '../application/uploadMedicalFileAction.ts';
@@ -106,6 +107,7 @@ export async function medicalRoutes(
     loggerService,
   );
   const findMedicalRecordsAction = new FindMedicalRecordsAction(userRepository, medicalRecordRepository);
+  const findMedicalRecordAction = new FindMedicalRecordAction(medicalRecordRepository);
   const findMedicalRecordCategoriesAction = new FindMedicalRecordCategoriesAction(medicalRecordCategoryRepository);
 
   fastify.post('/medical-files', {
@@ -254,6 +256,26 @@ export async function medicalRoutes(
         data: data.map(mapMedicalRecordToResponse),
         total,
       };
+    },
+  });
+
+  fastify.get('/medical-records/:medicalRecordId', {
+    schema: {
+      params: Type.Object({
+        medicalRecordId: Type.String({ format: 'uuid' }),
+      }),
+      response: {
+        200: medicalRecordSchema,
+      },
+    },
+    preHandler: [authenticationMiddleware],
+    handler: async (request) => {
+      const userId = (request as typeof request & { user: { userId: string } }).user.userId;
+      const { medicalRecordId } = request.params;
+
+      const medicalRecord = await findMedicalRecordAction.execute({ medicalRecordId, userId });
+
+      return mapMedicalRecordToResponse(medicalRecord);
     },
   });
 

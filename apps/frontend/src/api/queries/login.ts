@@ -1,4 +1,4 @@
-import { config } from '../../config';
+import { apiRequest } from '../apiRequest';
 
 type LoginUserRequest = {
   email: string;
@@ -10,22 +10,11 @@ type LoginUserResponse = {
 };
 
 export const loginUser = async (input: LoginUserRequest): Promise<LoginUserResponse> => {
-  const response = await fetch(`${config.backendUrl}/users/login`, {
+  return apiRequest<LoginUserResponse>('/users/login', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
+    body: {
       email: input.email,
       password: input.password,
-    }),
+    },
   });
-
-  if (!response.ok) {
-    throw new Error('Failed to login user');
-  }
-
-  const data = await response.json();
-
-  return data as LoginUserResponse;
 };

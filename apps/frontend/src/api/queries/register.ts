@@ -1,4 +1,4 @@
-import { config } from '../../config';
+import { apiRequest } from '../apiRequest';
 import { User } from '../types/user';
 
 type RegisterUserRequest = {
@@ -7,26 +7,18 @@ type RegisterUserRequest = {
 };
 
 export const registerUser = async (input: RegisterUserRequest): Promise<User> => {
-  const response = await fetch(`${config.backendUrl}/users`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      email: input.email,
-      password: input.password,
-    }),
-  });
-
-  if (response.status === 409) {
-    throw new Error('Użytkownik o podanym adresie e-mail już istnieje');
-  }
-
-  if (!response.ok) {
+  try {
+    return await apiRequest<User>('/users', {
+      method: 'POST',
+      body: {
+        email: input.email,
+        password: input.password,
+      },
+    });
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('409')) {
+      throw new Error('Użytkownik o podanym adresie e-mail już istnieje');
+    }
     throw new Error('Błąd podczas rejestracji');
   }
-
-  const data = await response.json();
-
-  return data as User;
 };

@@ -1,4 +1,4 @@
-import { config } from '../../config';
+import { apiRequest } from '../apiRequest';
 import { MedicalRecord, CreateMedicalRecordRequest } from '../types/medicalRecord';
 
 type CreateMedicalRecordRequestWithToken = CreateMedicalRecordRequest & {
@@ -8,20 +8,9 @@ type CreateMedicalRecordRequestWithToken = CreateMedicalRecordRequest & {
 export const createMedicalRecord = async (input: CreateMedicalRecordRequestWithToken): Promise<MedicalRecord> => {
   const { accessToken, ...requestData } = input;
 
-  const response = await fetch(`${config.backendUrl}/medical-records`, {
+  return apiRequest<MedicalRecord>('/medical-records', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${accessToken}`,
-    },
+    accessToken,
     body: JSON.stringify(requestData),
   });
-
-  if (!response.ok) {
-    throw new Error('Failed to create medical record');
-  }
-
-  const data = await response.json();
-
-  return data as MedicalRecord;
 };

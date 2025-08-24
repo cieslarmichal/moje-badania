@@ -14,6 +14,7 @@ import AboutPage from './pages/AboutPage.tsx';
 import PricingPage from './pages/PricingPage.tsx';
 import MyProfilePage from './pages/MyProfilePage.tsx';
 import MedicalRecordsPage from './pages/MedicalRecordsPage.tsx';
+import MedicalRecordDetailPage from './pages/MedicalRecordDetailPage.tsx';
 import { TooltipProvider } from './components/ui/Tooltip.tsx';
 
 const router = createBrowserRouter([
@@ -62,10 +63,18 @@ const router = createBrowserRouter([
         element: <MyProfilePage />,
       },
       {
-        path: '/medical-records',
+        path: '/documents',
         element: (
           <PrivateRoute>
             <MedicalRecordsPage />
+          </PrivateRoute>
+        ),
+      },
+      {
+        path: '/documents/:id',
+        element: (
+          <PrivateRoute>
+            <MedicalRecordDetailPage />
           </PrivateRoute>
         ),
       },

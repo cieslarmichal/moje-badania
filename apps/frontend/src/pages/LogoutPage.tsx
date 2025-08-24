@@ -8,9 +8,12 @@ export default function LogoutPage() {
   const { clearUserData } = useContext(AuthContext);
 
   useEffect(() => {
-    clearUserData();
+    const handleLogout = async () => {
+      await clearUserData();
+      navigate('/');
+    };
 
-    navigate('/');
+    handleLogout();
   }, [clearUserData, navigate]);
 
   return <div>Wylogowanie...</div>;

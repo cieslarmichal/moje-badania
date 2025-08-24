@@ -1,4 +1,4 @@
-import { config } from '../../config';
+import { apiRequest } from '../apiRequest';
 import { DownloadMedicalFileResponse } from '../types/medicalRecord';
 
 type DownloadMedicalFileRequest = {
@@ -9,19 +9,8 @@ type DownloadMedicalFileRequest = {
 export const downloadMedicalFile = async (input: DownloadMedicalFileRequest): Promise<DownloadMedicalFileResponse> => {
   const { accessToken, fileId } = input;
 
-  const response = await fetch(`${config.backendUrl}/medical-files/${fileId}/download`, {
+  return apiRequest<DownloadMedicalFileResponse>(`/medical-files/${fileId}/download`, {
     method: 'GET',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${accessToken}`,
-    },
+    accessToken,
   });
-
-  if (!response.ok) {
-    throw new Error('Failed to get download URL');
-  }
-
-  const data = await response.json();
-
-  return data as DownloadMedicalFileResponse;
 };

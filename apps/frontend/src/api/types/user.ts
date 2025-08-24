@@ -3,7 +3,7 @@ export interface User {
   readonly email: string;
   readonly phoneNumber: string;
   readonly birthDate?: string;
-  readonly gender?: 'male' | 'female';
+  readonly gender?: string;
   readonly isEmailVerified: boolean;
   readonly isDeleted: boolean;
   readonly createdAt: string;

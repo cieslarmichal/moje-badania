@@ -1,4 +1,4 @@
-import { config } from '../../config';
+import { apiRequest } from '../apiRequest';
 
 interface DeleteMedicalRecordRequest {
   accessToken: string;
@@ -8,14 +8,8 @@ interface DeleteMedicalRecordRequest {
 export const deleteMedicalRecord = async (input: DeleteMedicalRecordRequest): Promise<void> => {
   const { accessToken, recordId } = input;
 
-  const response = await fetch(`${config.backendUrl}/medical-records/${recordId}`, {
+  await apiRequest<void>(`/medical-records/${recordId}`, {
     method: 'DELETE',
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-    },
+    accessToken,
   });
-
-  if (!response.ok) {
-    throw new Error('Failed to delete medical record');
-  }
 };

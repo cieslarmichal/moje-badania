@@ -14,7 +14,7 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from '../components/ui/Pagination';
-import { Skeleton } from '../components/ui/Skeleton';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/Select';
 import { toast } from 'sonner';
 import { FileText } from 'lucide-react';
 import { useDebounce } from '../hooks/useDebounce';
@@ -30,6 +30,7 @@ const MedicalRecordsPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
 
   const debouncedSearchTerm = useDebounce(searchTerm, 500);
 
@@ -101,6 +102,16 @@ const MedicalRecordsPage: React.FC = () => {
     fetchRecords(currentPage, debouncedSearchTerm, selectedCategory);
   };
 
+  // Sort records locally by date only
+  const sortedRecords = React.useMemo(() => {
+    const sorted = [...records].sort((a, b) => {
+      const comparison = new Date(a.examinedAt).getTime() - new Date(b.examinedAt).getTime();
+      return sortOrder === 'asc' ? comparison : -comparison;
+    });
+
+    return sorted;
+  }, [records, sortOrder]);
+
   const totalPages = Math.ceil(total / ITEMS_PER_PAGE);
 
   if (!userData) {
@@ -115,109 +126,189 @@ const MedicalRecordsPage: React.FC = () => {
 
   return (
     <div className="container mx-auto px-4 py-8">
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold flex items-center gap-2">
-              <FileText className="h-8 w-8" />
-              Moje dokumenty medyczne
-            </h1>
-            <p className="text-muted-foreground mt-2">Zarządzaj swoimi dokumentami medycznymi w jednym miejscu</p>
-          </div>
-          <AddMedicalRecordDialog
-            categories={categories}
-            onRecordAdded={handleRecordAdded}
-          />
-        </div>
-
-        <MedicalRecordsFilters
-          searchTerm={searchTerm}
-          onSearchChange={setSearchTerm}
-          selectedCategory={selectedCategory}
-          onCategoryChange={setSelectedCategory}
-          categories={categories}
-        />
-
-        {isLoading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {Array.from({ length: 6 }).map((_, index) => (
-              <div
-                key={index}
-                className="space-y-3"
-              >
-                <Skeleton className="h-48 w-full" />
-              </div>
-            ))}
-          </div>
-        ) : records.length === 0 ? (
-          <div className="text-center py-12">
-            <FileText className="h-24 w-24 mx-auto text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold mb-2">Brak dokumentów medycznych</h3>
-            <p className="text-muted-foreground mb-4">
-              {searchTerm || (selectedCategory && selectedCategory !== 'all')
-                ? 'Nie znaleziono dokumentów spełniających kryteria wyszukiwania.'
-                : 'Nie masz jeszcze żadnych dokumentów medycznych.'}
-            </p>
-            {!searchTerm && (!selectedCategory || selectedCategory === 'all') && (
+      <div className="space-y-8">
+        {/* Header Section */}
+        <div className="bg-white rounded-xl border border-gray-200 p-8 shadow-sm">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+            <div className="space-y-3">
+              <h1 className="text-4xl font-bold flex items-center gap-3 text-gray-900">
+                <div className="p-2 bg-gray-100 rounded-xl">
+                  <FileText className="h-8 w-8 text-gray-700" />
+                </div>
+                Moje dokumenty medyczne
+              </h1>
+              <p className="text-lg text-gray-600">Zarządzaj swoimi dokumentami medycznymi w jednym miejscu</p>
+            </div>
+            <div className="flex-shrink-0">
               <AddMedicalRecordDialog
                 categories={categories}
                 onRecordAdded={handleRecordAdded}
               />
+            </div>
+          </div>
+        </div>
+
+        {/* Filters Section */}
+        <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+          <div className="flex flex-col lg:flex-row gap-6 items-stretch lg:items-center justify-between">
+            {/* Search and Category Filters */}
+            <div className="flex-1">
+              <MedicalRecordsFilters
+                searchTerm={searchTerm}
+                onSearchChange={setSearchTerm}
+                selectedCategory={selectedCategory}
+                onCategoryChange={setSelectedCategory}
+                categories={categories}
+              />
+            </div>
+
+            {/* Sort Controls */}
+            {total > 0 && (
+              <div className="flex items-center gap-3">
+                <span className="text-sm font-semibold text-gray-700 whitespace-nowrap">Sortuj:</span>
+                <Select
+                  value={sortOrder}
+                  onValueChange={(value: 'asc' | 'desc') => setSortOrder(value)}
+                >
+                  <SelectTrigger className="w-40 h-9 text-sm border-gray-200 bg-gray-50">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="desc">Od najnowszych</SelectItem>
+                    <SelectItem value="asc">Od najstarszych</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             )}
+          </div>
+        </div>
+
+        {/* Content Section */}
+        {isLoading ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            {Array.from({ length: 8 }).map((_, index) => (
+              <div
+                key={index}
+                className="bg-white rounded-lg border border-gray-200 shadow-sm animate-pulse"
+              >
+                <div className="p-4 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <div className="h-5 w-5 bg-gray-200 rounded"></div>
+                      <div className="h-4 bg-gray-200 rounded w-32"></div>
+                    </div>
+                    <div className="flex gap-1">
+                      <div className="h-8 w-8 bg-gray-200 rounded"></div>
+                      <div className="h-8 w-8 bg-gray-200 rounded"></div>
+                      <div className="h-8 w-8 bg-gray-200 rounded"></div>
+                    </div>
+                  </div>
+                  <div className="h-6 bg-gray-200 rounded w-20"></div>
+                  <div className="space-y-2">
+                    <div className="h-4 bg-gray-200 rounded w-full"></div>
+                    <div className="h-4 bg-gray-200 rounded w-3/4"></div>
+                  </div>
+                  <div className="h-16 bg-gray-200 rounded"></div>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : sortedRecords.length === 0 ? (
+          <div className="text-center py-16 bg-white rounded-lg border border-gray-200 shadow-sm">
+            <div className="max-w-md mx-auto">
+              {/* Enhanced empty state with illustration */}
+              <div className="relative mb-6">
+                <div className="mx-auto w-24 h-24 bg-gray-100 rounded-full flex items-center justify-center">
+                  <FileText className="h-12 w-12 text-gray-400" />
+                </div>
+                <div className="absolute -top-2 -right-2 w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
+                  <span className="text-blue-600 text-xs font-bold">+</span>
+                </div>
+              </div>
+
+              <h3 className="text-xl font-semibold mb-3 text-gray-900">
+                {searchTerm || (selectedCategory && selectedCategory !== 'all')
+                  ? 'Brak wyników wyszukiwania'
+                  : 'Brak dokumentów medycznych'}
+              </h3>
+
+              <p className="text-gray-600 mb-6 leading-relaxed">
+                {searchTerm || (selectedCategory && selectedCategory !== 'all')
+                  ? 'Spróbuj zmienić kryteria wyszukiwania lub dodać nowy dokument.'
+                  : 'Rozpocznij od dodania swojego pierwszego dokumentu medycznego. Wszystkie Twoje badania będą przechowywane w jednym miejscu.'}
+              </p>
+
+              {!searchTerm && (!selectedCategory || selectedCategory === 'all') && (
+                <div className="space-y-4">
+                  <AddMedicalRecordDialog
+                    categories={categories}
+                    onRecordAdded={handleRecordAdded}
+                  />
+                  <div className="text-sm text-gray-500">
+                    <p>💡 Wskazówka: Możesz przesyłać dokumenty w formatach PDF, JPG, PNG</p>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         ) : (
           <>
-            <div className="flex items-center justify-between">
-              <p className="text-sm text-muted-foreground">
-                Znaleziono {total} dokument{total === 1 ? '' : total > 4 ? 'ów' : 'y'}
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {records.map((record) => (
-                <MedicalRecordCard
+            {/* Results Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+              {sortedRecords.map((record, index) => (
+                <div
                   key={record.id}
-                  record={record}
-                  categories={categories}
-                  onRecordUpdated={handleRecordUpdated}
-                />
+                  className="transform transition-all duration-200 hover:-translate-y-1 animate-fade-in-up"
+                  style={{
+                    animationDelay: `${index * 50}ms`,
+                  }}
+                >
+                  <MedicalRecordCard
+                    record={record}
+                    categories={categories}
+                    onRecordUpdated={handleRecordUpdated}
+                  />
+                </div>
               ))}
             </div>
 
+            {/* Pagination */}
             {totalPages > 1 && (
-              <div className="flex justify-center">
-                <Pagination>
-                  <PaginationContent>
-                    <PaginationItem>
-                      <PaginationPrevious
-                        onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
-                        className={currentPage === 1 ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
-                      />
-                    </PaginationItem>
+              <div className="flex justify-center mt-8">
+                <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-2">
+                  <Pagination>
+                    <PaginationContent>
+                      <PaginationItem>
+                        <PaginationPrevious
+                          onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+                          className={currentPage === 1 ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
+                        />
+                      </PaginationItem>
 
-                    {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                      const page = i + 1;
-                      return (
-                        <PaginationItem key={page}>
-                          <PaginationLink
-                            onClick={() => setCurrentPage(page)}
-                            isActive={currentPage === page}
-                            className="cursor-pointer"
-                          >
-                            {page}
-                          </PaginationLink>
-                        </PaginationItem>
-                      );
-                    })}
+                      {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                        const page = i + 1;
+                        return (
+                          <PaginationItem key={page}>
+                            <PaginationLink
+                              onClick={() => setCurrentPage(page)}
+                              isActive={currentPage === page}
+                              className="cursor-pointer"
+                            >
+                              {page}
+                            </PaginationLink>
+                          </PaginationItem>
+                        );
+                      })}
 
-                    <PaginationItem>
-                      <PaginationNext
-                        onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
-                        className={currentPage === totalPages ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
-                      />
-                    </PaginationItem>
-                  </PaginationContent>
-                </Pagination>
+                      <PaginationItem>
+                        <PaginationNext
+                          onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
+                          className={currentPage === totalPages ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
+                        />
+                      </PaginationItem>
+                    </PaginationContent>
+                  </Pagination>
+                </div>
               </div>
             )}
           </>

@@ -1,58 +1,53 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useCookies } from 'react-cookie';
 import { ReactNode } from 'react';
 import { AuthContext } from './AuthContext';
 import { User } from '../api/types/user';
 import { getMyUser } from '../api/queries/getMyUser';
+import { logoutUser } from '../api/queries/logout';
+import { setTokenRefreshCallback } from '../api/apiRequest';
 
 export const AuthContextProvider = ({ children }: { children: ReactNode }) => {
-  const [cookies, setCookie, removeCookie] = useCookies(['ccd-access-token', 'ccd-refresh-token']);
+  const [cookies, setCookie, removeCookie] = useCookies(['moje-badania-token']);
 
   const [userData, setUserData] = useState<User | null>(null);
 
   const [userDataInitialized, setUserDataInitialized] = useState<boolean>(false);
 
-  const clearUserData = () => {
+  const clearUserData = async () => {
+    await logoutUser();
+
     setUserData(null);
     setAccessToken(null);
-    setRefreshToken(null);
-    removeCookie('ccd-access-token');
-    removeCookie('ccd-refresh-token');
+    removeCookie('moje-badania-token');
   };
 
-  const [accessToken, setAccessToken] = useState(cookies['ccd-access-token'] || null);
+  const [accessToken, setAccessToken] = useState(cookies['moje-badania-token'] || null);
 
-  const [refreshToken, setRefreshToken] = useState(cookies['ccd-refresh-token'] || null);
+  const updateAccessToken = useCallback(
+    (newAccessToken: string) => {
+      setAccessToken(newAccessToken);
 
-  const updateAccessToken = (newAccessToken: string) => {
-    setAccessToken(newAccessToken);
+      if (newAccessToken) {
+        setCookie('moje-badania-token', newAccessToken, {
+          expires: new Date(Date.now() + 12 * 60 * 60 * 1000),
+          sameSite: 'strict',
+          secure: true,
+          maxAge: 12 * 60 * 60,
+        });
+      } else {
+        removeCookie('moje-badania-token');
+      }
+    },
+    [setCookie, removeCookie],
+  );
 
-    if (newAccessToken) {
-      setCookie('ccd-access-token', newAccessToken, {
-        expires: new Date(Date.now() + 12 * 60 * 60 * 1000),
-        sameSite: 'strict',
-        secure: true,
-        maxAge: 12 * 60 * 60,
-      });
-    } else {
-      removeCookie('ccd-access-token');
-    }
-  };
-
-  const updateRefreshToken = (newRefreshToken: string) => {
-    setRefreshToken(newRefreshToken);
-
-    if (newRefreshToken) {
-      setCookie('ccd-refresh-token', newRefreshToken, {
-        expires: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-        sameSite: 'strict',
-        secure: true,
-        maxAge: 7 * 24 * 60 * 60,
-      });
-    } else {
-      removeCookie('ccd-refresh-token');
-    }
-  };
+  // Skonfiguruj callback do automatycznego odświeżania tokenów
+  useEffect(() => {
+    setTokenRefreshCallback((newToken: string) => {
+      updateAccessToken(newToken);
+    });
+  }, [updateAccessToken]);
 
   useEffect(() => {
     const fetchUserData = async () => {
@@ -82,9 +77,7 @@ export const AuthContextProvider = ({ children }: { children: ReactNode }) => {
         userDataInitialized,
         clearUserData,
         accessToken,
-        refreshToken,
         updateAccessToken,
-        updateRefreshToken,
       }}
     >
       {children}

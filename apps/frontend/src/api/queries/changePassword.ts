@@ -1,4 +1,4 @@
-import { config } from '../../config';
+import { apiRequest } from '../apiRequest';
 
 type ChangePasswordRequest = {
   token: string;
@@ -6,18 +6,11 @@ type ChangePasswordRequest = {
 };
 
 export const changePassword = async (input: ChangePasswordRequest): Promise<void> => {
-  const response = await fetch(`${config.backendUrl}/users/change-password`, {
+  await apiRequest<void>('/users/change-password', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
+    body: {
       token: input.token,
       password: input.password,
-    }),
+    },
   });
-
-  if (!response.ok) {
-    throw new Error('Failed to reset password');
-  }
 };
