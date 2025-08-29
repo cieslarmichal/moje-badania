@@ -3,6 +3,7 @@ import { v7 as uuidv7 } from 'uuid';
 
 import type { CreateLabParameterData } from '../src/modules/medical/domain/repositories/labParameterRepository.ts';
 import type { CreateLabResultData } from '../src/modules/medical/domain/repositories/labResultRepository.ts';
+import type { CreateMedicalFileData } from '../src/modules/medical/domain/repositories/medicalFileRepository.ts';
 import type { CreateMedicalRecordCategoryData } from '../src/modules/medical/domain/repositories/medicalRecordCategoryRepository.ts';
 import type { CreateMedicalRecordData } from '../src/modules/medical/domain/repositories/medicalRecordRepository.ts';
 import type { CreateUserData } from '../src/modules/user/domain/repositories/userRepository.ts';
@@ -155,16 +156,6 @@ export class Generator {
     return faker.system.commonFileName(extension);
   }
 
-  public static userData(input?: Partial<CreateUserData>): CreateUserData {
-    return {
-      email: Generator.email(),
-      password: Generator.password(),
-      birthDate: Generator.birthDate(),
-      gender: Generator.gender(),
-      ...input,
-    };
-  }
-
   public static slug(name: string): string {
     const polishCharactersMapping: Record<string, string> = {
       ą: 'a',
@@ -182,35 +173,6 @@ export class Generator {
       .replace(/\s+/g, '-')
       .toLowerCase()
       .replace(/[ąćęłńóśź]/g, (char) => polishCharactersMapping[char] || char);
-  }
-
-  public static medicalRecordCategoryData(
-    input?: Partial<CreateMedicalRecordCategoryData>,
-  ): CreateMedicalRecordCategoryData {
-    const name = Generator.medicalRecordCategoryName();
-
-    const slug = Generator.slug(name);
-
-    const priority = Generator.number(1, 50);
-
-    return {
-      name,
-      slug,
-      priority,
-      ...input,
-    };
-  }
-
-  public static medicalRecordData(
-    input: Partial<CreateMedicalRecordData> & { userId: string; fileId: string; categoryId: string },
-  ): CreateMedicalRecordData {
-    return {
-      name: Generator.word(),
-      notes: Generator.sentences(2),
-      examinedAt: Generator.pastDate(),
-      examinedBy: Generator.firstName() + ' ' + Generator.lastName(),
-      ...input,
-    };
   }
 
   public static labParameterName(): string {
@@ -252,6 +214,45 @@ export class Generator {
     return faker.helpers.arrayElement(units);
   }
 
+  public static userData(input?: Partial<CreateUserData>): CreateUserData {
+    return {
+      email: Generator.email(),
+      password: Generator.password(),
+      birthDate: Generator.birthDate(),
+      gender: Generator.gender(),
+      ...input,
+    };
+  }
+
+  public static medicalRecordCategoryData(
+    input?: Partial<CreateMedicalRecordCategoryData>,
+  ): CreateMedicalRecordCategoryData {
+    const name = Generator.medicalRecordCategoryName();
+
+    const slug = Generator.slug(name);
+
+    const priority = Generator.number(1, 50);
+
+    return {
+      name,
+      slug,
+      priority,
+      ...input,
+    };
+  }
+
+  public static medicalRecordData(
+    input: Partial<CreateMedicalRecordData> & { userId: string; fileId: string; categoryId: string },
+  ): CreateMedicalRecordData {
+    return {
+      name: Generator.word(),
+      notes: Generator.sentences(2),
+      examinedAt: Generator.pastDate(),
+      examinedBy: Generator.firstName() + ' ' + Generator.lastName(),
+      ...input,
+    };
+  }
+
   public static labParameterData(input?: Partial<CreateLabParameterData>): CreateLabParameterData {
     return {
       name: Generator.labParameterName(),
@@ -271,6 +272,14 @@ export class Generator {
       value: Generator.labTestValue(),
       normalMin: Generator.number(1, 100, 0.1),
       normalMax: Generator.number(150, 300, 0.1),
+      ...input,
+    };
+  }
+
+  public static medicalFileData(input: Partial<CreateMedicalFileData> & { userId: string }): CreateMedicalFileData {
+    return {
+      name: Generator.fileName(),
+      size: Generator.number(1024, 10240),
       ...input,
     };
   }

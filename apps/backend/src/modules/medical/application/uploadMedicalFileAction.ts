@@ -1,10 +1,10 @@
-import { createReadStream } from 'node:fs';
+import { createReadStream, statSync } from 'node:fs';
 
 import { ResourceNotFoundError } from '../../../common/errors/resourceNotFoundError.ts';
 import type { LoggerService } from '../../../common/logger/loggerService.ts';
 import type { S3Service } from '../../../common/s3/s3Service.ts';
-import { UuidService } from '../../../common/uuid/uuidService.ts';
 import type { UserRepository } from '../../user/domain/repositories/userRepository.ts';
+import type { MedicalFileRepository } from '../domain/repositories/medicalFileRepository.ts';
 
 export interface UploadMedicalFileActionPayload {
   readonly userId: string;
@@ -18,11 +18,18 @@ export interface UploadMedicalFileActionResult {
 
 export class UploadMedicalFileAction {
   private readonly userRepository: UserRepository;
+  private readonly medicalFileRepository: MedicalFileRepository;
   private readonly loggerService: LoggerService;
   private readonly s3Service: S3Service;
 
-  public constructor(userRepository: UserRepository, loggerService: LoggerService, s3Service: S3Service) {
+  public constructor(
+    userRepository: UserRepository,
+    medicalFileRepository: MedicalFileRepository,
+    loggerService: LoggerService,
+    s3Service: S3Service,
+  ) {
     this.userRepository = userRepository;
+    this.medicalFileRepository = medicalFileRepository;
     this.loggerService = loggerService;
     this.s3Service = s3Service;
   }
@@ -49,23 +56,33 @@ export class UploadMedicalFileAction {
       });
     }
 
-    const fileId = UuidService.generateUuid();
+    const fileName = filePath.split('/').pop() as string;
+    const fileStats = statSync(filePath);
+    const fileSize = fileStats.size;
+
+    const medicalFile = await this.medicalFileRepository.create({
+      userId,
+      name: fileName,
+      size: fileSize,
+    });
 
     await this.s3Service.uploadFile({
-      fileId,
+      fileId: medicalFile.id,
       userId,
       data: createReadStream(filePath),
       contentType,
-      attachmentName: filePath.split('/').pop() as string,
+      attachmentName: fileName,
     });
 
     this.loggerService.debug({
       message: 'Medical file uploaded successfully.',
-      fileId,
+      fileId: medicalFile.id,
+      fileName,
+      fileSize,
       contentType,
       userId,
     });
 
-    return { fileId };
+    return { fileId: medicalFile.id };
   }
 }

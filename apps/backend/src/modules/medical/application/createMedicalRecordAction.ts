@@ -3,6 +3,7 @@ import type { LoggerService } from '../../../common/logger/loggerService.ts';
 import type { S3Service } from '../../../common/s3/s3Service.ts';
 import type { UserRepository } from '../../user/domain/repositories/userRepository.ts';
 import type { LabResultRepository, CreateLabResultData } from '../domain/repositories/labResultRepository.ts';
+import type { MedicalFileRepository } from '../domain/repositories/medicalFileRepository.ts';
 import type { MedicalRecordCategoryRepository } from '../domain/repositories/medicalRecordCategoryRepository.ts';
 import type { MedicalRecordRepository } from '../domain/repositories/medicalRecordRepository.ts';
 import { type MedicalRecord } from '../domain/types/medicalRecord.ts';
@@ -22,6 +23,7 @@ export class CreateMedicalRecordAction {
   private readonly userRepository: UserRepository;
   private readonly medicalRecordRepository: MedicalRecordRepository;
   private readonly medicalRecordCategoryRepository: MedicalRecordCategoryRepository;
+  private readonly medicalFileRepository: MedicalFileRepository;
   private readonly labResultRepository: LabResultRepository;
   private readonly s3Service: S3Service;
   private readonly loggerService: LoggerService;
@@ -30,6 +32,7 @@ export class CreateMedicalRecordAction {
     userRepository: UserRepository,
     medicalRecordRepository: MedicalRecordRepository,
     medicalRecordCategoryRepository: MedicalRecordCategoryRepository,
+    medicalFileRepository: MedicalFileRepository,
     labResultRepository: LabResultRepository,
     s3Service: S3Service,
     loggerService: LoggerService,
@@ -37,6 +40,7 @@ export class CreateMedicalRecordAction {
     this.userRepository = userRepository;
     this.medicalRecordRepository = medicalRecordRepository;
     this.medicalRecordCategoryRepository = medicalRecordCategoryRepository;
+    this.medicalFileRepository = medicalFileRepository;
     this.labResultRepository = labResultRepository;
     this.s3Service = s3Service;
     this.loggerService = loggerService;
@@ -63,9 +67,27 @@ export class CreateMedicalRecordAction {
       });
     }
 
-    const existingFile = await this.s3Service.fileExists(userId, fileId);
+    const existingFile = await this.medicalFileRepository.findById(fileId);
 
     if (!existingFile) {
+      throw new OperationNotValidError({
+        reason: 'Medical file metadata not found.',
+        fileId,
+        userId,
+      });
+    }
+
+    if (existingFile.userId !== userId) {
+      throw new OperationNotValidError({
+        reason: 'Medical file does not belong to the user.',
+        fileId,
+        userId,
+      });
+    }
+
+    const s3FileExists = await this.s3Service.fileExists(userId, fileId);
+
+    if (!s3FileExists) {
       throw new OperationNotValidError({
         reason: 'File does not exist in S3.',
         fileId,

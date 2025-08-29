@@ -9,9 +9,16 @@ import { S3Service } from '../../../common/s3/s3Service.ts';
 import { S3TestUtils } from '../../../common/s3/tests/s3TestUtils.ts';
 import { createConfig } from '../../../core/config.ts';
 import { Database } from '../../../infrastructure/database/database.ts';
-import { users, medicalRecords, labResults, medicalRecordCategories } from '../../../infrastructure/database/schema.ts';
+import {
+  users,
+  medicalRecords,
+  labResults,
+  medicalRecordCategories,
+  medicalFiles,
+} from '../../../infrastructure/database/schema.ts';
 import { UserRepositoryImpl } from '../../user/infrastructure/repositories/userRepositoryImpl.ts';
 import { LabResultRepositoryImpl } from '../infrastructure/repositories/labResultRepositoryImpl.ts';
+import { MedicalFileRepositoryImpl } from '../infrastructure/repositories/medicalFileRepositoryImpl.ts';
 import { MedicalRecordCategoryRepositoryImpl } from '../infrastructure/repositories/medicalRecordCategoryRepositoryImpl.ts';
 import { MedicalRecordRepositoryImpl } from '../infrastructure/repositories/medicalRecordRepositoryImpl.ts';
 
@@ -22,6 +29,7 @@ describe('CreateMedicalRecordAction', () => {
   let s3TestUtils: S3TestUtils;
   let database: Database;
   let userRepository: UserRepositoryImpl;
+  let medicalFileRepository: MedicalFileRepositoryImpl;
   let medicalRecordRepository: MedicalRecordRepositoryImpl;
   let medicalRecordCategoryRepository: MedicalRecordCategoryRepositoryImpl;
   let labResultRepository: LabResultRepositoryImpl;
@@ -35,6 +43,7 @@ describe('CreateMedicalRecordAction', () => {
   beforeEach(async () => {
     database = new Database({ url: config.database.url });
     userRepository = new UserRepositoryImpl(database);
+    medicalFileRepository = new MedicalFileRepositoryImpl(database);
     medicalRecordRepository = new MedicalRecordRepositoryImpl(database);
     medicalRecordCategoryRepository = new MedicalRecordCategoryRepositoryImpl(database);
     labResultRepository = new LabResultRepositoryImpl(database);
@@ -55,6 +64,7 @@ describe('CreateMedicalRecordAction', () => {
       userRepository,
       medicalRecordRepository,
       medicalRecordCategoryRepository,
+      medicalFileRepository,
       labResultRepository,
       s3Service,
       loggerService,
@@ -62,6 +72,7 @@ describe('CreateMedicalRecordAction', () => {
 
     await database.db.delete(labResults);
     await database.db.delete(medicalRecords);
+    await database.db.delete(medicalFiles);
     await database.db.delete(medicalRecordCategories);
     await database.db.delete(users);
     await s3TestUtils.deleteBucket(config.aws.bucketName);
@@ -70,6 +81,7 @@ describe('CreateMedicalRecordAction', () => {
   afterEach(async () => {
     await database.db.delete(labResults);
     await database.db.delete(medicalRecords);
+    await database.db.delete(medicalFiles);
     await database.db.delete(medicalRecordCategories);
     await database.db.delete(users);
     await database.close();
@@ -82,10 +94,10 @@ describe('CreateMedicalRecordAction', () => {
 
       const user = await userRepository.create(userData);
 
-      const fileId = Generator.uuid();
-      const name = Generator.word();
-      const objectKey = `users/${user.id}/${fileId}`;
+      const medicalFileData = Generator.medicalFileData({ userId: user.id });
+      const medicalFile = await medicalFileRepository.create(medicalFileData);
 
+      const objectKey = `users/${user.id}/${medicalFile.id}`;
       await s3TestUtils.uploadObject(config.aws.bucketName, objectKey, sampleFilePath, 'image/jpeg');
 
       const categoryData = Generator.medicalRecordCategoryData();
@@ -93,8 +105,7 @@ describe('CreateMedicalRecordAction', () => {
 
       const medicalRecordData = Generator.medicalRecordData({
         userId: user.id,
-        fileId,
-        name,
+        fileId: medicalFile.id,
         categoryId: category.id,
       });
 
@@ -127,7 +138,7 @@ describe('CreateMedicalRecordAction', () => {
       await expect(action.execute(medicalRecordData)).rejects.toThrow(OperationNotValidError);
     });
 
-    it('throws OperationNotValidError when file does not exist in S3', async () => {
+    it('throws OperationNotValidError when medical file does not exist in database', async () => {
       const userData = Generator.userData();
 
       const categoryData = Generator.medicalRecordCategoryData();
@@ -152,16 +163,15 @@ describe('CreateMedicalRecordAction', () => {
       const categoryData = Generator.medicalRecordCategoryData();
       const category = await medicalRecordCategoryRepository.create(categoryData);
 
-      const fileId = Generator.uuid();
-      const name = Generator.word();
-      const objectKey = `users/${user.id}/${fileId}`;
+      const medicalFileData = Generator.medicalFileData({ userId: user.id });
+      const medicalFile = await medicalFileRepository.create(medicalFileData);
 
+      const objectKey = `users/${user.id}/${medicalFile.id}`;
       await s3TestUtils.uploadObject(config.aws.bucketName, objectKey, sampleFilePath, 'image/jpeg');
 
       const medicalRecordData = Generator.medicalRecordData({
         userId: user.id,
-        fileId,
-        name,
+        fileId: medicalFile.id,
         categoryId: category.id,
       });
 

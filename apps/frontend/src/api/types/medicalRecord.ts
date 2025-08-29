@@ -4,10 +4,19 @@ export interface MedicalRecordCategory {
   readonly slug: string;
 }
 
+export interface MedicalFile {
+  readonly id: string;
+  readonly userId: string;
+  readonly name: string;
+  readonly size: string;
+  readonly createdAt: string;
+}
+
 export interface MedicalRecord {
   readonly id: string;
   readonly userId: string;
   readonly fileId: string;
+  readonly file?: MedicalFile;
   readonly name: string;
   readonly categoryId: string;
   readonly category?: MedicalRecordCategory;

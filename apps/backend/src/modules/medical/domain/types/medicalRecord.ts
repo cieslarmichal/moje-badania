@@ -1,3 +1,4 @@
+import type { MedicalFile } from './medicalFile.ts';
 import type { MedicalRecordCategory } from './medicalRecordCategory.ts';
 
 export interface MedicalRecord {
@@ -7,6 +8,7 @@ export interface MedicalRecord {
   readonly name: string;
   readonly categoryId: string;
   readonly category?: MedicalRecordCategory;
+  readonly file?: MedicalFile;
   readonly notes?: string | undefined;
   readonly examinedBy?: string | undefined;
   readonly examinedAt: Date;

@@ -36,6 +36,16 @@ export const medicalRecordCategories = pgTable('medical_record_categories', {
   priority: integer('priority').notNull(),
 });
 
+export const medicalFiles = pgTable('medical_files', {
+  id: uuid('id').primaryKey(),
+  userId: uuid('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  name: varchar('name', { length: 255 }).notNull(),
+  size: integer('size').notNull(),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+});
+
 export const medicalRecords = pgTable('medical_records', {
   id: uuid('id').primaryKey(),
   userId: uuid('user_id')
@@ -45,7 +55,10 @@ export const medicalRecords = pgTable('medical_records', {
     .notNull()
     .references(() => medicalRecordCategories.id, { onDelete: 'restrict' }),
   name: varchar('name', { length: 255 }).notNull(),
-  fileId: uuid('file_id').notNull().unique(),
+  fileId: uuid('file_id')
+    .notNull()
+    .unique()
+    .references(() => medicalFiles.id, { onDelete: 'cascade' }),
   notes: text('notes'),
   examinedBy: varchar('examined_by', { length: 64 }),
   examinedAt: timestamp('examined_at').notNull(),

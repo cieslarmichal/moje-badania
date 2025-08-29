@@ -9,8 +9,9 @@ import { S3Service } from '../../../common/s3/s3Service.ts';
 import { S3TestUtils } from '../../../common/s3/tests/s3TestUtils.ts';
 import { createConfig } from '../../../core/config.ts';
 import { Database } from '../../../infrastructure/database/database.ts';
-import { users } from '../../../infrastructure/database/schema.ts';
+import { users, medicalFiles } from '../../../infrastructure/database/schema.ts';
 import { UserRepositoryImpl } from '../../user/infrastructure/repositories/userRepositoryImpl.ts';
+import { MedicalFileRepositoryImpl } from '../infrastructure/repositories/medicalFileRepositoryImpl.ts';
 
 import { UploadMedicalFileAction, type UploadMedicalFileActionPayload } from './uploadMedicalFileAction.ts';
 
@@ -19,6 +20,7 @@ describe('UploadMedicalFileAction', () => {
   let s3TestUtils: S3TestUtils;
   let database: Database;
   let userRepository: UserRepositoryImpl;
+  let medicalFileRepository: MedicalFileRepositoryImpl;
   let action: UploadMedicalFileAction;
   let loggerService: LoggerService;
 
@@ -29,6 +31,7 @@ describe('UploadMedicalFileAction', () => {
   beforeEach(async () => {
     database = new Database({ url: config.database.url });
     userRepository = new UserRepositoryImpl(database);
+    medicalFileRepository = new MedicalFileRepositoryImpl(database);
 
     loggerService = {
       debug: () => {},
@@ -42,14 +45,16 @@ describe('UploadMedicalFileAction', () => {
     s3Service = new S3Service(s3Client, config.aws.bucketName);
     s3TestUtils = new S3TestUtils(s3Client);
 
-    action = new UploadMedicalFileAction(userRepository, loggerService, s3Service);
+    action = new UploadMedicalFileAction(userRepository, medicalFileRepository, loggerService, s3Service);
 
+    await database.db.delete(medicalFiles);
     await database.db.delete(users);
     await s3TestUtils.deleteBucket(config.aws.bucketName);
     await s3TestUtils.createBucket(config.aws.bucketName);
   });
 
   afterEach(async () => {
+    await database.db.delete(medicalFiles);
     await database.db.delete(users);
     await database.close();
     await s3TestUtils.deleteBucket(config.aws.bucketName);
@@ -69,13 +74,15 @@ describe('UploadMedicalFileAction', () => {
 
       const result = await action.execute(payload);
 
-      expect(result).toBeDefined();
-      expect(result.fileId).toBeDefined();
-      expect(typeof result.fileId).toBe('string');
-      expect(result.fileId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i); // UUID format
-
       const fileExists = await s3Service.fileExists(user.id, result.fileId);
       expect(fileExists).toBe(true);
+
+      const savedFile = await medicalFileRepository.findById(result.fileId);
+      expect(savedFile).toBeDefined();
+      expect(savedFile?.id).toBe(result.fileId);
+      expect(savedFile?.userId).toBe(user.id);
+      expect(savedFile?.name).toBe('sample_image.jpg');
+      expect(savedFile?.size).toBe(38200);
     });
 
     it('throws ResourceNotFoundError when user does not exist', async () => {

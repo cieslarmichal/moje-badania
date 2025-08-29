@@ -4,8 +4,14 @@ import { Generator } from '../../../../tests/generator.ts';
 import { OperationNotValidError } from '../../../common/errors/operationNotValidError.ts';
 import { createConfig } from '../../../core/config.ts';
 import { Database } from '../../../infrastructure/database/database.ts';
-import { users, medicalRecords, medicalRecordCategories } from '../../../infrastructure/database/schema.ts';
+import {
+  users,
+  medicalRecords,
+  medicalRecordCategories,
+  medicalFiles,
+} from '../../../infrastructure/database/schema.ts';
 import { UserRepositoryImpl } from '../../user/infrastructure/repositories/userRepositoryImpl.ts';
+import { MedicalFileRepositoryImpl } from '../infrastructure/repositories/medicalFileRepositoryImpl.ts';
 import { MedicalRecordCategoryRepositoryImpl } from '../infrastructure/repositories/medicalRecordCategoryRepositoryImpl.ts';
 import { MedicalRecordRepositoryImpl } from '../infrastructure/repositories/medicalRecordRepositoryImpl.ts';
 
@@ -15,6 +21,7 @@ describe('FindMedicalRecordsAction', () => {
   let database: Database;
   let userRepository: UserRepositoryImpl;
   let medicalRecordRepository: MedicalRecordRepositoryImpl;
+  let medicalFileRepository: MedicalFileRepositoryImpl;
   let medicalRecordCategoryRepository: MedicalRecordCategoryRepositoryImpl;
   let action: FindMedicalRecordsAction;
 
@@ -24,17 +31,20 @@ describe('FindMedicalRecordsAction', () => {
     database = new Database({ url: config.database.url });
     userRepository = new UserRepositoryImpl(database);
     medicalRecordRepository = new MedicalRecordRepositoryImpl(database);
+    medicalFileRepository = new MedicalFileRepositoryImpl(database);
     medicalRecordCategoryRepository = new MedicalRecordCategoryRepositoryImpl(database);
 
     action = new FindMedicalRecordsAction(userRepository, medicalRecordRepository);
 
     await database.db.delete(medicalRecords);
+    await database.db.delete(medicalFiles);
     await database.db.delete(medicalRecordCategories);
     await database.db.delete(users);
   });
 
   afterEach(async () => {
     await database.db.delete(medicalRecords);
+    await database.db.delete(medicalFiles);
     await database.db.delete(medicalRecordCategories);
     await database.db.delete(users);
     await database.close();
@@ -48,25 +58,30 @@ describe('FindMedicalRecordsAction', () => {
       const categoryData = Generator.medicalRecordCategoryData();
       const category = await medicalRecordCategoryRepository.create(categoryData);
 
-      const fileId1 = Generator.uuid();
-      const fileId2 = Generator.uuid();
-      const fileId3 = Generator.uuid();
+      const medicalFileData1 = Generator.medicalFileData({ userId: user1.id });
+      const medicalFile1 = await medicalFileRepository.create(medicalFileData1);
+
+      const medicalFileData2 = Generator.medicalFileData({ userId: user1.id });
+      const medicalFile2 = await medicalFileRepository.create(medicalFileData2);
+
+      const medicalFileData3 = Generator.medicalFileData({ userId: user2.id });
+      const medicalFile3 = await medicalFileRepository.create(medicalFileData3);
 
       const medicalRecordData1 = Generator.medicalRecordData({
         userId: user1.id,
-        fileId: fileId1,
+        fileId: medicalFile1.id,
         categoryId: category.id,
       });
 
       const medicalRecordData2 = Generator.medicalRecordData({
         userId: user1.id,
-        fileId: fileId2,
+        fileId: medicalFile2.id,
         categoryId: category.id,
       });
 
       const medicalRecordData3 = Generator.medicalRecordData({
         userId: user2.id,
-        fileId: fileId3,
+        fileId: medicalFile3.id,
         categoryId: category.id,
       });
 
@@ -85,7 +100,8 @@ describe('FindMedicalRecordsAction', () => {
       expect(data).toHaveLength(1);
       expect(total).toBe(1);
       expect(data[0]?.userId).toBe(user2.id);
-      expect(data[0]?.fileId).toBe(fileId3);
+      expect(data[0]?.fileId).toBe(medicalFile3.id);
+      expect(data[0]?.file?.name).toBe(medicalFile3.name);
     });
 
     it('throws OperationNotValidError when user does not exist', async () => {

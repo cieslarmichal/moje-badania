@@ -12,6 +12,7 @@ import { type S3Service } from '../../../common/s3/s3Service.ts';
 import type { Database } from '../../../infrastructure/database/database.ts';
 import { UserRepositoryImpl } from '../../user/infrastructure/repositories/userRepositoryImpl.ts';
 import { CreateMedicalRecordAction } from '../application/createMedicalRecordAction.ts';
+import { DeleteMedicalRecordAction } from '../application/deleteMedicalRecordAction.ts';
 import { DownloadMedicalFileAction } from '../application/downloadMedicalFileAction.ts';
 import { FindMedicalRecordAction } from '../application/findMedicalRecordAction.ts';
 import { FindMedicalRecordCategoriesAction } from '../application/findMedicalRecordCategoriesAction.ts';
@@ -19,6 +20,7 @@ import { FindMedicalRecordsAction } from '../application/findMedicalRecordsActio
 import { UploadMedicalFileAction } from '../application/uploadMedicalFileAction.ts';
 import { type MedicalRecord } from '../domain/types/medicalRecord.ts';
 import { LabResultRepositoryImpl } from '../infrastructure/repositories/labResultRepositoryImpl.ts';
+import { MedicalFileRepositoryImpl } from '../infrastructure/repositories/medicalFileRepositoryImpl.ts';
 import { MedicalRecordCategoryRepositoryImpl } from '../infrastructure/repositories/medicalRecordCategoryRepositoryImpl.ts';
 import { MedicalRecordRepositoryImpl } from '../infrastructure/repositories/medicalRecordRepositoryImpl.ts';
 
@@ -29,6 +31,14 @@ const medicalRecordCategorySchema = Type.Object({
   priority: Type.Number({ minimum: 0 }),
 });
 
+const medicalFileSchema = Type.Object({
+  id: Type.String({ format: 'uuid' }),
+  userId: Type.String({ format: 'uuid' }),
+  name: Type.String({ minLength: 1 }),
+  size: Type.Number({ minimum: 0 }),
+  createdAt: Type.String({ format: 'date-time' }),
+});
+
 const medicalRecordSchema = Type.Object({
   id: Type.String({ format: 'uuid' }),
   userId: Type.String({ format: 'uuid' }),
@@ -36,6 +46,7 @@ const medicalRecordSchema = Type.Object({
   name: Type.String({ minLength: 1 }),
   categoryId: Type.String({ format: 'uuid' }),
   category: Type.Optional(medicalRecordCategorySchema),
+  file: Type.Optional(medicalFileSchema),
   notes: Type.Optional(Type.String({ minLength: 1 })),
   examinedBy: Type.Optional(Type.String({ minLength: 1 })),
   examinedAt: Type.String({ format: 'date-time' }),
@@ -87,22 +98,46 @@ export async function medicalRoutes(
       dto.category = record.category;
     }
 
+    if (record.file) {
+      dto.file = {
+        id: record.file.id,
+        userId: record.file.userId,
+        name: record.file.name,
+        size: record.file.size,
+        createdAt: record.file.createdAt.toISOString(),
+      };
+    }
+
     return dto;
   };
 
   const authenticationMiddleware = createAuthenticationMiddleware(tokenService);
 
   const userRepository = new UserRepositoryImpl(database);
+  const medicalFileRepository = new MedicalFileRepositoryImpl(database);
   const medicalRecordRepository = new MedicalRecordRepositoryImpl(database);
   const medicalRecordCategoryRepository = new MedicalRecordCategoryRepositoryImpl(database);
   const labResultRepository = new LabResultRepositoryImpl(database);
-  const uploadMedicalFileAction = new UploadMedicalFileAction(userRepository, loggerService, s3Service);
+  const uploadMedicalFileAction = new UploadMedicalFileAction(
+    userRepository,
+    medicalFileRepository,
+    loggerService,
+    s3Service,
+  );
   const downloadMedicalFileAction = new DownloadMedicalFileAction(userRepository, loggerService, s3Service);
   const createMedicalRecordAction = new CreateMedicalRecordAction(
     userRepository,
     medicalRecordRepository,
     medicalRecordCategoryRepository,
+    medicalFileRepository,
     labResultRepository,
+    s3Service,
+    loggerService,
+  );
+  const deleteMedicalRecordAction = new DeleteMedicalRecordAction(
+    userRepository,
+    medicalRecordRepository,
+    medicalFileRepository,
     s3Service,
     loggerService,
   );
@@ -208,7 +243,6 @@ export async function medicalRoutes(
 
       const userId = (request as typeof request & { user: { userId: string } }).user.userId;
 
-      console.log({ fileId });
       const medicalRecord = await createMedicalRecordAction.execute({
         userId,
         fileId,
@@ -308,6 +342,29 @@ export async function medicalRoutes(
         data,
         total,
       };
+    },
+  });
+
+  fastify.delete('/medical-records/:medicalRecordId', {
+    schema: {
+      params: Type.Object({
+        medicalRecordId: Type.String({ format: 'uuid' }),
+      }),
+      response: {
+        204: Type.Null(),
+      },
+    },
+    preHandler: [authenticationMiddleware],
+    handler: async (request, reply) => {
+      const userId = (request as typeof request & { user: { userId: string } }).user.userId;
+      const { medicalRecordId } = request.params;
+
+      await deleteMedicalRecordAction.execute({
+        userId,
+        medicalRecordId,
+      });
+
+      reply.code(204);
     },
   });
 }
