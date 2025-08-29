@@ -21,8 +21,8 @@ const appSections = [
 ];
 
 const publicSections = [
-  { name: 'O nas', href: '/about', icon: Users },
   { name: 'Subskrypcje', href: '/pricing', icon: CreditCard },
+  { name: 'O nas', href: '/about', icon: Users },
 ];
 
 export default function Header() {
@@ -58,16 +58,16 @@ export default function Header() {
                         onClick={() => navigate(item.href)}
                         aria-current={isActive ? 'page' : undefined}
                         className={cn(
-                          'relative h-12 w-32 sm:w-40 md:w-48 rounded-lg flex flex-col items-center justify-center cursor-pointer',
+                          'relative h-12 w-32 sm:w-40 md:w-48 rounded-lg flex flex-col items-center justify-center cursor-pointer gap-1',
                           'text-slate-500 hover:text-teal-600 hover:bg-slate-100 transition-colors',
                           isActive && 'text-teal-600',
                         )}
                       >
-                        <item.icon className="h-8 w-8" />
+                        <item.icon className="h-5 w-5" />
+                        <span className="text-xs font-medium">{item.name}</span>
                         {isActive && (
                           <span className="absolute -bottom-[1px] left-1/2 -translate-x-1/2 w-16 sm:w-20 md:w-24 h-1 bg-teal-600 rounded-full" />
                         )}
-                        <span className="sr-only">{item.name}</span>
                       </button>
                     </TooltipTrigger>
                     <TooltipContent side="bottom">{item.name}</TooltipContent>
@@ -83,16 +83,16 @@ export default function Header() {
                         onClick={() => navigate(item.href)}
                         aria-current={isActive ? 'page' : undefined}
                         className={cn(
-                          'relative h-12 w-32 sm:w-40 md:w-48 rounded-lg flex flex-col items-center justify-center cursor-pointer',
+                          'relative h-12 w-32 sm:w-40 md:w-48 rounded-lg flex flex-col items-center justify-center cursor-pointer gap-1',
                           'text-slate-500 hover:text-teal-600 hover:bg-slate-100 transition-colors',
                           isActive && 'text-teal-600',
                         )}
                       >
-                        <item.icon className="h-8 w-8" />
+                        <item.icon className="h-5 w-5" />
+                        <span className="text-xs font-medium">{item.name}</span>
                         {isActive && (
                           <span className="absolute -bottom-[1px] left-1/2 -translate-x-1/2 w-16 sm:w-20 md:w-24 h-1 bg-teal-600 rounded-full" />
                         )}
-                        <span className="sr-only">{item.name}</span>
                       </button>
                     </TooltipTrigger>
                     <TooltipContent side="bottom">{item.name}</TooltipContent>

@@ -9,6 +9,7 @@ interface ApiRequestConfig {
 }
 
 let onTokenRefresh: ((newToken: string) => void) | null = null;
+let refreshPromise: Promise<{ accessToken: string }> | null = null;
 
 export const setTokenRefreshCallback = (callback: (newToken: string) => void) => {
   onTokenRefresh = callback;
@@ -48,20 +49,40 @@ export const apiRequest = async <T>(endpoint: string, options: ApiRequestConfig)
 
   if (!response.ok && response.status === 401 && endpoint !== '/users/login') {
     try {
-      const refreshResponse = await refreshToken();
+      // If there's already a refresh in progress, wait for it
+      if (refreshPromise) {
+        const refreshResponse = await refreshPromise;
+        response = await makeRequest(refreshResponse.accessToken);
+      } else {
+        // Start a new refresh and share it with concurrent requests
+        refreshPromise = refreshToken();
 
-      if (onTokenRefresh) {
-        onTokenRefresh(refreshResponse.accessToken);
+        try {
+          const refreshResponse = await refreshPromise;
+
+          if (onTokenRefresh) {
+            onTokenRefresh(refreshResponse.accessToken);
+          }
+
+          response = await makeRequest(refreshResponse.accessToken);
+        } finally {
+          // Clear the refresh promise so future requests can start new refresh if needed
+          refreshPromise = null;
+        }
       }
-
-      response = await makeRequest(refreshResponse.accessToken);
     } catch (refreshError) {
+      // Clear the refresh promise on error
+      refreshPromise = null;
       throw new Error(`Authentication failed: ${refreshError}`);
     }
   }
 
   if (!response.ok) {
     throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+  }
+
+  if (response.status === 204) {
+    return null as unknown as T;
   }
 
   return response.json();

@@ -200,9 +200,6 @@ const MedicalRecordsPage: React.FC = () => {
                 <div className="mx-auto w-24 h-24 bg-gray-100 rounded-full flex items-center justify-center">
                   <FileText className="h-12 w-12 text-gray-400" />
                 </div>
-                <div className="absolute -top-2 -right-2 w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
-                  <span className="text-blue-600 text-xs font-bold">+</span>
-                </div>
               </div>
 
               <h3 className="text-xl font-semibold mb-3 text-gray-900">
@@ -218,15 +215,10 @@ const MedicalRecordsPage: React.FC = () => {
               </p>
 
               {!searchTerm && (!selectedCategory || selectedCategory === 'all') && (
-                <div className="space-y-4">
-                  <AddMedicalRecordDialog
-                    categories={categories}
-                    onRecordAdded={handleRecordAdded}
-                  />
-                  <div className="text-sm text-gray-500">
-                    <p>💡 Wskazówka: Możesz przesyłać dokumenty w formatach PDF, JPG, PNG</p>
-                  </div>
-                </div>
+                <AddMedicalRecordDialog
+                  categories={categories}
+                  onRecordAdded={handleRecordAdded}
+                />
               )}
             </div>
           </div>

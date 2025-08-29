@@ -2,7 +2,8 @@
   "aws": {
     "accessKeyId": "test",
     "secretAccessKey": "test",
-    "endpoint": "http://127.0.0.1:4566"
+    "endpoint": "http://127.0.0.1:4566",
+    "bucketName": "moje-badania-test"
   },
   "database": {
     "url": "postgres://postgres:postgres@localhost:5432/moje-badania"
