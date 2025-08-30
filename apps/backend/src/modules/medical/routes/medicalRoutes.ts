@@ -329,7 +329,7 @@ export async function medicalRoutes(
       },
     },
     preHandler: [authenticationMiddleware],
-    handler: async (request) => {
+    handler: async (request, reply) => {
       const { page = 1, pageSize = 10, name } = request.query;
 
       const { data, total } = await findMedicalRecordCategoriesAction.execute({
@@ -337,6 +337,9 @@ export async function medicalRoutes(
         pageSize,
         name,
       });
+
+      // Set cache headers - cache for 6 hours
+      reply.header('Cache-Control', 'public, max-age=21600, s-maxage=21600');
 
       return {
         data,

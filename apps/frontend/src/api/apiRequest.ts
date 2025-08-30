@@ -8,12 +8,12 @@ interface ApiRequestConfig {
   requiresAuth?: boolean;
 }
 
-let currentAccessToken: string | null = null;
+let getAccessToken: (() => string | null) | null = null;
 let onTokenRefresh: ((newToken: string) => void) | null = null;
 let refreshPromise: Promise<{ accessToken: string }> | null = null;
 
-export const setCurrentAccessToken = (token: string | null) => {
-  currentAccessToken = token;
+export const setAccessTokenGetter = (getter: () => string | null) => {
+  getAccessToken = getter;
 };
 
 export const setTokenRefreshCallback = (callback: (newToken: string) => void) => {
@@ -50,7 +50,7 @@ export const apiRequest = async <T>(endpoint: string, options: ApiRequestConfig)
     return fetch(url, requestConfig);
   };
 
-  const accessToken = requiresAuth ? currentAccessToken : undefined;
+  const accessToken = requiresAuth && getAccessToken ? getAccessToken() : undefined;
   let response = await makeRequest(accessToken || undefined);
 
   if (!response.ok && response.status === 401 && endpoint !== '/users/login') {
@@ -65,8 +65,6 @@ export const apiRequest = async <T>(endpoint: string, options: ApiRequestConfig)
 
         try {
           const refreshResponse = await refreshPromise;
-
-          setCurrentAccessToken(refreshResponse.accessToken);
 
           if (onTokenRefresh) {
             onTokenRefresh(refreshResponse.accessToken);
@@ -94,12 +92,8 @@ export const apiRequest = async <T>(endpoint: string, options: ApiRequestConfig)
 
   const responseData = await response.json();
 
-  if (endpoint === '/users/login' && response.ok) {
-    setCurrentAccessToken(responseData.accessToken);
-
-    if (onTokenRefresh) {
-      onTokenRefresh(responseData.accessToken);
-    }
+  if (endpoint === '/users/login' && response.ok && onTokenRefresh) {
+    onTokenRefresh(responseData.accessToken);
   }
 
   return responseData;
