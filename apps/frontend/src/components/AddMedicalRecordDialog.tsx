@@ -1,4 +1,4 @@
-import React, { useState, useContext } from 'react';
+import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -8,7 +8,6 @@ import { Textarea } from './ui/Textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/Select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from './ui/Dialog';
 import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from './ui/Form';
-import { AuthContext } from '../context/AuthContext';
 import { MedicalRecordCategory } from '../api/types/medicalRecord';
 import { uploadMedicalFile } from '../api/queries/uploadMedicalFile';
 import { createMedicalRecord } from '../api/queries/createMedicalRecord';
@@ -32,7 +31,6 @@ interface AddMedicalRecordDialogProps {
 }
 
 export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ categories, onRecordAdded }) => {
-  const { accessToken } = useContext(AuthContext);
   const [open, setOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -48,20 +46,13 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
   });
 
   const onSubmit = async (data: CreateMedicalRecordForm) => {
-    if (!accessToken) {
-      toast.error('Brak tokena autoryzacji');
-      return;
-    }
-
     setIsLoading(true);
     try {
       const uploadResponse = await uploadMedicalFile({
-        accessToken,
         file: data.file,
       });
 
       await createMedicalRecord({
-        accessToken,
         fileId: uploadResponse.fileId,
         name: data.name,
         categoryId: data.categoryId,

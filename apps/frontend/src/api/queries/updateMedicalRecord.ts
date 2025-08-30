@@ -1,17 +1,15 @@
 import { apiRequest } from '../apiRequest';
 import { MedicalRecord, UpdateMedicalRecordRequest } from '../types/medicalRecord';
 
-type UpdateMedicalRecordRequestWithToken = UpdateMedicalRecordRequest & {
-  accessToken: string;
+type UpdateMedicalRecordRequestWithId = UpdateMedicalRecordRequest & {
   recordId: string;
 };
 
-export const updateMedicalRecord = async (input: UpdateMedicalRecordRequestWithToken): Promise<MedicalRecord> => {
-  const { accessToken, recordId, ...requestData } = input;
+export const updateMedicalRecord = async (input: UpdateMedicalRecordRequestWithId): Promise<MedicalRecord> => {
+  const { recordId, ...requestData } = input;
 
   return apiRequest<MedicalRecord>(`/medical-records/${recordId}`, {
     method: 'PUT',
-    accessToken,
     body: requestData,
   });
 };

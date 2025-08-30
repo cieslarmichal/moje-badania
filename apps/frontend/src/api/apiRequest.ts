@@ -3,27 +3,32 @@ import { refreshToken } from './queries/refreshToken';
 
 interface ApiRequestConfig {
   method: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH';
-  accessToken?: string;
   body?: unknown;
   params?: URLSearchParams;
+  requiresAuth?: boolean;
 }
 
+let currentAccessToken: string | null = null;
 let onTokenRefresh: ((newToken: string) => void) | null = null;
 let refreshPromise: Promise<{ accessToken: string }> | null = null;
+
+export const setCurrentAccessToken = (token: string | null) => {
+  currentAccessToken = token;
+};
 
 export const setTokenRefreshCallback = (callback: (newToken: string) => void) => {
   onTokenRefresh = callback;
 };
 
 export const apiRequest = async <T>(endpoint: string, options: ApiRequestConfig): Promise<T> => {
-  const { method, accessToken, body, params } = options;
+  const { method, body, params, requiresAuth = true } = options;
 
   const url = params ? `${config.backendUrl}${endpoint}?${params}` : `${config.backendUrl}${endpoint}`;
 
   const makeRequest = async (token?: string): Promise<Response> => {
     const headers: Record<string, string> = {};
 
-    if (token) {
+    if (token && requiresAuth) {
       headers.Authorization = `Bearer ${token}`;
     }
 
@@ -45,7 +50,8 @@ export const apiRequest = async <T>(endpoint: string, options: ApiRequestConfig)
     return fetch(url, requestConfig);
   };
 
-  let response = await makeRequest(accessToken);
+  const accessToken = requiresAuth ? currentAccessToken : undefined;
+  let response = await makeRequest(accessToken || undefined);
 
   if (!response.ok && response.status === 401 && endpoint !== '/users/login') {
     try {
@@ -60,6 +66,8 @@ export const apiRequest = async <T>(endpoint: string, options: ApiRequestConfig)
         try {
           const refreshResponse = await refreshPromise;
 
+          setCurrentAccessToken(refreshResponse.accessToken);
+
           if (onTokenRefresh) {
             onTokenRefresh(refreshResponse.accessToken);
           }
@@ -71,7 +79,6 @@ export const apiRequest = async <T>(endpoint: string, options: ApiRequestConfig)
         }
       }
     } catch (refreshError) {
-      // Clear the refresh promise on error
       refreshPromise = null;
       throw new Error(`Authentication failed: ${refreshError}`);
     }
@@ -85,5 +92,15 @@ export const apiRequest = async <T>(endpoint: string, options: ApiRequestConfig)
     return null as unknown as T;
   }
 
-  return response.json();
+  const responseData = await response.json();
+
+  if (endpoint === '/users/login' && response.ok) {
+    setCurrentAccessToken(responseData.accessToken);
+
+    if (onTokenRefresh) {
+      onTokenRefresh(responseData.accessToken);
+    }
+  }
+
+  return responseData;
 };

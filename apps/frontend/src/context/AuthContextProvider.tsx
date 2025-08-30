@@ -5,7 +5,7 @@ import { AuthContext } from './AuthContext';
 import { User } from '../api/types/user';
 import { getMyUser } from '../api/queries/getMyUser';
 import { logoutUser } from '../api/queries/logout';
-import { setTokenRefreshCallback } from '../api/apiRequest';
+import { setTokenRefreshCallback, setCurrentAccessToken } from '../api/apiRequest';
 
 export const AuthContextProvider = ({ children }: { children: ReactNode }) => {
   const [cookies, setCookie, removeCookie] = useCookies(['moje-badania-token']);
@@ -19,14 +19,21 @@ export const AuthContextProvider = ({ children }: { children: ReactNode }) => {
 
     setUserData(null);
     setAccessToken(null);
+    setCurrentAccessToken(null);
     removeCookie('moje-badania-token');
   };
 
   const [accessToken, setAccessToken] = useState(cookies['moje-badania-token'] || null);
 
+  // Set initial token in apiRequest
+  useEffect(() => {
+    setCurrentAccessToken(accessToken);
+  }, [accessToken]);
+
   const updateAccessToken = useCallback(
     (newAccessToken: string) => {
       setAccessToken(newAccessToken);
+      setCurrentAccessToken(newAccessToken);
 
       if (newAccessToken) {
         setCookie('moje-badania-token', newAccessToken, {
@@ -52,7 +59,7 @@ export const AuthContextProvider = ({ children }: { children: ReactNode }) => {
     const fetchUserData = async () => {
       if (!userData && accessToken) {
         try {
-          const user = await getMyUser({ accessToken });
+          const user = await getMyUser();
 
           setUserData(user);
           setUserDataInitialized(true);
@@ -76,7 +83,6 @@ export const AuthContextProvider = ({ children }: { children: ReactNode }) => {
         userDataInitialized,
         clearUserData,
         accessToken,
-        updateAccessToken,
       }}
     >
       {children}

@@ -1,4 +1,4 @@
-import React, { useState, useContext, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -8,7 +8,6 @@ import { Textarea } from './ui/Textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/Select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/Dialog';
 import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from './ui/Form';
-import { AuthContext } from '../context/AuthContext';
 import { MedicalRecord, MedicalRecordCategory } from '../api/types/medicalRecord';
 import { updateMedicalRecord } from '../api/queries/updateMedicalRecord';
 import { toast } from 'sonner';
@@ -39,7 +38,6 @@ export const EditMedicalRecordDialog: React.FC<EditMedicalRecordDialogProps> = (
   onOpenChange,
   onRecordUpdated,
 }) => {
-  const { accessToken } = useContext(AuthContext);
   const [isLoading, setIsLoading] = useState(false);
 
   const form = useForm<UpdateMedicalRecordForm>({
@@ -67,15 +65,9 @@ export const EditMedicalRecordDialog: React.FC<EditMedicalRecordDialogProps> = (
   }, [record, open, form]);
 
   const onSubmit = async (data: UpdateMedicalRecordForm) => {
-    if (!accessToken) {
-      toast.error('Brak tokena autoryzacji');
-      return;
-    }
-
     setIsLoading(true);
     try {
       await updateMedicalRecord({
-        accessToken,
         recordId: record.id,
         name: data.name,
         categoryId: data.categoryId,

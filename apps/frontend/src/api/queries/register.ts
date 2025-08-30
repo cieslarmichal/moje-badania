@@ -10,6 +10,7 @@ export const registerUser = async (input: RegisterUserRequest): Promise<User> =>
   try {
     return await apiRequest<User>('/users', {
       method: 'POST',
+      requiresAuth: false,
       body: {
         email: input.email,
         password: input.password,

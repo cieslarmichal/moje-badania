@@ -6,7 +6,6 @@ export type AuthContextType = {
   userDataInitialized: boolean;
   clearUserData: () => Promise<void>;
   accessToken: string | null;
-  updateAccessToken: (newAccessToken: string) => void;
 };
 
 export const AuthContext = createContext<AuthContextType>({
@@ -14,5 +13,4 @@ export const AuthContext = createContext<AuthContextType>({
   userDataInitialized: false,
   clearUserData: async () => {},
   accessToken: null,
-  updateAccessToken: () => {},
 });

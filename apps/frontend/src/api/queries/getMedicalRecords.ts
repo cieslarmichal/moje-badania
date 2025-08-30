@@ -2,7 +2,6 @@ import { apiRequest } from '../apiRequest';
 import { MedicalRecordsResponse } from '../types/medicalRecord';
 
 type GetMedicalRecordsRequest = {
-  accessToken: string;
   page?: number;
   pageSize?: number;
   name?: string;
@@ -10,7 +9,7 @@ type GetMedicalRecordsRequest = {
 };
 
 export const getMedicalRecords = async (input: GetMedicalRecordsRequest): Promise<MedicalRecordsResponse> => {
-  const { accessToken, page = 1, pageSize = 10, name, categoryId } = input;
+  const { page = 1, pageSize = 10, name, categoryId } = input;
 
   const params = new URLSearchParams({
     page: page.toString(),
@@ -27,7 +26,6 @@ export const getMedicalRecords = async (input: GetMedicalRecordsRequest): Promis
 
   return apiRequest<MedicalRecordsResponse>('/medical-records', {
     method: 'GET',
-    accessToken,
     params,
   });
 };

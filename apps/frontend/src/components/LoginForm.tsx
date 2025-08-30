@@ -7,8 +7,6 @@ import { Button } from '@/components/ui/Button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/Form';
 import { Input } from '@/components/ui/Input';
 import { loginUser } from '../api/queries/login';
-import { useContext } from 'react';
-import { AuthContext } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { z } from '../common/zod';
 
@@ -20,8 +18,6 @@ const formSchema = z.object({
 type FormValues = z.infer<typeof formSchema>;
 
 export default function LoginForm() {
-  const { updateAccessToken } = useContext(AuthContext);
-
   const navigate = useNavigate();
 
   const form = useForm<FormValues>({
@@ -35,9 +31,7 @@ export default function LoginForm() {
 
   async function onSubmit(values: FormValues) {
     try {
-      const response = await loginUser({ email: values.email, password: values.password });
-
-      updateAccessToken(response.accessToken);
+      await loginUser({ email: values.email, password: values.password });
 
       navigate('/documents');
     } catch {

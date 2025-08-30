@@ -1,4 +1,4 @@
-import React, { useContext, useState } from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { format } from 'date-fns';
 import { pl } from 'date-fns/locale';
@@ -6,7 +6,6 @@ import { Card, CardContent, CardHeader, CardTitle } from './ui/Card';
 import { Button } from './ui/Button';
 import { Badge } from './ui/Badge';
 import { MedicalRecord, MedicalRecordCategory } from '../api/types/medicalRecord';
-import { AuthContext } from '../context/AuthContext';
 import { downloadMedicalFile } from '../api/queries/downloadMedicalFile';
 import { EditMedicalRecordDialog } from './EditMedicalRecordDialog';
 import { DeleteMedicalRecordDialog } from './DeleteMedicalRecordDialog';
@@ -21,19 +20,12 @@ interface MedicalRecordCardProps {
 }
 
 export const MedicalRecordCard: React.FC<MedicalRecordCardProps> = ({ record, categories, onRecordUpdated }) => {
-  const { accessToken } = useContext(AuthContext);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
   const handleDownload = async () => {
-    if (!accessToken) {
-      toast.error('Brak tokena autoryzacji');
-      return;
-    }
-
     try {
       const response = await downloadMedicalFile({
-        accessToken,
         fileId: record.fileId,
       });
 

@@ -22,7 +22,7 @@ import { useDebounce } from '../hooks/useDebounce';
 const ITEMS_PER_PAGE = 12;
 
 const MedicalRecordsPage: React.FC = () => {
-  const { accessToken, userData } = useContext(AuthContext);
+  const { userData } = useContext(AuthContext);
   const [records, setRecords] = useState<MedicalRecord[]>([]);
   const [categories, setCategories] = useState<MedicalRecordCategory[]>([]);
   const [total, setTotal] = useState(0);
@@ -35,11 +35,8 @@ const MedicalRecordsPage: React.FC = () => {
   const debouncedSearchTerm = useDebounce(searchTerm, 500);
 
   const fetchCategories = useCallback(async () => {
-    if (!accessToken) return;
-
     try {
       const response = await getMedicalRecordCategories({
-        accessToken,
         pageSize: 100,
       });
       setCategories(response.data);
@@ -47,52 +44,40 @@ const MedicalRecordsPage: React.FC = () => {
       console.error('Error fetching categories:', error);
       toast.error('Błąd podczas pobierania kategorii');
     }
-  }, [accessToken]);
+  }, []);
 
-  const fetchRecords = useCallback(
-    async (page: number = 1, search: string = '', categoryId: string = '') => {
-      if (!accessToken) return;
+  const fetchRecords = useCallback(async (page: number = 1, search: string = '', categoryId: string = '') => {
+    setIsLoading(true);
+    try {
+      const response = await getMedicalRecords({
+        page,
+        pageSize: ITEMS_PER_PAGE,
+        name: search || undefined,
+        categoryId: categoryId && categoryId !== 'all' ? categoryId : undefined,
+      });
 
-      setIsLoading(true);
-      try {
-        const response = await getMedicalRecords({
-          accessToken,
-          page,
-          pageSize: ITEMS_PER_PAGE,
-          name: search || undefined,
-          categoryId: categoryId && categoryId !== 'all' ? categoryId : undefined,
-        });
-
-        setRecords(response.data);
-        setTotal(response.total);
-      } catch (error) {
-        console.error('Error fetching records:', error);
-        toast.error('Błąd podczas pobierania rekordów medycznych');
-      } finally {
-        setIsLoading(false);
-      }
-    },
-    [accessToken],
-  );
+      setRecords(response.data);
+      setTotal(response.total);
+    } catch (error) {
+      console.error('Error fetching records:', error);
+      toast.error('Błąd podczas pobierania rekordów medycznych');
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    if (accessToken) {
-      fetchCategories();
-    }
-  }, [accessToken, fetchCategories]);
+    fetchCategories();
+  }, [fetchCategories]);
 
   useEffect(() => {
-    if (accessToken) {
-      setCurrentPage(1);
-      fetchRecords(1, debouncedSearchTerm, selectedCategory);
-    }
-  }, [accessToken, debouncedSearchTerm, selectedCategory, fetchRecords]);
+    setCurrentPage(1);
+    fetchRecords(1, debouncedSearchTerm, selectedCategory);
+  }, [debouncedSearchTerm, selectedCategory, fetchRecords]);
 
   useEffect(() => {
-    if (accessToken) {
-      fetchRecords(currentPage, debouncedSearchTerm, selectedCategory);
-    }
-  }, [currentPage, accessToken, debouncedSearchTerm, selectedCategory, fetchRecords]);
+    fetchRecords(currentPage, debouncedSearchTerm, selectedCategory);
+  }, [currentPage, debouncedSearchTerm, selectedCategory, fetchRecords]);
 
   const handleRecordAdded = () => {
     fetchRecords(currentPage, debouncedSearchTerm, selectedCategory);
@@ -127,38 +112,55 @@ const MedicalRecordsPage: React.FC = () => {
   return (
     <div className="container mx-auto px-4 py-8 min-h-screen">
       <div className="space-y-8">
-        {/* Filters Section */}
+        {/* Header Section */}
         <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
-          <div className="flex flex-col lg:flex-row gap-6 items-stretch lg:items-center justify-between">
-            {/* Search and Category Filters */}
-            <div className="flex-1">
-              <MedicalRecordsFilters
-                searchTerm={searchTerm}
-                onSearchChange={setSearchTerm}
-                selectedCategory={selectedCategory}
-                onCategoryChange={setSelectedCategory}
-                categories={categories}
-              />
+          <div className="flex flex-col gap-6">
+            {/* Page Title and Add Button */}
+            <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
+              <div>
+                <h1 className="text-2xl font-bold text-gray-900 mb-1">Dokumenty medyczne</h1>
+                <p className="text-gray-600">Zarządzaj swoimi badaniami i dokumentacją medyczną</p>
+              </div>
+              <div className="flex-shrink-0">
+                <AddMedicalRecordDialog
+                  categories={categories}
+                  onRecordAdded={handleRecordAdded}
+                />
+              </div>
             </div>
 
-            {/* Sort Controls */}
-            {total > 0 && (
-              <div className="flex items-center gap-3">
-                <span className="text-sm font-semibold text-gray-700 whitespace-nowrap">Sortuj:</span>
-                <Select
-                  value={sortOrder}
-                  onValueChange={(value: 'asc' | 'desc') => setSortOrder(value)}
-                >
-                  <SelectTrigger className="w-40 h-9 text-sm border-gray-200 bg-gray-50">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="desc">Od najnowszych</SelectItem>
-                    <SelectItem value="asc">Od najstarszych</SelectItem>
-                  </SelectContent>
-                </Select>
+            {/* Filters and Sort Controls */}
+            <div className="flex flex-col lg:flex-row gap-6 items-stretch lg:items-center justify-between">
+              {/* Search and Category Filters */}
+              <div className="flex-1">
+                <MedicalRecordsFilters
+                  searchTerm={searchTerm}
+                  onSearchChange={setSearchTerm}
+                  selectedCategory={selectedCategory}
+                  onCategoryChange={setSelectedCategory}
+                  categories={categories}
+                />
               </div>
-            )}
+
+              {/* Sort Controls */}
+              {total > 0 && (
+                <div className="flex items-center gap-3">
+                  <span className="text-sm font-semibold text-gray-700 whitespace-nowrap">Sortuj:</span>
+                  <Select
+                    value={sortOrder}
+                    onValueChange={(value: 'asc' | 'desc') => setSortOrder(value)}
+                  >
+                    <SelectTrigger className="w-40 h-9 text-sm border-gray-200 bg-gray-50">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="desc">Od najnowszych</SelectItem>
+                      <SelectItem value="asc">Od najstarszych</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 

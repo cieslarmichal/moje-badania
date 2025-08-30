@@ -8,6 +8,7 @@ type ChangePasswordRequest = {
 export const changePassword = async (input: ChangePasswordRequest): Promise<void> => {
   await apiRequest<void>('/users/change-password', {
     method: 'POST',
+    requiresAuth: false,
     body: {
       token: input.token,
       password: input.password,

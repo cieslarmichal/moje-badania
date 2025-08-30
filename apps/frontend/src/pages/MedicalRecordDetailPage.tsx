@@ -15,22 +15,22 @@ import { pl } from 'date-fns/locale';
 const MedicalRecordDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { accessToken, userData } = useContext(AuthContext);
+  const { userData } = useContext(AuthContext);
   const [record, setRecord] = useState<MedicalRecord | null>(null);
   const [categories, setCategories] = useState<MedicalRecordCategory[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   useEffect(() => {
-    if (!accessToken || !id) return;
+    if (!id) return;
     const fetchData = async () => {
       try {
         setIsLoading(true);
 
-        const medicalRecord = await getMedicalRecord({ accessToken, id });
+        const medicalRecord = await getMedicalRecord({ id });
         setRecord(medicalRecord);
 
-        const medicalCategories = await getMedicalRecordCategories({ accessToken, pageSize: 100 });
+        const medicalCategories = await getMedicalRecordCategories({ pageSize: 100 });
         setCategories(medicalCategories.data);
       } catch (error) {
         console.error('Error fetching data:', error);
@@ -41,11 +41,11 @@ const MedicalRecordDetailPage: React.FC = () => {
       }
     };
     fetchData();
-  }, [accessToken, id, navigate]);
+  }, [id, navigate]);
   const handleDownload = async () => {
-    if (!accessToken || !record) return;
+    if (!record) return;
     try {
-      const response = await downloadMedicalFile({ accessToken, fileId: record.fileId });
+      const response = await downloadMedicalFile({ fileId: record.fileId });
       window.open(response.downloadUrl, '_blank');
     } catch (error) {
       console.error('Error downloading file:', error);
@@ -53,8 +53,8 @@ const MedicalRecordDetailPage: React.FC = () => {
     }
   };
   const handleRecordUpdated = () => {
-    if (!accessToken || !id) return;
-    getMedicalRecord({ accessToken, id })
+    if (!id) return;
+    getMedicalRecord({ id })
       .then(setRecord)
       .catch(() => {
         toast.error('Błąd podczas odświeżania danych');

@@ -1,16 +1,9 @@
 import { apiRequest } from '../apiRequest';
 import { MedicalRecord, CreateMedicalRecordRequest } from '../types/medicalRecord';
 
-type CreateMedicalRecordRequestWithToken = CreateMedicalRecordRequest & {
-  accessToken: string;
-};
-
-export const createMedicalRecord = async (input: CreateMedicalRecordRequestWithToken): Promise<MedicalRecord> => {
-  const { accessToken, ...requestData } = input;
-
+export const createMedicalRecord = async (input: CreateMedicalRecordRequest): Promise<MedicalRecord> => {
   return apiRequest<MedicalRecord>('/medical-records', {
     method: 'POST',
-    accessToken,
-    body: requestData,
+    body: input,
   });
 };

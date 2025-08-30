@@ -1,7 +1,6 @@
-import React, { useState, useContext } from 'react';
+import React, { useState } from 'react';
 import { Button } from './ui/Button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from './ui/Dialog';
-import { AuthContext } from '../context/AuthContext';
 import { MedicalRecord } from '../api/types/medicalRecord';
 import { deleteMedicalRecord } from '../api/queries/deleteMedicalRecord';
 import { toast } from 'sonner';
@@ -20,19 +19,12 @@ export const DeleteMedicalRecordDialog: React.FC<DeleteMedicalRecordDialogProps>
   onOpenChange,
   onRecordDeleted,
 }) => {
-  const { accessToken } = useContext(AuthContext);
   const [isLoading, setIsLoading] = useState(false);
 
   const handleDelete = async () => {
-    if (!accessToken) {
-      toast.error('Brak tokena autoryzacji');
-      return;
-    }
-
     setIsLoading(true);
     try {
       await deleteMedicalRecord({
-        accessToken,
         recordId: record.id,
       });
 
