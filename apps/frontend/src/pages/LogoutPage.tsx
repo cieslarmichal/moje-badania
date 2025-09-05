@@ -16,5 +16,5 @@ export default function LogoutPage() {
     handleLogout();
   }, [clearUserData, navigate]);
 
-  return <div>Wylogowanie...</div>;
+  return <div>Wylogowywanie...</div>;
 }

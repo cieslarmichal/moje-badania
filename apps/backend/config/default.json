@@ -16,7 +16,7 @@
   "logLevel": "debug",
   "resend": {
     "apiKey": null,
-    "fromEmail": "onboarding@resend.dev",
+    "fromEmail": "kontakt@mojebadania.com",
     "emails": {
       "verifyAccount": {
         "templateFile": "verifyAccount.html",
