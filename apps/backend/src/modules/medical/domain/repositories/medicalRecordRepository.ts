@@ -22,6 +22,8 @@ export interface FindManyMedicalRecordsParams {
   readonly name?: string | undefined;
   readonly page: number;
   readonly pageSize: number;
+  readonly sortField?: 'examinedAt' | undefined;
+  readonly sortOrder?: 'asc' | 'desc' | undefined;
 }
 
 export interface CountMedicalRecordsParams {

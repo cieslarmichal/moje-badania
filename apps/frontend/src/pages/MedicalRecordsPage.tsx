@@ -36,9 +36,7 @@ const MedicalRecordsPage: React.FC = () => {
 
   const fetchCategories = useCallback(async () => {
     try {
-      const response = await getMedicalRecordCategories({
-        pageSize: 100,
-      });
+      const response = await getMedicalRecordCategories({ pageSize: 100 });
       setCategories(response.data);
     } catch (error) {
       console.error('Error fetching categories:', error);
@@ -46,25 +44,31 @@ const MedicalRecordsPage: React.FC = () => {
     }
   }, []);
 
-  const fetchRecords = useCallback(async (page: number = 1, search: string = '', categoryId: string = '') => {
-    setIsLoading(true);
-    try {
-      const response = await getMedicalRecords({
-        page,
-        pageSize: ITEMS_PER_PAGE,
-        name: search || undefined,
-        categoryId: categoryId && categoryId !== 'all' ? categoryId : undefined,
-      });
+  const fetchRecords = useCallback(
+    async (page: number = 1, search: string = '', categoryId: string = '') => {
+      setIsLoading(true);
+      try {
+        const response = await getMedicalRecords({
+          // TODO: add query params in frontend url
+          page,
+          pageSize: ITEMS_PER_PAGE,
+          name: search || undefined,
+          categoryId: categoryId && categoryId !== 'all' ? categoryId : undefined,
+          sortField: 'examinedAt',
+          sortOrder,
+        });
 
-      setRecords(response.data);
-      setTotal(response.total);
-    } catch (error) {
-      console.error('Error fetching records:', error);
-      toast.error('Błąd podczas pobierania rekordów medycznych');
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+        setRecords(response.data);
+        setTotal(response.total);
+      } catch (error) {
+        console.error('Error fetching records:', error);
+        toast.error('Błąd podczas pobierania rekordów medycznych');
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [sortOrder],
+  );
 
   useEffect(() => {
     fetchCategories();

@@ -265,6 +265,8 @@ export async function medicalRoutes(
         pageSize: Type.Optional(Type.Number({ minimum: 1 })),
         categoryId: Type.Optional(Type.String({ format: 'uuid' })),
         name: Type.Optional(Type.String({ minLength: 1 })),
+        sortField: Type.Optional(Type.Union([Type.Literal('examinedAt')])),
+        sortOrder: Type.Optional(Type.Union([Type.Literal('asc'), Type.Literal('desc')])),
       }),
       response: {
         200: Type.Object({
@@ -277,14 +279,16 @@ export async function medicalRoutes(
     handler: async (request) => {
       const userId = (request as typeof request & { user: { userId: string } }).user.userId;
 
-      const { page = 1, pageSize = 10, categoryId, name } = request.query;
+      const { name, categoryId, page = 1, pageSize = 10, sortField, sortOrder } = request.query;
 
       const { data, total } = await findMedicalRecordsAction.execute({
         userId,
+        name,
+        categoryId,
         page,
         pageSize,
-        categoryId,
-        name,
+        sortField,
+        sortOrder,
       });
 
       return {

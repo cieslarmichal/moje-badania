@@ -9,6 +9,8 @@ export interface FindMedicalRecordsActionPayload {
   readonly name?: string | undefined;
   readonly page: number;
   readonly pageSize: number;
+  readonly sortField?: 'examinedAt' | undefined;
+  readonly sortOrder?: 'asc' | 'desc' | undefined;
 }
 
 export interface FindMedicalRecordsActionResult {
@@ -26,7 +28,7 @@ export class FindMedicalRecordsAction {
   }
 
   public async execute(payload: FindMedicalRecordsActionPayload): Promise<FindMedicalRecordsActionResult> {
-    const { userId, categoryId, name, page, pageSize } = payload;
+    const { userId, categoryId, name, page, pageSize, sortField, sortOrder } = payload;
 
     const existingUser = await this.userRepository.findById(userId);
 
@@ -44,6 +46,8 @@ export class FindMedicalRecordsAction {
         name,
         page,
         pageSize,
+        sortField,
+        sortOrder,
       }),
       this.medicalRecordRepository.count({
         userId,

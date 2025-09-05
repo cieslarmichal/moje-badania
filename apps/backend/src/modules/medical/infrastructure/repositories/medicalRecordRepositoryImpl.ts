@@ -76,10 +76,17 @@ export class MedicalRecordRepositoryImpl implements MedicalRecordRepository {
       query.where(ilike(medicalRecords.name, `%${params.name}%`));
     }
 
-    const result = await query
-      .orderBy(desc(medicalRecords.examinedAt))
-      .offset((params.page - 1) * params.pageSize)
-      .limit(params.pageSize);
+    if (params.sortField) {
+      if (params.sortOrder === 'asc') {
+        query.orderBy(medicalRecords[params.sortField]);
+      } else {
+        query.orderBy(desc(medicalRecords[params.sortField]));
+      }
+    } else {
+      query.orderBy(desc(medicalRecords.examinedAt));
+    }
+
+    const result = await query.offset((params.page - 1) * params.pageSize).limit(params.pageSize);
 
     return result.map((row) => this.mapToMedicalRecordWithCategoryAndFile(row.medicalRecord, row.category, row.file));
   }
