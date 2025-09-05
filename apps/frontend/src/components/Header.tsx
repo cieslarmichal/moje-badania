@@ -50,7 +50,7 @@ export default function Header() {
         <nav className="flex-1 flex justify-center gap-1">
           {userData
             ? appSections.map((item) => {
-                const isActive = location.pathname === item.href;
+                const isActive = location.pathname.includes(item.href);
                 return (
                   <Tooltip key={item.href}>
                     <TooltipTrigger asChild>

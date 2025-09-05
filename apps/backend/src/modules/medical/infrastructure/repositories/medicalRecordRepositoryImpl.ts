@@ -73,7 +73,7 @@ export class MedicalRecordRepositoryImpl implements MedicalRecordRepository {
     }
 
     if (params.name) {
-      query.where(ilike(medicalRecords.name, `${params.name}%`));
+      query.where(ilike(medicalRecords.name, `%${params.name}%`));
     }
 
     const result = await query
@@ -131,7 +131,7 @@ export class MedicalRecordRepositoryImpl implements MedicalRecordRepository {
     }
 
     if (params.name) {
-      query.where(ilike(medicalRecords.name, `${params.name}%`));
+      query.where(ilike(medicalRecords.name, `%${params.name}%`));
     }
 
     const result = await query;

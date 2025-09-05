@@ -12,7 +12,6 @@ import { MedicalRecordCategory } from '../api/types/medicalRecord';
 import { uploadMedicalFile } from '../api/queries/uploadMedicalFile';
 import { createMedicalRecord } from '../api/queries/createMedicalRecord';
 import { toast } from 'sonner';
-import { format } from 'date-fns';
 
 const createMedicalRecordSchema = z.object({
   file: z.instanceof(File, { message: 'Plik jest wymagany' }),
@@ -41,7 +40,7 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
       categoryId: '',
       notes: '',
       examinedBy: '',
-      examinedAt: format(new Date(), 'yyyy-MM-dd'),
+      examinedAt: '',
     },
   });
 
@@ -81,14 +80,14 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
       <DialogTrigger asChild>
         <Button>Dodaj nowy dokument</Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[425px]">
-        <DialogHeader>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader className="mb-4">
           <DialogTitle>Dodaj nowy dokument medyczny</DialogTitle>
         </DialogHeader>
         <Form {...form}>
           <form
             onSubmit={form.handleSubmit(onSubmit)}
-            className="space-y-4"
+            className="space-y-5"
           >
             <FormField
               control={form.control}
@@ -118,7 +117,7 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
                       <div className="flex items-center gap-4">
                         <label
                           htmlFor="medical-file"
-                          className="px-4 py-2 bg-teal-600 text-white text-sm font-medium rounded-lg cursor-pointer hover:bg-teal-700 transition-colors duration-200 shadow-sm"
+                          className="px-7 py-2.5 bg-teal-600 text-white text-sm font-medium rounded-lg cursor-pointer hover:bg-teal-700 transition-colors duration-200 shadow-sm"
                         >
                           Wybierz plik
                         </label>
@@ -138,6 +137,24 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
                               'application/pdf',
                               'image/jpeg',
                               'image/jpg',
+                              'image/gif',
+                              'image/webp',
+                              'image/svg+xml',
+                              'image/bmp',
+                              'image/tiff',
+                              'image/x-icon',
+                              'image/vnd.microsoft.icon',
+                              'image/x-tga',
+                              'image/x-pcx',
+                              'image/x-png',
+                              'image/x-portable-pixmap',
+                              'image/x-portable-bitmap',
+                              'image/x-portable-graymap',
+                              'image/x-xbitmap',
+                              'image/x-xpixmap',
+                              'image/heic',
+                              'image/heif',
+                              'image/avif',
                               'image/png',
                               'application/msword',
                               'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -158,7 +175,6 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
                         onBlur={field.onBlur}
                         disabled={field.disabled}
                       />
-                      <p className="text-xs text-gray-500 mt-2">Dozwolone formaty: PDF, JPG, PNG, DOC, DOCX</p>
                     </div>
                   </FormControl>
                   <FormMessage />
@@ -177,7 +193,7 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
                     defaultValue={field.value}
                   >
                     <FormControl>
-                      <SelectTrigger>
+                      <SelectTrigger className="w-full h-12">
                         <SelectValue placeholder="Wybierz kategorię" />
                       </SelectTrigger>
                     </FormControl>
@@ -206,8 +222,34 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
                   <FormLabel>Data badania</FormLabel>
                   <FormControl>
                     <Input
-                      type="date"
-                      {...field}
+                      type="text"
+                      placeholder="DD/MM/YYYY"
+                      maxLength={10}
+                      value={field.value || ''}
+                      onChange={(e) => {
+                        let value = e.target.value.replace(/\D/g, '');
+                        if (value.length >= 2) {
+                          const day = parseInt(value.slice(0, 2), 10);
+                          if (day > 31) value = '31' + value.slice(2);
+                        }
+
+                        if (value.length >= 4) {
+                          const month = parseInt(value.slice(2, 4), 10);
+                          if (month > 12) value = value.slice(0, 2) + '12' + value.slice(4);
+                        }
+
+                        if (value.length >= 8) {
+                          const year = parseInt(value.slice(4, 8), 10);
+                          const currentYear = new Date().getFullYear();
+                          if (year < 1900) value = value.slice(0, 4) + '1900';
+                          if (year > currentYear) value = value.slice(0, 4) + currentYear.toString();
+                        }
+
+                        if (value.length > 2) value = value.slice(0, 2) + '/' + value.slice(2);
+                        if (value.length > 5) value = value.slice(0, 5) + '/' + value.slice(5);
+
+                        field.onChange(value);
+                      }}
                     />
                   </FormControl>
                   <FormMessage />

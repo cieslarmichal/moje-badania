@@ -23,7 +23,6 @@ export default function VerifyEmailPage() {
   async function verifyToken(token: string) {
     try {
       await verifyEmail({ token: token || '' });
-      toast.success('Konto zostało aktywowane.');
       setEmailVerified(true);
     } catch (error) {
       console.error('Failed to verify email', error);
