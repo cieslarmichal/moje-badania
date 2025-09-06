@@ -14,11 +14,13 @@ import { UserRepositoryImpl } from '../../user/infrastructure/repositories/userR
 import { CreateMedicalRecordAction } from '../application/createMedicalRecordAction.ts';
 import { DeleteMedicalRecordAction } from '../application/deleteMedicalRecordAction.ts';
 import { DownloadMedicalFileAction } from '../application/downloadMedicalFileAction.ts';
+import { FindLabParametersAction } from '../application/findLabParametersAction.ts';
 import { FindMedicalRecordAction } from '../application/findMedicalRecordAction.ts';
 import { FindMedicalRecordCategoriesAction } from '../application/findMedicalRecordCategoriesAction.ts';
 import { FindMedicalRecordsAction } from '../application/findMedicalRecordsAction.ts';
 import { UploadMedicalFileAction } from '../application/uploadMedicalFileAction.ts';
 import { type MedicalRecord } from '../domain/types/medicalRecord.ts';
+import { LabParameterRepositoryImpl } from '../infrastructure/repositories/labParameterRepositoryImpl.ts';
 import { LabResultRepositoryImpl } from '../infrastructure/repositories/labResultRepositoryImpl.ts';
 import { MedicalFileRepositoryImpl } from '../infrastructure/repositories/medicalFileRepositoryImpl.ts';
 import { MedicalRecordCategoryRepositoryImpl } from '../infrastructure/repositories/medicalRecordCategoryRepositoryImpl.ts';
@@ -29,6 +31,12 @@ const medicalRecordCategorySchema = Type.Object({
   name: Type.String({ minLength: 1 }),
   slug: Type.String({ minLength: 1 }),
   priority: Type.Number({ minimum: 0 }),
+});
+
+const labParameterSchema = Type.Object({
+  id: Type.String({ format: 'uuid' }),
+  name: Type.String({ minLength: 1 }),
+  unit: Type.String({ minLength: 1 }),
 });
 
 const medicalFileSchema = Type.Object({
@@ -117,6 +125,7 @@ export async function medicalRoutes(
   const medicalFileRepository = new MedicalFileRepositoryImpl(database);
   const medicalRecordRepository = new MedicalRecordRepositoryImpl(database);
   const medicalRecordCategoryRepository = new MedicalRecordCategoryRepositoryImpl(database);
+  const labParameterRepository = new LabParameterRepositoryImpl(database);
   const labResultRepository = new LabResultRepositoryImpl(database);
   const uploadMedicalFileAction = new UploadMedicalFileAction(
     userRepository,
@@ -144,6 +153,7 @@ export async function medicalRoutes(
   const findMedicalRecordsAction = new FindMedicalRecordsAction(userRepository, medicalRecordRepository);
   const findMedicalRecordAction = new FindMedicalRecordAction(medicalRecordRepository);
   const findMedicalRecordCategoriesAction = new FindMedicalRecordCategoriesAction(medicalRecordCategoryRepository);
+  const findLabParametersAction = new FindLabParametersAction(labParameterRepository);
 
   fastify.post('/medical-files', {
     schema: {
@@ -340,6 +350,40 @@ export async function medicalRoutes(
         page,
         pageSize,
         name,
+      });
+
+      // Set cache headers - cache for 6 hours
+      reply.header('Cache-Control', 'public, max-age=21600, s-maxage=21600');
+
+      return {
+        data,
+        total,
+      };
+    },
+  });
+
+  fastify.get('/lab-parameters', {
+    schema: {
+      querystring: Type.Object({
+        name: Type.Optional(Type.String({ minLength: 1 })),
+        page: Type.Optional(Type.Number({ minimum: 1 })),
+        pageSize: Type.Optional(Type.Number({ minimum: 1 })),
+      }),
+      response: {
+        200: Type.Object({
+          data: Type.Array(labParameterSchema),
+          total: Type.Number(),
+        }),
+      },
+    },
+    preHandler: [authenticationMiddleware],
+    handler: async (request, reply) => {
+      const { page = 1, pageSize = 100, name } = request.query;
+
+      const { data, total } = await findLabParametersAction.execute({
+        page,
+        pageSize,
+        name: name || undefined,
       });
 
       // Set cache headers - cache for 6 hours

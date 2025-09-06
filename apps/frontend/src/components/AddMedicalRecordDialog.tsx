@@ -1,17 +1,21 @@
-import React, { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import React, { useState, useEffect, useMemo } from 'react';
+import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Button } from './ui/Button';
 import { Input } from './ui/Input';
 import { Textarea } from './ui/Textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/Select';
+import { Popover, PopoverContent, PopoverTrigger } from './ui/Popover';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from './ui/Dialog';
 import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from './ui/Form';
-import { MedicalRecordCategory } from '../api/types/medicalRecord';
+import { MedicalRecordCategory, LabParameter } from '../api/types/medicalRecord';
 import { uploadMedicalFile } from '../api/queries/uploadMedicalFile';
 import { createMedicalRecord } from '../api/queries/createMedicalRecord';
+import { getLabParameters } from '../api/queries/getLabParameters';
 import { toast } from 'sonner';
+import { Plus, X, Search, Check, ChevronDown } from 'lucide-react';
+import { cn } from '../lib/utils';
 
 const createMedicalRecordSchema = z.object({
   file: z.instanceof(File, { message: 'Plik jest wymagany' }),
@@ -20,6 +24,16 @@ const createMedicalRecordSchema = z.object({
   notes: z.string().optional(),
   examinedBy: z.string().optional(),
   examinedAt: z.string().min(1, 'Data badania jest wymagana'),
+  labResults: z
+    .array(
+      z.object({
+        parameterId: z.string().min(1, 'Parametr jest wymagany'),
+        value: z.string().min(1, 'Wartość jest wymagana'),
+        normalMin: z.number().optional(),
+        normalMax: z.number().optional(),
+      }),
+    )
+    .optional(),
 });
 
 type CreateMedicalRecordForm = z.infer<typeof createMedicalRecordSchema>;
@@ -32,6 +46,101 @@ interface AddMedicalRecordDialogProps {
 export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ categories, onRecordAdded }) => {
   const [open, setOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [labParameters, setLabParameters] = useState<LabParameter[]>([]);
+  const [isLabCategory, setIsLabCategory] = useState(false);
+
+  // Custom searchable select component for lab parameters
+  const SearchableParameterSelect: React.FC<{
+    value: string;
+    onValueChange: (value: string) => void;
+    placeholder?: string;
+  }> = ({ value, onValueChange, placeholder = 'Wybierz parametr' }) => {
+    const [open, setOpen] = useState(false);
+    const [searchTerm, setSearchTerm] = useState('');
+
+    const filteredParameters = useMemo(() => {
+      if (!searchTerm) return labParameters;
+      return labParameters.filter(
+        (param) =>
+          param.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          param.unit.toLowerCase().includes(searchTerm.toLowerCase()),
+      );
+    }, [searchTerm]);
+
+    const selectedParameter = labParameters.find((p) => p.id === value);
+
+    return (
+      <Popover
+        open={open}
+        onOpenChange={(newOpen) => {
+          setOpen(newOpen);
+          if (!newOpen) {
+            setSearchTerm('');
+          }
+        }}
+      >
+        <PopoverTrigger asChild>
+          <Button
+            variant="outline"
+            role="combobox"
+            aria-expanded={open}
+            className="w-full justify-between h-9 font-normal"
+          >
+            {selectedParameter ? `${selectedParameter.name} (${selectedParameter.unit})` : placeholder}
+            <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent
+          className="w-[300px] p-0"
+          onOpenAutoFocus={(e) => e.preventDefault()}
+        >
+          <div className="p-2">
+            <div className="relative">
+              <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Szukaj parametru..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                onKeyDown={(e) => e.stopPropagation()}
+                onMouseDown={(e) => e.stopPropagation()}
+                className="pl-8"
+                autoFocus
+              />
+            </div>
+          </div>
+          <div
+            className="max-h-[200px] overflow-y-auto"
+            onMouseDown={(e) => e.stopPropagation()}
+            onScroll={(e) => e.stopPropagation()}
+          >
+            {filteredParameters.length === 0 ? (
+              <div className="py-6 text-center text-sm text-muted-foreground">Nie znaleziono parametrów</div>
+            ) : (
+              filteredParameters.map((param) => (
+                <div
+                  key={param.id}
+                  className={cn(
+                    'flex items-center px-2 py-2 text-sm cursor-pointer hover:bg-accent hover:text-accent-foreground',
+                    value === param.id && 'bg-accent',
+                  )}
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    onValueChange(param.id);
+                    setSearchTerm('');
+                    setOpen(false);
+                  }}
+                >
+                  <Check className={cn('mr-2 h-4 w-4', value === param.id ? 'opacity-100' : 'opacity-0')} />
+                  {param.name} ({param.unit})
+                </div>
+              ))
+            )}
+          </div>
+        </PopoverContent>
+      </Popover>
+    );
+  };
 
   const form = useForm<CreateMedicalRecordForm>({
     resolver: zodResolver(createMedicalRecordSchema),
@@ -41,8 +150,52 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
       notes: '',
       examinedBy: '',
       examinedAt: '',
+      labResults: [],
     },
   });
+
+  const { fields, append, remove } = useFieldArray({
+    control: form.control,
+    name: 'labResults',
+  });
+
+  // Fetch lab parameters when dialog opens
+  useEffect(() => {
+    if (open) {
+      fetchLabParameters();
+    }
+  }, [open]);
+
+  // Watch category selection to show/hide lab results section
+  const selectedCategoryId = form.watch('categoryId');
+  useEffect(() => {
+    const selectedCategory = categories.find((cat) => cat.id === selectedCategoryId);
+    setIsLabCategory(selectedCategory?.name === 'Badania laboratoryjne');
+
+    // Clear lab results when switching away from lab category
+    if (selectedCategory?.name !== 'Badania laboratoryjne') {
+      form.setValue('labResults', []);
+    }
+  }, [selectedCategoryId, categories, form]);
+
+  const fetchLabParameters = async () => {
+    try {
+      const response = await getLabParameters({ pageSize: 1000 });
+      setLabParameters(response.data);
+    } catch (error) {
+      console.error('Error fetching lab parameters:', error);
+      toast.error('Błąd podczas pobierania parametrów laboratoryjnych');
+    }
+  };
+
+  const addLabResult = () => {
+    append({
+      parameterId: '',
+      value: '',
+      normalMin: undefined,
+      normalMax: undefined,
+    });
+  };
 
   const onSubmit = async (data: CreateMedicalRecordForm) => {
     setIsLoading(true);
@@ -51,6 +204,16 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
         file: data.file,
       });
 
+      // Filter and prepare lab results
+      const labResults = data.labResults
+        ?.filter((lr) => lr.parameterId && lr.value)
+        .map((lr) => ({
+          parameterId: lr.parameterId,
+          value: lr.value,
+          normalMin: lr.normalMin,
+          normalMax: lr.normalMax,
+        }));
+
       await createMedicalRecord({
         fileId: uploadResponse.fileId,
         name: data.name,
@@ -58,10 +221,18 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
         notes: data.notes || undefined,
         examinedBy: data.examinedBy || undefined,
         examinedAt: new Date(data.examinedAt).toISOString(),
+        labResults: labResults?.length ? labResults : undefined,
       });
 
       toast.success('Dokument medyczny został dodany pomyślnie');
-      form.reset();
+      form.reset({
+        name: '',
+        categoryId: '',
+        notes: '',
+        examinedBy: '',
+        examinedAt: '',
+        labResults: [],
+      });
       setOpen(false);
       onRecordAdded();
     } catch (error) {
@@ -80,223 +251,374 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
       <DialogTrigger asChild>
         <Button>Dodaj nowy dokument</Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader className="mb-4">
+      <DialogContent className="sm:max-w-6xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader className="mb-6">
           <DialogTitle>Dodaj nowy dokument medyczny</DialogTitle>
         </DialogHeader>
         <Form {...form}>
           <form
             onSubmit={form.handleSubmit(onSubmit)}
-            className="space-y-5"
+            className="space-y-8"
           >
-            <FormField
-              control={form.control}
-              name="name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Nazwa dokumentu</FormLabel>
-                  <FormControl>
-                    <Input
-                      placeholder="np. Badanie krwi, RTG klatki piersiowej"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            {/* Basic Information Section */}
+            <div className="space-y-6">
+              <h3 className="text-lg font-medium text-gray-900 border-b pb-2">Podstawowe informacje</h3>
 
-            <FormField
-              control={form.control}
-              name="file"
-              render={({ field: { onChange, ...field } }) => (
-                <FormItem>
-                  <FormLabel>Plik</FormLabel>
-                  <FormControl>
-                    <div>
-                      <div className="flex items-center gap-4">
-                        <label
-                          htmlFor="medical-file"
-                          className="px-7 py-2.5 bg-teal-600 text-white text-sm font-medium rounded-lg cursor-pointer hover:bg-teal-700 transition-colors duration-200 shadow-sm"
-                        >
-                          Wybierz plik
-                        </label>
-                        <span className="text-sm text-gray-600 flex-1">
-                          {form.watch('file')?.name || 'Nie wybrano pliku'}
-                        </span>
-                      </div>
-                      <Input
-                        id="medical-file"
-                        type="file"
-                        accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
-                        className="hidden"
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          if (file) {
-                            const allowedTypes = [
-                              'application/pdf',
-                              'image/jpeg',
-                              'image/jpg',
-                              'image/gif',
-                              'image/webp',
-                              'image/svg+xml',
-                              'image/bmp',
-                              'image/tiff',
-                              'image/x-icon',
-                              'image/vnd.microsoft.icon',
-                              'image/x-tga',
-                              'image/x-pcx',
-                              'image/x-png',
-                              'image/x-portable-pixmap',
-                              'image/x-portable-bitmap',
-                              'image/x-portable-graymap',
-                              'image/x-xbitmap',
-                              'image/x-xpixmap',
-                              'image/heic',
-                              'image/heif',
-                              'image/avif',
-                              'image/png',
-                              'application/msword',
-                              'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-                            ];
-                            if (allowedTypes.includes(file.type)) {
-                              onChange(file);
-                              form.clearErrors('file');
-                            } else {
-                              form.setError('file', {
-                                type: 'manual',
-                                message: 'Niepoprawny typ pliku. Dozwolone: PDF, JPG, PNG, DOC, DOCX',
-                              });
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <FormField
+                  control={form.control}
+                  name="name"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Nazwa dokumentu</FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="np. Badanie krwi, RTG klatki piersiowej"
+                          className="h-10"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="categoryId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Kategoria</FormLabel>
+                      <Select
+                        onValueChange={field.onChange}
+                        defaultValue={field.value}
+                      >
+                        <FormControl>
+                          <SelectTrigger className="w-full h-10">
+                            <SelectValue placeholder="Wybierz kategorię" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {categories.map((category) => (
+                            <SelectItem
+                              key={category.id}
+                              value={category.id}
+                              className="cursor-pointer hover:bg-gray-100 focus:bg-gray-100"
+                            >
+                              {category.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <FormField
+                control={form.control}
+                name="file"
+                render={({ field: { onChange, ...field } }) => (
+                  <FormItem>
+                    <FormLabel>Plik</FormLabel>
+                    <FormControl>
+                      <div>
+                        <div className="flex items-center gap-4">
+                          <label
+                            htmlFor="medical-file"
+                            className="px-7 py-2.5 bg-teal-600 text-white text-sm font-medium rounded-lg cursor-pointer hover:bg-teal-700 transition-colors duration-200 shadow-sm"
+                          >
+                            Wybierz plik
+                          </label>
+                          <span className="text-sm text-gray-600 flex-1">
+                            {form.watch('file')?.name || 'Nie wybrano pliku'}
+                          </span>
+                        </div>
+                        <Input
+                          id="medical-file"
+                          type="file"
+                          accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
+                          className="hidden"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) {
+                              const allowedTypes = [
+                                'application/pdf',
+                                'image/jpeg',
+                                'image/jpg',
+                                'image/gif',
+                                'image/webp',
+                                'image/svg+xml',
+                                'image/bmp',
+                                'image/tiff',
+                                'image/x-icon',
+                                'image/vnd.microsoft.icon',
+                                'image/x-tga',
+                                'image/x-pcx',
+                                'image/x-png',
+                                'image/x-portable-pixmap',
+                                'image/x-portable-bitmap',
+                                'image/x-portable-graymap',
+                                'image/x-xbitmap',
+                                'image/x-xpixmap',
+                                'image/heic',
+                                'image/heif',
+                                'image/avif',
+                                'image/png',
+                                'application/msword',
+                                'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                              ];
+                              if (allowedTypes.includes(file.type)) {
+                                onChange(file);
+                                form.clearErrors('file');
+                              } else {
+                                form.setError('file', {
+                                  type: 'manual',
+                                  message: 'Niepoprawny typ pliku. Dozwolone: PDF, JPG, PNG, DOC, DOCX',
+                                });
+                              }
                             }
-                          }
-                        }}
-                        name={field.name}
-                        ref={field.ref}
-                        onBlur={field.onBlur}
-                        disabled={field.disabled}
+                          }}
+                          name={field.name}
+                          ref={field.ref}
+                          onBlur={field.onBlur}
+                          disabled={field.disabled}
+                        />
+                      </div>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            {/* Examination Details Section */}
+            <div className="space-y-6">
+              <h3 className="text-lg font-medium text-gray-900 border-b pb-2">Szczegóły badania</h3>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <FormField
+                  control={form.control}
+                  name="examinedAt"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Data badania</FormLabel>
+                      <FormControl>
+                        <Input
+                          type="text"
+                          placeholder="DD/MM/YYYY"
+                          maxLength={10}
+                          className="h-10"
+                          value={field.value || ''}
+                          onChange={(e) => {
+                            let value = e.target.value.replace(/\D/g, '');
+                            if (value.length >= 2) {
+                              const day = parseInt(value.slice(0, 2), 10);
+                              if (day > 31) value = '31' + value.slice(2);
+                            }
+
+                            if (value.length >= 4) {
+                              const month = parseInt(value.slice(2, 4), 10);
+                              if (month > 12) value = value.slice(0, 2) + '12' + value.slice(4);
+                            }
+
+                            if (value.length >= 8) {
+                              const year = parseInt(value.slice(4, 8), 10);
+                              const currentYear = new Date().getFullYear();
+                              if (year < 1900) value = value.slice(0, 4) + '1900';
+                              if (year > currentYear) value = value.slice(0, 4) + currentYear.toString();
+                            }
+
+                            if (value.length > 2) value = value.slice(0, 2) + '/' + value.slice(2);
+                            if (value.length > 5) value = value.slice(0, 5) + '/' + value.slice(5);
+
+                            field.onChange(value);
+                          }}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="examinedBy"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>
+                        Wykonujący badanie<span className="text-muted-foreground font-normal ml-1">(opcjonalnie)</span>
+                      </FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="Diagnostyka"
+                          className="h-10"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <FormField
+                control={form.control}
+                name="notes"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>
+                      Notatki<span className="text-muted-foreground font-normal ml-1">(opcjonalnie)</span>
+                    </FormLabel>
+                    <FormControl>
+                      <Textarea
+                        placeholder="Dodatkowe uwagi..."
+                        className="resize-none"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            {isLabCategory && (
+              <div className="space-y-6">
+                <div className="flex items-center justify-between">
+                  <FormLabel className="text-lg font-medium">Wyniki laboratoryjne</FormLabel>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={addLabResult}
+                    className="flex items-center gap-2"
+                  >
+                    <Plus className="h-4 w-4" />
+                    Dodaj parametr
+                  </Button>
+                </div>
+
+                {fields.map((field, index) => (
+                  <div
+                    key={field.id}
+                    className="grid grid-cols-12 gap-4 p-6 border rounded-lg bg-gray-50"
+                  >
+                    <div className="col-span-5">
+                      <FormField
+                        control={form.control}
+                        name={`labResults.${index}.parameterId`}
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-sm font-medium">Parametr</FormLabel>
+                            <FormControl>
+                              <SearchableParameterSelect
+                                value={field.value}
+                                onValueChange={field.onChange}
+                                placeholder="Wybierz lub wyszukaj parametr"
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
                       />
                     </div>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
 
-            <FormField
-              control={form.control}
-              name="categoryId"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Kategoria</FormLabel>
-                  <Select
-                    onValueChange={field.onChange}
-                    defaultValue={field.value}
-                  >
-                    <FormControl>
-                      <SelectTrigger className="w-full h-12">
-                        <SelectValue placeholder="Wybierz kategorię" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {categories.map((category) => (
-                        <SelectItem
-                          key={category.id}
-                          value={category.id}
-                          className="cursor-pointer hover:bg-gray-100 focus:bg-gray-100"
-                        >
-                          {category.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+                    <div className="col-span-2">
+                      <FormField
+                        control={form.control}
+                        name={`labResults.${index}.value`}
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-sm font-medium">Wartość</FormLabel>
+                            <FormControl>
+                              <Input
+                                placeholder="np. 15.2"
+                                className="h-10"
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
 
-            <FormField
-              control={form.control}
-              name="examinedAt"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Data badania</FormLabel>
-                  <FormControl>
-                    <Input
-                      type="text"
-                      placeholder="DD/MM/YYYY"
-                      maxLength={10}
-                      value={field.value || ''}
-                      onChange={(e) => {
-                        let value = e.target.value.replace(/\D/g, '');
-                        if (value.length >= 2) {
-                          const day = parseInt(value.slice(0, 2), 10);
-                          if (day > 31) value = '31' + value.slice(2);
-                        }
+                    <div className="col-span-2">
+                      <FormField
+                        control={form.control}
+                        name={`labResults.${index}.normalMin`}
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-sm font-medium">Norma min</FormLabel>
+                            <FormControl>
+                              <Input
+                                type="number"
+                                placeholder="0"
+                                className="h-10"
+                                step="0.01"
+                                value={field.value || ''}
+                                onChange={(e) =>
+                                  field.onChange(e.target.value ? parseFloat(e.target.value) : undefined)
+                                }
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
 
-                        if (value.length >= 4) {
-                          const month = parseInt(value.slice(2, 4), 10);
-                          if (month > 12) value = value.slice(0, 2) + '12' + value.slice(4);
-                        }
+                    <div className="col-span-2">
+                      <FormField
+                        control={form.control}
+                        name={`labResults.${index}.normalMax`}
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-sm font-medium">Norma max</FormLabel>
+                            <FormControl>
+                              <Input
+                                type="number"
+                                placeholder="100"
+                                className="h-10"
+                                step="0.01"
+                                value={field.value || ''}
+                                onChange={(e) =>
+                                  field.onChange(e.target.value ? parseFloat(e.target.value) : undefined)
+                                }
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
 
-                        if (value.length >= 8) {
-                          const year = parseInt(value.slice(4, 8), 10);
-                          const currentYear = new Date().getFullYear();
-                          if (year < 1900) value = value.slice(0, 4) + '1900';
-                          if (year > currentYear) value = value.slice(0, 4) + currentYear.toString();
-                        }
+                    <div className="col-span-1 flex items-end justify-center">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => remove(index)}
+                        className="h-10 w-10 p-0 text-red-500 hover:text-red-700 hover:bg-red-50"
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
 
-                        if (value.length > 2) value = value.slice(0, 2) + '/' + value.slice(2);
-                        if (value.length > 5) value = value.slice(0, 5) + '/' + value.slice(5);
+                {fields.length === 0 && (
+                  <div className="text-center py-8 text-gray-500 bg-gray-50 rounded-lg border-2 border-dashed border-gray-200">
+                    <div className="text-base">Brak parametrów laboratoryjnych</div>
+                    <div className="text-sm mt-1">Kliknij "Dodaj parametr" aby dodać wyniki badań</div>
+                  </div>
+                )}
+              </div>
+            )}
 
-                        field.onChange(value);
-                      }}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="examinedBy"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>
-                    Wykonujący badanie<span className="text-muted-foreground font-normal">(opcjonalnie)</span>
-                  </FormLabel>
-                  <FormControl>
-                    <Input
-                      placeholder="Diagnostyka"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="notes"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>
-                    Notatki<span className="text-muted-foreground font-normal">(opcjonalnie)</span>
-                  </FormLabel>
-                  <FormControl>
-                    <Textarea
-                      placeholder="Dodatkowe uwagi..."
-                      className="resize-none"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <div className="flex justify-end space-x-2">
+            <div className="flex justify-end space-x-4 pt-6">
               <Button
                 type="button"
                 variant="outline"

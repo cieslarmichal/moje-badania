@@ -43,7 +43,9 @@ const categories = [
   { name: 'Inne', slug: 'inne', priority: 21 },
 ];
 
-async function insertCategories(): Promise<void> {
+async function seedCategories(): Promise<void> {
+  console.log('Seeding medical record categories...');
+
   try {
     await db.insert(medicalRecordCategories).values(
       categories.map((category) => ({
@@ -54,7 +56,7 @@ async function insertCategories(): Promise<void> {
       })),
     );
 
-    console.log('All medical record categories have been saved successfully.');
+    console.log(`Successfully seeded ${String(categories.length)} medical record categories.`);
   } catch (error) {
     console.error('Error inserting categories:', error);
   } finally {
@@ -62,4 +64,4 @@ async function insertCategories(): Promise<void> {
   }
 }
 
-await insertCategories();
+await seedCategories();

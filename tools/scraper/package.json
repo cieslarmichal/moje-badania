@@ -2,7 +2,8 @@
   "name": "scraper",
   "type": "module",
   "scripts": {
-    "start:categories": "node --env-file=.env src/categories.ts",
+    "seed:categories": "node --env-file=.env src/categories.ts",
+    "seed:parameters": "node --env-file=.env src/labParameters.ts",
     "build": "tsc --build",
     "build:dev": "tsc --build",
     "lint": "eslint . -c ../../eslint.config.mjs",
