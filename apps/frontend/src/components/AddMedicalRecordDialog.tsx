@@ -71,6 +71,7 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
 
     return (
       <Popover
+        modal={true}
         open={open}
         onOpenChange={(newOpen) => {
           setOpen(newOpen);
