@@ -50,6 +50,46 @@ export const MedicalRecordCard: React.FC<MedicalRecordCardProps> = ({ record, ca
           </CardHeader>
 
           <CardContent className="space-y-6 relative z-10 flex-1 flex flex-col justify-between">
+            {/* File section */}
+            {record.file && (
+              <div className="flex items-center gap-4">
+                <div className="flex items-center gap-4 flex-1 min-w-0">
+                  {getFileIcon(record.file.name)}
+                  <div className="flex-1 min-w-0">
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <span className="text-sm font-medium text-gray-900 block truncate">
+                          {generateFriendlyFilename(record.name, record.examinedAt, record.file.name)}
+                        </span>
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom">
+                        <p>{generateFriendlyFilename(record.name, record.examinedAt, record.file.name)}</p>
+                      </TooltipContent>
+                    </Tooltip>
+                    <span className="text-sm text-gray-500">{formatFileSize(record.file.size)}</span>
+                  </div>
+                </div>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        handleDownload();
+                      }}
+                      className="bg-white hover:bg-teal-100 text-teal-700 rounded-lg h-10 w-10 flex items-center justify-center border border-teal-300 hover:border-teal-400 transition-all duration-200 hover:shadow-sm pointer-events-auto"
+                    >
+                      <Download className="h-4 w-4" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom">
+                    <p>Pobierz plik</p>
+                  </TooltipContent>
+                </Tooltip>
+              </div>
+            )}
             <div className="space-y-6">
               {/* Examination date */}
               <div className="flex items-center gap-4 min-w-0">
@@ -80,51 +120,10 @@ export const MedicalRecordCard: React.FC<MedicalRecordCardProps> = ({ record, ca
                   {record.examinedBy ? record.examinedBy : <span className="text-gray-400">nie podano</span>}
                 </span>
               </div>
-
-              {/* File section */}
-              {record.file && (
-                <div className="flex items-center gap-4">
-                  <div className="flex items-center gap-4 flex-1 min-w-0">
-                    {getFileIcon(record.file.name)}
-                    <div className="flex-1 min-w-0">
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <span className="text-sm font-medium text-gray-900 block truncate">
-                            {generateFriendlyFilename(record.name, record.examinedAt, record.file.name)}
-                          </span>
-                        </TooltipTrigger>
-                        <TooltipContent side="bottom">
-                          <p>{generateFriendlyFilename(record.name, record.examinedAt, record.file.name)}</p>
-                        </TooltipContent>
-                      </Tooltip>
-                      <span className="text-sm text-gray-500">{formatFileSize(record.file.size)}</span>
-                    </div>
-                  </div>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          handleDownload();
-                        }}
-                        className="bg-white hover:bg-teal-100 text-teal-700 rounded-lg h-10 w-10 flex items-center justify-center border border-teal-300 hover:border-teal-400 transition-all duration-200 hover:shadow-sm pointer-events-auto"
-                      >
-                        <Download className="h-4 w-4" />
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent side="bottom">
-                      <p>Pobierz plik</p>
-                    </TooltipContent>
-                  </Tooltip>
-                </div>
-              )}
             </div>
 
             {/* Action button */}
-            <div className="pt-2 border-t border-gray-100">
+            <div className="pt-2">
               <Link
                 to={`/documents/${record.id}`}
                 className="block"
