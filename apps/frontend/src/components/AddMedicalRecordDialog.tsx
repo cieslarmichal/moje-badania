@@ -49,6 +49,33 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
   const [labParameters, setLabParameters] = useState<LabParameter[]>([]);
   const [isLabCategory, setIsLabCategory] = useState(false);
 
+  // Default form values
+  const defaultFormValues = {
+    name: '',
+    categoryId: '',
+    notes: '',
+    examinedBy: '',
+    examinedAt: '',
+    labResults: [],
+  };
+
+  // Form reset helper
+  const resetForm = () => {
+    form.reset(defaultFormValues);
+  };
+
+  // Range validation helper
+  const validateRange = (index: number, minValue?: number, maxValue?: number) => {
+    if (minValue !== undefined && maxValue !== undefined && minValue >= maxValue) {
+      form.setError(`labResults.${index}.normalMin`, {
+        type: 'manual',
+        message: 'Wartość MIN musi być mniejsza niż MAX',
+      });
+    } else {
+      form.clearErrors(`labResults.${index}.normalMin`);
+    }
+  };
+
   // Custom searchable select component for lab parameters
   const SearchableParameterSelect: React.FC<{
     value: string;
@@ -92,7 +119,7 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
           </Button>
         </PopoverTrigger>
         <PopoverContent
-          className="w-[300px] p-0"
+          className="w-[400px] p-0"
           onOpenAutoFocus={(e) => e.preventDefault()}
         >
           <div className="p-2">
@@ -110,7 +137,7 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
             </div>
           </div>
           <div
-            className="max-h-[200px] overflow-y-auto"
+            className="max-h-[300px] overflow-y-auto"
             onMouseDown={(e) => e.stopPropagation()}
             onScroll={(e) => e.stopPropagation()}
           >
@@ -146,14 +173,7 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
   const form = useForm<CreateMedicalRecordForm>({
     mode: 'onTouched',
     resolver: zodResolver(createMedicalRecordSchema),
-    defaultValues: {
-      name: '',
-      categoryId: '',
-      notes: '',
-      examinedBy: '',
-      examinedAt: '',
-      labResults: [],
-    },
+    defaultValues: defaultFormValues,
   });
 
   const { fields, append, remove } = useFieldArray({
@@ -225,14 +245,7 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
       });
 
       toast.success('Dokument medyczny został dodany pomyślnie');
-      form.reset({
-        name: '',
-        categoryId: '',
-        notes: '',
-        examinedBy: '',
-        examinedAt: '',
-        labResults: [],
-      });
+      resetForm();
       setOpen(false);
       onRecordAdded();
     } catch (error) {
@@ -246,7 +259,12 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
   return (
     <Dialog
       open={open}
-      onOpenChange={setOpen}
+      onOpenChange={(newOpen) => {
+        setOpen(newOpen);
+        if (!newOpen) {
+          resetForm();
+        }
+      }}
     >
       <DialogTrigger asChild>
         <Button>Dodaj nowy dokument</Button>
@@ -264,12 +282,12 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
             <div className="space-y-6">
               <h3 className="text-lg font-medium text-gray-900 border-b pb-2">Podstawowe informacje</h3>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
                 <FormField
                   control={form.control}
                   name="name"
                   render={({ field }) => (
-                    <FormItem>
+                    <FormItem className="space-y-2">
                       <FormLabel>Nazwa dokumentu</FormLabel>
                       <FormControl>
                         <Input
@@ -287,7 +305,7 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
                   control={form.control}
                   name="categoryId"
                   render={({ field }) => (
-                    <FormItem>
+                    <FormItem className="space-y-2">
                       <FormLabel>Kategoria</FormLabel>
                       <Select
                         onValueChange={field.onChange}
@@ -397,12 +415,12 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
             <div className="space-y-6">
               <h3 className="text-lg font-medium text-gray-900 border-b pb-2">Szczegóły badania</h3>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
                 <FormField
                   control={form.control}
                   name="examinedAt"
                   render={({ field }) => (
-                    <FormItem>
+                    <FormItem className="space-y-2">
                       <FormLabel>Data badania</FormLabel>
                       <FormControl>
                         <Input
@@ -446,7 +464,7 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
                   control={form.control}
                   name="examinedBy"
                   render={({ field }) => (
-                    <FormItem>
+                    <FormItem className="space-y-2">
                       <FormLabel>
                         Wykonujący badanie<span className="text-muted-foreground font-normal ml-1">(opcjonalnie)</span>
                       </FormLabel>
@@ -551,7 +569,7 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
                         name={`labResults.${index}.normalMin`}
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-sm font-medium">Zakres referencyjny min</FormLabel>
+                            <FormLabel className="text-sm font-medium">Zakres referencyjny MIN</FormLabel>
                             <FormControl>
                               <Input
                                 type="number"
@@ -568,14 +586,7 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
                                   // Sprawdź walidację zakresu po zakończeniu edycji
                                   const value = e.target.value ? parseFloat(e.target.value) : undefined;
                                   const maxValue = form.getValues(`labResults.${index}.normalMax`);
-                                  if (value !== undefined && maxValue !== undefined && value >= maxValue) {
-                                    form.setError(`labResults.${index}.normalMin`, {
-                                      type: 'manual',
-                                      message: 'Wartość min musi być mniejsza niż max',
-                                    });
-                                  } else {
-                                    form.clearErrors(`labResults.${index}.normalMin`);
-                                  }
+                                  validateRange(index, value, maxValue);
                                 }}
                               />
                             </FormControl>
@@ -591,7 +602,7 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
                         name={`labResults.${index}.normalMax`}
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-sm font-medium">Zakres referencyjny max</FormLabel>
+                            <FormLabel className="text-sm font-medium">Zakres referencyjny MAX</FormLabel>
                             <FormControl>
                               <Input
                                 type="number"
@@ -608,14 +619,7 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
                                   // Sprawdź walidację zakresu po zakończeniu edycji
                                   const value = e.target.value ? parseFloat(e.target.value) : undefined;
                                   const minValue = form.getValues(`labResults.${index}.normalMin`);
-                                  if (value !== undefined && minValue !== undefined && minValue >= value) {
-                                    form.setError(`labResults.${index}.normalMin`, {
-                                      type: 'manual',
-                                      message: 'Wartość min musi być mniejsza niż max',
-                                    });
-                                  } else {
-                                    form.clearErrors(`labResults.${index}.normalMin`);
-                                  }
+                                  validateRange(index, minValue, value);
                                 }}
                               />
                             </FormControl>
