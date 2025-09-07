@@ -41,6 +41,7 @@ export const EditMedicalRecordDialog: React.FC<EditMedicalRecordDialogProps> = (
   const [isLoading, setIsLoading] = useState(false);
 
   const form = useForm<UpdateMedicalRecordForm>({
+    mode: 'onTouched',
     resolver: zodResolver(updateMedicalRecordSchema),
     defaultValues: {
       name: '',

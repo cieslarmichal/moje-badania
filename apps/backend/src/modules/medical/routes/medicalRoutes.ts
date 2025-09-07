@@ -155,6 +155,9 @@ export async function medicalRoutes(
   const findMedicalRecordCategoriesAction = new FindMedicalRecordCategoriesAction(medicalRecordCategoryRepository);
   const findLabParametersAction = new FindLabParametersAction(labParameterRepository);
 
+  // TODO: consider automatic name generation strategies
+  // e.g., based on record name and date, with option to customize
+  // Idea: switch when uploading - to use original name or auto-generated one
   fastify.post('/medical-files', {
     schema: {
       consumes: ['multipart/form-data'],

@@ -9,7 +9,7 @@ import { downloadMedicalFile } from '../api/queries/downloadMedicalFile';
 import { EditMedicalRecordDialog } from './EditMedicalRecordDialog';
 import { DeleteMedicalRecordDialog } from './DeleteMedicalRecordDialog';
 import { toast } from 'sonner';
-import { Download, Calendar, User, Eye } from 'lucide-react';
+import { Download, Calendar, Eye, Stethoscope } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipTrigger } from './ui/Tooltip';
 import { formatFileSize, generateFriendlyFilename, getFileIcon } from '../common/file';
 
@@ -53,7 +53,14 @@ export const MedicalRecordCard: React.FC<MedicalRecordCardProps> = ({ record, ca
             <div className="space-y-6">
               {/* Examination date */}
               <div className="flex items-center gap-4 min-w-0">
-                <Calendar className="h-6 w-6 text-gray-600 flex-shrink-0" />
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Calendar className="h-6 w-6 text-gray-600 flex-shrink-0" />
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom">
+                    <p>Data badania</p>
+                  </TooltipContent>
+                </Tooltip>
                 <span className="text-lg font-medium text-gray-900 truncate">
                   {format(new Date(record.examinedAt), 'dd.MM.yyyy', { locale: pl })}
                 </span>
@@ -61,7 +68,14 @@ export const MedicalRecordCard: React.FC<MedicalRecordCardProps> = ({ record, ca
 
               {/* Examiner information */}
               <div className="flex items-center gap-4 min-w-0">
-                <User className="h-6 w-6 text-gray-600 flex-shrink-0" />
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Stethoscope className="h-6 w-6 text-gray-600 flex-shrink-0" />
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom">
+                    <p>Wykonujący badanie</p>
+                  </TooltipContent>
+                </Tooltip>
                 <span className="text-lg font-medium text-gray-900 truncate">
                   {record.examinedBy ? record.examinedBy : <span className="text-gray-400">nie podano</span>}
                 </span>
@@ -73,9 +87,16 @@ export const MedicalRecordCard: React.FC<MedicalRecordCardProps> = ({ record, ca
                   <div className="flex items-center gap-4 flex-1 min-w-0">
                     {getFileIcon(record.file.name)}
                     <div className="flex-1 min-w-0">
-                      <span className="text-sm font-medium text-gray-900 block truncate">
-                        {generateFriendlyFilename(record.name, record.examinedAt, record.file.name)}
-                      </span>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <span className="text-sm font-medium text-gray-900 block truncate">
+                            {generateFriendlyFilename(record.name, record.examinedAt, record.file.name)}
+                          </span>
+                        </TooltipTrigger>
+                        <TooltipContent side="bottom">
+                          <p>{generateFriendlyFilename(record.name, record.examinedAt, record.file.name)}</p>
+                        </TooltipContent>
+                      </Tooltip>
                       <span className="text-sm text-gray-500">{formatFileSize(record.file.size)}</span>
                     </div>
                   </div>
