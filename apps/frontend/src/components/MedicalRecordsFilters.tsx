@@ -57,7 +57,7 @@ export const MedicalRecordsFilters: React.FC<MedicalRecordsFiltersProps> = ({
             value={selectedCategory}
             onValueChange={onCategoryChange}
           >
-            <SelectTrigger className="h-10 w-60 border-gray-200 focus:border-gray-400 focus:ring-1 focus:ring-gray-200 transition-all duration-200">
+            <SelectTrigger className="h-10 w-60 border-gray-200 focus:border-gray-400 focus:ring-1 focus:ring-gray-200 transition-all duration-200 cursor-pointer">
               <div className="flex items-center gap-2">
                 <Filter className="h-4 w-4 text-gray-500" />
                 <SelectValue placeholder="Wszystkie kategorie" />
@@ -66,7 +66,7 @@ export const MedicalRecordsFilters: React.FC<MedicalRecordsFiltersProps> = ({
             <SelectContent className="border-gray-200">
               <SelectItem
                 value="all"
-                className="cursor-pointer hover:bg-gray-50 focus:bg-gray-50"
+                className="cursor-pointer hover:bg-accent hover:text-accent-foreground"
               >
                 Wszystkie kategorie
               </SelectItem>
@@ -74,7 +74,7 @@ export const MedicalRecordsFilters: React.FC<MedicalRecordsFiltersProps> = ({
                 <SelectItem
                   key={category.id}
                   value={category.id}
-                  className="cursor-pointer hover:bg-gray-50 focus:bg-gray-50"
+                  className="cursor-pointer hover:bg-accent hover:text-accent-foreground"
                 >
                   {category.name}
                 </SelectItem>
