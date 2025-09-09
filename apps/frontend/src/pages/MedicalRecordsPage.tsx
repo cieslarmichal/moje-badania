@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useContext, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import { MedicalRecord, MedicalRecordCategory } from '../api/types/medicalRecord';
 import { getMedicalRecords } from '../api/queries/getMedicalRecords';
@@ -23,14 +24,81 @@ const ITEMS_PER_PAGE = 12;
 
 const MedicalRecordsPage: React.FC = () => {
   const { userData } = useContext(AuthContext);
+  const [searchParams, setSearchParams] = useSearchParams();
+
   const [records, setRecords] = useState<MedicalRecord[]>([]);
   const [categories, setCategories] = useState<MedicalRecordCategory[]>([]);
   const [total, setTotal] = useState(0);
-  const [currentPage, setCurrentPage] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('all');
-  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
+
+  // Get values from URL query parameters with defaults
+  const searchTerm = searchParams.get('search') || '';
+  const selectedCategory = searchParams.get('category') || 'all';
+  const sortOrder = (searchParams.get('sort') as 'asc' | 'desc') || 'desc';
+  const currentPage = parseInt(searchParams.get('page') || '1', 10);
+
+  const setSearchTerm = useCallback(
+    (value: string) => {
+      const newParams = new URLSearchParams(searchParams);
+      if (value) {
+        newParams.set('search', value);
+      } else {
+        newParams.delete('search');
+      }
+      newParams.delete('page');
+      setSearchParams(newParams);
+    },
+    [searchParams, setSearchParams],
+  );
+
+  const setSelectedCategory = useCallback(
+    (value: string) => {
+      const newParams = new URLSearchParams(searchParams);
+      if (value && value !== 'all') {
+        newParams.set('category', value);
+      } else {
+        newParams.delete('category');
+      }
+      // Reset page when category changes
+      newParams.delete('page');
+      setSearchParams(newParams);
+    },
+    [searchParams, setSearchParams],
+  );
+
+  const setSortOrder = useCallback(
+    (value: 'asc' | 'desc') => {
+      const newParams = new URLSearchParams(searchParams);
+      if (value !== 'desc') {
+        newParams.set('sort', value);
+      } else {
+        newParams.delete('sort');
+      }
+      setSearchParams(newParams);
+    },
+    [searchParams, setSearchParams],
+  );
+
+  const setCurrentPage = useCallback(
+    (page: number) => {
+      const newParams = new URLSearchParams(searchParams);
+      if (page > 1) {
+        newParams.set('page', page.toString());
+      } else {
+        newParams.delete('page');
+      }
+      setSearchParams(newParams);
+    },
+    [searchParams, setSearchParams],
+  );
+
+  const clearFilters = useCallback(() => {
+    const newParams = new URLSearchParams(searchParams);
+    newParams.delete('search');
+    newParams.delete('category');
+    newParams.delete('page');
+    setSearchParams(newParams);
+  }, [searchParams, setSearchParams]);
 
   const debouncedSearchTerm = useDebounce(searchTerm, 500);
 
@@ -49,10 +117,10 @@ const MedicalRecordsPage: React.FC = () => {
       setIsLoading(true);
       try {
         const response = await getMedicalRecords({
-          // TODO: add query params in frontend url
           page,
           pageSize: ITEMS_PER_PAGE,
           name: search || undefined,
+          // TODO: add search by slug
           categoryId: categoryId && categoryId !== 'all' ? categoryId : undefined,
           sortField: 'examinedAt',
           sortOrder,
@@ -73,11 +141,6 @@ const MedicalRecordsPage: React.FC = () => {
   useEffect(() => {
     fetchCategories();
   }, [fetchCategories]);
-
-  useEffect(() => {
-    setCurrentPage(1);
-    fetchRecords(1, debouncedSearchTerm, selectedCategory);
-  }, [debouncedSearchTerm, selectedCategory, fetchRecords]);
 
   useEffect(() => {
     fetchRecords(currentPage, debouncedSearchTerm, selectedCategory);
@@ -143,6 +206,7 @@ const MedicalRecordsPage: React.FC = () => {
                   selectedCategory={selectedCategory}
                   onCategoryChange={setSelectedCategory}
                   categories={categories}
+                  onClearFilters={clearFilters}
                 />
               </div>
 
@@ -257,7 +321,7 @@ const MedicalRecordsPage: React.FC = () => {
                     <PaginationContent>
                       <PaginationItem>
                         <PaginationPrevious
-                          onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+                          onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
                           className={currentPage === 1 ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
                         />
                       </PaginationItem>
@@ -279,7 +343,7 @@ const MedicalRecordsPage: React.FC = () => {
 
                       <PaginationItem>
                         <PaginationNext
-                          onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
+                          onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
                           className={currentPage === totalPages ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
                         />
                       </PaginationItem>

@@ -11,6 +11,7 @@ interface MedicalRecordsFiltersProps {
   selectedCategory: string;
   onCategoryChange: (value: string) => void;
   categories: MedicalRecordCategory[];
+  onClearFilters?: () => void;
 }
 
 export const MedicalRecordsFilters: React.FC<MedicalRecordsFiltersProps> = ({
@@ -19,12 +20,17 @@ export const MedicalRecordsFilters: React.FC<MedicalRecordsFiltersProps> = ({
   selectedCategory,
   onCategoryChange,
   categories,
+  onClearFilters,
 }) => {
   const hasActiveFilters = searchTerm || selectedCategory !== 'all';
 
   const clearFilters = () => {
-    onSearchChange('');
-    onCategoryChange('all');
+    if (onClearFilters) {
+      onClearFilters();
+    } else {
+      onSearchChange('');
+      onCategoryChange('all');
+    }
   };
 
   return (
