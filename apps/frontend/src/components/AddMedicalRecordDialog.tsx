@@ -116,7 +116,7 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
 
     return (
       <Popover
-        modal={true}
+        modal={false}
         open={open}
         onOpenChange={(newOpen) => {
           setOpen(newOpen);
@@ -436,6 +436,7 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
                         <PopoverTrigger>
                           <FormControl>
                             <Button
+                              type="button"
                               variant="outline"
                               className={cn(
                                 // Match Input component styling without hover effects
@@ -458,13 +459,12 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
                           </FormControl>
                         </PopoverTrigger>
                         <PopoverContent
-                          className="w-auto p-0 border-gray-200 shadow-lg z-50"
+                          className="w-auto p-0 border-gray-200 shadow-lg"
                           align="start"
                           side="bottom"
                           sideOffset={4}
                           avoidCollisions={true}
                           collisionPadding={16}
-                          sticky="always"
                         >
                           <Calendar
                             mode="single"
