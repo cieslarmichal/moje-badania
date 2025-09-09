@@ -9,13 +9,16 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { Popover, PopoverContent, PopoverTrigger } from './ui/Popover';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from './ui/Dialog';
 import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from './ui/Form';
+import { Calendar } from './ui/Calendar';
 import { MedicalRecordCategory, LabParameter } from '../api/types/medicalRecord';
 import { uploadMedicalFile } from '../api/queries/uploadMedicalFile';
 import { createMedicalRecord } from '../api/queries/createMedicalRecord';
 import { getLabParameters } from '../api/queries/getLabParameters';
 import { toast } from 'sonner';
-import { Plus, X, Search, Check, ChevronDown } from 'lucide-react';
+import { Plus, X, Search, Check, ChevronDown, Calendar as CalendarIcon } from 'lucide-react';
 import { cn } from '../lib/utils';
+import { format } from 'date-fns';
+import { pl } from 'date-fns/locale';
 
 const createMedicalRecordSchema = z.object({
   file: z.instanceof(File, { message: 'Plik jest wymagany' }),
@@ -23,7 +26,7 @@ const createMedicalRecordSchema = z.object({
   categoryId: z.string().min(1, 'Kategoria jest wymagana'),
   notes: z.string().optional(),
   examinedBy: z.string().optional(),
-  examinedAt: z.string().min(1, 'Data badania jest wymagana'),
+  examinedAt: z.date({ required_error: 'Data badania jest wymagana' }),
   labResults: z
     .array(
       z.object({
@@ -62,6 +65,7 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
   const [isLoading, setIsLoading] = useState(false);
   const [labParameters, setLabParameters] = useState<LabParameter[]>([]);
   const [isLabCategory, setIsLabCategory] = useState(false);
+  const [datePickerOpen, setDatePickerOpen] = useState(false);
 
   // Default form values
   const defaultFormValues = {
@@ -69,7 +73,7 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
     categoryId: '',
     notes: '',
     examinedBy: '',
-    examinedAt: '',
+    examinedAt: undefined as Date | undefined,
     labResults: [],
   };
 
@@ -251,7 +255,7 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
         categoryId: data.categoryId,
         notes: data.notes || undefined,
         examinedBy: data.examinedBy || undefined,
-        examinedAt: new Date(data.examinedAt).toISOString(),
+        examinedAt: data.examinedAt.toISOString(),
         labResults: labResults?.length ? labResults : undefined,
       });
 
@@ -280,7 +284,7 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
       <DialogTrigger asChild>
         <Button>Dodaj nowy dokument</Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-6xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-6xl max-h-[95vh]">
         <DialogHeader className="mb-6">
           <DialogTitle>Dodaj nowy dokument medyczny</DialogTitle>
         </DialogHeader>
@@ -289,10 +293,7 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
             onSubmit={form.handleSubmit(onSubmit)}
             className="space-y-8"
           >
-            {/* Basic Information Section */}
             <div className="space-y-6">
-              <h3 className="text-lg font-medium text-gray-900 border-b pb-2">Podstawowe informacje</h3>
-
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
                 <FormField
                   control={form.control}
@@ -420,11 +421,6 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
                   </FormItem>
                 )}
               />
-            </div>
-
-            {/* Examination Details Section */}
-            <div className="space-y-6">
-              <h3 className="text-lg font-medium text-gray-900 border-b pb-2">Szczegóły badania</h3>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
                 <FormField
@@ -433,39 +429,56 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
                   render={({ field }) => (
                     <FormItem className="space-y-2">
                       <FormLabel>Data badania</FormLabel>
-                      <FormControl>
-                        <Input
-                          type="text"
-                          placeholder="DD/MM/YYYY"
-                          maxLength={10}
-                          className="h-10"
-                          value={field.value || ''}
-                          onChange={(e) => {
-                            let value = e.target.value.replace(/\D/g, '');
-                            if (value.length >= 2) {
-                              const day = parseInt(value.slice(0, 2), 10);
-                              if (day > 31) value = '31' + value.slice(2);
-                            }
-
-                            if (value.length >= 4) {
-                              const month = parseInt(value.slice(2, 4), 10);
-                              if (month > 12) value = value.slice(0, 2) + '12' + value.slice(4);
-                            }
-
-                            if (value.length >= 8) {
-                              const year = parseInt(value.slice(4, 8), 10);
-                              const currentYear = new Date().getFullYear();
-                              if (year < 1900) value = value.slice(0, 4) + '1900';
-                              if (year > currentYear) value = value.slice(0, 4) + currentYear.toString();
-                            }
-
-                            if (value.length > 2) value = value.slice(0, 2) + '/' + value.slice(2);
-                            if (value.length > 5) value = value.slice(0, 5) + '/' + value.slice(5);
-
-                            field.onChange(value);
-                          }}
-                        />
-                      </FormControl>
+                      <Popover
+                        open={datePickerOpen}
+                        onOpenChange={setDatePickerOpen}
+                      >
+                        <PopoverTrigger>
+                          <FormControl>
+                            <Button
+                              variant="outline"
+                              className={cn(
+                                // Match Input component styling without hover effects
+                                'border-input flex h-10 w-full min-w-0 rounded-md border bg-transparent px-3 py-1 text-base md:text-sm shadow-xs transition-[color,box-shadow] outline-none',
+                                'focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]',
+                                'text-left justify-between font-normal',
+                                'hover:bg-transparent hover:border-input', // Remove hover effects
+                                !field.value && 'text-muted-foreground/70',
+                              )}
+                            >
+                              {field.value ? (
+                                <span className="text-foreground">
+                                  {format(field.value, 'dd/MM/yyyy', { locale: pl })}
+                                </span>
+                              ) : (
+                                <span className="text-muted-foreground/70">Wybierz datę</span>
+                              )}
+                              <CalendarIcon className="h-4 w-4 text-muted-foreground/70" />
+                            </Button>
+                          </FormControl>
+                        </PopoverTrigger>
+                        <PopoverContent
+                          className="w-auto p-0 border-gray-200 shadow-lg z-50"
+                          align="start"
+                          side="bottom"
+                          sideOffset={4}
+                          avoidCollisions={true}
+                          collisionPadding={16}
+                          sticky="always"
+                        >
+                          <Calendar
+                            mode="single"
+                            selected={field.value}
+                            onSelect={(date) => {
+                              field.onChange(date);
+                              setDatePickerOpen(false); // Close the popover after selection
+                            }}
+                            disabled={(date) => date > new Date() || date < new Date('1900-01-01')}
+                            initialFocus
+                            className="border-0"
+                          />
+                        </PopoverContent>
+                      </Popover>
                       <FormMessage />
                     </FormItem>
                   )}
