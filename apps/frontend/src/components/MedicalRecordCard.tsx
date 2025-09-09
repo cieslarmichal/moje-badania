@@ -51,24 +51,24 @@ export const MedicalRecordCard: React.FC<MedicalRecordCardProps> = ({ record, ca
       return 'bg-gray-100 text-gray-700 border-gray-200';
     }
   };
-
   return (
     <>
       <div className="relative">
-        <Card className="h-full bg-white border border-gray-200 shadow-sm hover:shadow-lg hover:border-gray-300 transition-all duration-300 group flex flex-col justify-between rounded-xl">
-          <CardHeader className="relative z-10 px-6 py-1">
+        <Card
+          className="h-full bg-white border border-gray-200 shadow-sm hover:shadow-lg hover:border-gray-300 transition-all duration-300 group flex flex-col justify-between rounded-xl"
+          style={{ boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06)' }}
+        >
+          <CardHeader className="relative z-10 px-6 py-3 hover:bg-gray-50/50 transition-colors duration-200">
             <div className="min-w-0">
-              <CardTitle className="text-2xl font-bold text-gray-900 group-hover:text-gray-700 transition-colors leading-tight truncate mb-6">
+              <CardTitle className="text-2xl font-semibold text-gray-900 group-hover:text-gray-700 transition-colors leading-tight truncate mb-4">
                 {record.name}
               </CardTitle>
 
               {/* Date and category on same line */}
               <div className="flex items-center justify-between gap-4">
                 <div className="flex items-center gap-2">
-                  <div className="bg-teal-50 rounded-full p-1">
-                    <Calendar className="h-4 w-4 text-teal-600 flex-shrink-0" />
-                  </div>
-                  <span className="text-lg font-semibold text-teal-700">
+                  <Calendar className="h-4 w-4 text-gray-500 flex-shrink-0" />
+                  <span className="text-base font-medium text-gray-900">
                     {format(new Date(record.examinedAt), 'dd.MM.yyyy', { locale: pl })}
                   </span>
                 </div>
@@ -83,13 +83,13 @@ export const MedicalRecordCard: React.FC<MedicalRecordCardProps> = ({ record, ca
               </div>
             </div>
 
-            <div className="w-full h-px bg-gradient-to-r from-gray-100 via-gray-200 to-gray-100"></div>
+            <div className="w-full h-px bg-gradient-to-r from-gray-100 via-gray-200 to-gray-100 mt-4"></div>
           </CardHeader>
 
-          <CardContent className="space-y-6 relative z-10 flex-1 flex flex-col justify-between px-6 py-4">
+          <CardContent className="space-y-5 relative z-10 flex-1 flex flex-col justify-between px-6 py-4">
             {/* File section */}
             {record.file && (
-              <div className="flex items-end gap-4">
+              <div className="flex items-center gap-4">
                 <div className="flex items-start gap-3 flex-1 min-w-0">
                   <div className="mt-1">{getFileIcon(record.file.name)}</div>
                   <div className="flex-1 min-w-0">
@@ -116,7 +116,7 @@ export const MedicalRecordCard: React.FC<MedicalRecordCardProps> = ({ record, ca
                         e.stopPropagation();
                         handleDownload();
                       }}
-                      className="bg-white hover:bg-teal-50 active:bg-teal-100 text-teal-700 rounded-lg h-10 w-10 flex items-center justify-center border border-teal-300 hover:border-teal-400 active:border-teal-500 transition-all duration-200 hover:shadow-md active:shadow-sm pointer-events-auto flex-shrink-0"
+                      className="text-gray-400 hover:text-teal-600 hover:bg-teal-50 rounded-lg h-8 w-8 flex items-center justify-center transition-all duration-200 pointer-events-auto flex-shrink-0"
                     >
                       <Download className="h-4 w-4" />
                     </Button>
@@ -140,7 +140,7 @@ export const MedicalRecordCard: React.FC<MedicalRecordCardProps> = ({ record, ca
             </div>
 
             {/* Action button */}
-            <div className="pt-2">
+            <div className="pt-3">
               <Link
                 to={`/documents/${record.id}`}
                 className="block group/button"
@@ -148,11 +148,11 @@ export const MedicalRecordCard: React.FC<MedicalRecordCardProps> = ({ record, ca
                 <Button
                   variant="default"
                   size="sm"
-                  className="w-full relative z-10 bg-teal-600 hover:bg-teal-700 active:bg-teal-800 text-white font-medium h-9 px-4 shadow-md hover:shadow-lg active:shadow-sm transition-all duration-300 delay-75 group-hover:delay-0 pointer-events-auto flex items-center justify-center gap-2"
+                  className="w-full relative z-10 bg-teal-600 hover:bg-teal-700 active:bg-teal-800 text-white font-medium h-9 px-4 shadow-md hover:shadow-lg active:shadow-sm transition-all duration-300 delay-75 group-hover:delay-0 pointer-events-auto flex items-center justify-center gap-2 focus:ring-2 focus:ring-teal-500 focus:ring-offset-2"
                   onClick={(e) => e.stopPropagation()}
                 >
                   <Eye className="h-4 w-4 transition-transform duration-200 group-hover/button:scale-110" />
-                  <span>Zobacz szczegóły badania</span>
+                  <span>Zobacz szczegóły</span>
                 </Button>
               </Link>
             </div>

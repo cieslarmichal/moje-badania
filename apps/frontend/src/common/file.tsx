@@ -33,71 +33,26 @@ export const generateFriendlyFilename = (recordName: string, examinedAt: string,
 
 export const getFileIcon = (filename: string, iconSize: string = 'h-6 w-6') => {
   const extension = filename.split('.').pop()?.toLowerCase();
-  const iconProps = { className: `${iconSize} flex-shrink-0` };
+  const iconProps = { className: `${iconSize} flex-shrink-0 text-gray-600` };
 
   switch (extension) {
     case 'pdf':
-      return (
-        <BsFiletypePdf
-          {...iconProps}
-          style={{ color: '#DC2626' }}
-        />
-      );
+      return <BsFiletypePdf {...iconProps} />;
     case 'doc':
     case 'docx':
-      return extension === 'docx' ? (
-        <BsFiletypeDocx
-          {...iconProps}
-          style={{ color: '#2563EB' }}
-        />
-      ) : (
-        <BsFiletypeDoc
-          {...iconProps}
-          style={{ color: '#2563EB' }}
-        />
-      );
+      return extension === 'docx' ? <BsFiletypeDocx {...iconProps} /> : <BsFiletypeDoc {...iconProps} />;
     case 'xls':
     case 'xlsx':
-      return extension === 'xlsx' ? (
-        <BsFiletypeXlsx
-          {...iconProps}
-          style={{ color: '#059669' }}
-        />
-      ) : (
-        <BsFiletypeXls
-          {...iconProps}
-          style={{ color: '#059669' }}
-        />
-      );
+      return extension === 'xlsx' ? <BsFiletypeXlsx {...iconProps} /> : <BsFiletypeXls {...iconProps} />;
     case 'jpg':
     case 'jpeg':
-      return (
-        <BsFiletypeJpg
-          {...iconProps}
-          style={{ color: '#7C3AED' }}
-        />
-      );
+      return <BsFiletypeJpg {...iconProps} />;
     case 'png':
-      return (
-        <BsFiletypePng
-          {...iconProps}
-          style={{ color: '#7C3AED' }}
-        />
-      );
+      return <BsFiletypePng {...iconProps} />;
     case 'txt':
-      return (
-        <BsFiletypeTxt
-          {...iconProps}
-          style={{ color: '#6B7280' }}
-        />
-      );
+      return <BsFiletypeTxt {...iconProps} />;
     default:
-      return (
-        <BsFileEarmark
-          {...iconProps}
-          style={{ color: '#6B7280' }}
-        />
-      );
+      return <BsFileEarmark {...iconProps} />;
   }
 };
 
