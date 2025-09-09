@@ -34,31 +34,68 @@ export const MedicalRecordCard: React.FC<MedicalRecordCardProps> = ({ record, ca
     }
   };
 
+  // Helper function to get category color based on category name/slug
+  const getCategoryColor = (category: MedicalRecordCategory) => {
+    const slug = category.slug.toLowerCase();
+    const name = category.name.toLowerCase();
+
+    if (slug.includes('laborator') || name.includes('laborator')) {
+      return 'bg-blue-100 text-blue-800 border-blue-200';
+    } else if (slug.includes('wizyta') || name.includes('wizyta') || slug.includes('konsultacja')) {
+      return 'bg-green-100 text-green-800 border-green-200';
+    } else if (slug.includes('obrazo') || name.includes('obrazo') || slug.includes('rtg') || slug.includes('usg')) {
+      return 'bg-purple-100 text-purple-800 border-purple-200';
+    } else if (slug.includes('kardiolog') || name.includes('kardiolog') || slug.includes('ekg')) {
+      return 'bg-red-100 text-red-800 border-red-200';
+    } else {
+      return 'bg-gray-100 text-gray-700 border-gray-200';
+    }
+  };
+
   return (
     <>
       <div className="relative">
-        <Card className="h-full bg-white border border-gray-200 shadow-sm hover:shadow-lg hover:border-gray-300 transition-all duration-300 group flex flex-col justify-between">
-          <CardHeader className="relative z-10">
-            <div className="mb-4 min-w-0">
-              <CardTitle className="text-2xl font-bold text-gray-900 group-hover:text-gray-700 transition-colors mb-2 leading-tight truncate">
+        <Card className="h-full bg-white border border-gray-200 shadow-sm hover:shadow-lg hover:border-gray-300 transition-all duration-300 group flex flex-col justify-between rounded-xl">
+          <CardHeader className="relative z-10 px-6 py-1">
+            <div className="min-w-0">
+              <CardTitle className="text-2xl font-bold text-gray-900 group-hover:text-gray-700 transition-colors leading-tight truncate mb-6">
                 {record.name}
               </CardTitle>
-              <p className="text-sm text-gray-500 font-medium truncate">{record.category?.name}</p>
+
+              {/* Date and category on same line */}
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-2">
+                  <div className="bg-teal-50 rounded-full p-1">
+                    <Calendar className="h-4 w-4 text-teal-600 flex-shrink-0" />
+                  </div>
+                  <span className="text-lg font-semibold text-teal-700">
+                    {format(new Date(record.examinedAt), 'dd.MM.yyyy', { locale: pl })}
+                  </span>
+                </div>
+
+                {record.category && (
+                  <span
+                    className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border flex-shrink-0 ${getCategoryColor(record.category)}`}
+                  >
+                    {record.category.name}
+                  </span>
+                )}
+              </div>
             </div>
 
             <div className="w-full h-px bg-gradient-to-r from-gray-100 via-gray-200 to-gray-100"></div>
           </CardHeader>
 
-          <CardContent className="space-y-6 relative z-10 flex-1 flex flex-col justify-between">
+          <CardContent className="space-y-6 relative z-10 flex-1 flex flex-col justify-between px-6 py-4">
             {/* File section */}
             {record.file && (
-              <div className="flex items-center gap-4">
-                <div className="flex items-center gap-4 flex-1 min-w-0">
-                  {getFileIcon(record.file.name)}
+              <div className="flex items-end gap-4">
+                <div className="flex items-start gap-3 flex-1 min-w-0">
+                  <div className="mt-1">{getFileIcon(record.file.name)}</div>
                   <div className="flex-1 min-w-0">
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        <span className="text-sm font-medium text-gray-900 block truncate">
+                        <span className="text-sm font-normal text-gray-700 block truncate max-w-[85%]">
                           {generateFriendlyFilename(record.name, record.examinedAt, record.file.name)}
                         </span>
                       </TooltipTrigger>
@@ -66,7 +103,7 @@ export const MedicalRecordCard: React.FC<MedicalRecordCardProps> = ({ record, ca
                         <p>{generateFriendlyFilename(record.name, record.examinedAt, record.file.name)}</p>
                       </TooltipContent>
                     </Tooltip>
-                    <span className="text-sm text-gray-500">{formatFileSize(record.file.size)}</span>
+                    <span className="text-xs text-gray-400 block mt-1">{formatFileSize(record.file.size)}</span>
                   </div>
                 </div>
                 <Tooltip>
@@ -79,7 +116,7 @@ export const MedicalRecordCard: React.FC<MedicalRecordCardProps> = ({ record, ca
                         e.stopPropagation();
                         handleDownload();
                       }}
-                      className="bg-white hover:bg-teal-100 text-teal-700 rounded-lg h-10 w-10 flex items-center justify-center border border-teal-300 hover:border-teal-400 transition-all duration-200 hover:shadow-sm pointer-events-auto"
+                      className="bg-white hover:bg-teal-50 active:bg-teal-100 text-teal-700 rounded-lg h-10 w-10 flex items-center justify-center border border-teal-300 hover:border-teal-400 active:border-teal-500 transition-all duration-200 hover:shadow-md active:shadow-sm pointer-events-auto flex-shrink-0"
                     >
                       <Download className="h-4 w-4" />
                     </Button>
@@ -90,51 +127,31 @@ export const MedicalRecordCard: React.FC<MedicalRecordCardProps> = ({ record, ca
                 </Tooltip>
               </div>
             )}
-            <div className="space-y-6">
-              {/* Examination date */}
-              <div className="flex items-center gap-4 min-w-0">
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Calendar className="h-6 w-6 text-gray-600 flex-shrink-0" />
-                  </TooltipTrigger>
-                  <TooltipContent side="bottom">
-                    <p>Data badania</p>
-                  </TooltipContent>
-                </Tooltip>
-                <span className="text-lg font-medium text-gray-900 truncate">
-                  {format(new Date(record.examinedAt), 'dd.MM.yyyy', { locale: pl })}
-                </span>
-              </div>
 
-              {/* Examiner information */}
-              <div className="flex items-center gap-4 min-w-0">
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Stethoscope className="h-6 w-6 text-gray-600 flex-shrink-0" />
-                  </TooltipTrigger>
-                  <TooltipContent side="bottom">
-                    <p>Wykonujący badanie</p>
-                  </TooltipContent>
-                </Tooltip>
-                <span className="text-lg font-medium text-gray-900 truncate">
-                  {record.examinedBy ? record.examinedBy : <span className="text-gray-400">nie podano</span>}
-                </span>
+            {/* Examiner information - inline style */}
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2 text-sm text-gray-600">
+                <Stethoscope className="h-4 w-4 flex-shrink-0" />
+                <span className="font-medium">Wykonał:</span>
               </div>
+              <span className="text-sm text-gray-900 font-medium">
+                {record.examinedBy ? record.examinedBy : <span className="text-gray-400 italic">nie podano</span>}
+              </span>
             </div>
 
             {/* Action button */}
             <div className="pt-2">
               <Link
                 to={`/documents/${record.id}`}
-                className="block"
+                className="block group/button"
               >
                 <Button
                   variant="default"
-                  size="lg"
-                  className="w-full relative z-10 bg-teal-600 hover:bg-teal-700 text-white font-semibold py-4 shadow-md hover:shadow-lg transition-all duration-200 pointer-events-auto flex items-center justify-center gap-3"
+                  size="sm"
+                  className="w-full relative z-10 bg-teal-600 hover:bg-teal-700 active:bg-teal-800 text-white font-medium h-9 px-4 shadow-md hover:shadow-lg active:shadow-sm transition-all duration-300 delay-75 group-hover:delay-0 pointer-events-auto flex items-center justify-center gap-2"
                   onClick={(e) => e.stopPropagation()}
                 >
-                  <Eye className="h-5 w-5" />
+                  <Eye className="h-4 w-4 transition-transform duration-200 group-hover/button:scale-110" />
                   <span>Zobacz szczegóły badania</span>
                 </Button>
               </Link>
