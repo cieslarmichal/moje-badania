@@ -29,8 +29,22 @@ const createMedicalRecordSchema = z.object({
       z.object({
         parameterId: z.string().min(1, 'Parametr jest wymagany'),
         value: z.string().min(1, 'Wartość jest wymagana'),
-        normalMin: z.number().optional(),
-        normalMax: z.number().optional(),
+        normalMin: z
+          .union([z.string(), z.number()])
+          .optional()
+          .transform((val) => {
+            if (val === undefined || val === '') return undefined;
+            const num = typeof val === 'string' ? parseFloat(val) : val;
+            return isNaN(num) ? undefined : num;
+          }),
+        normalMax: z
+          .union([z.string(), z.number()])
+          .optional()
+          .transform((val) => {
+            if (val === undefined || val === '') return undefined;
+            const num = typeof val === 'string' ? parseFloat(val) : val;
+            return isNaN(num) ? undefined : num;
+          }),
       }),
     )
     .optional(),
@@ -181,20 +195,17 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
     name: 'labResults',
   });
 
-  // Fetch lab parameters when dialog opens
   useEffect(() => {
     if (open) {
       fetchLabParameters();
     }
   }, [open]);
 
-  // Watch category selection to show/hide lab results section
   const selectedCategoryId = form.watch('categoryId');
   useEffect(() => {
     const selectedCategory = categories.find((cat) => cat.id === selectedCategoryId);
     setIsLabCategory(selectedCategory?.name === 'Badania laboratoryjne');
 
-    // Clear lab results when switching away from lab category
     if (selectedCategory?.name !== 'Badania laboratoryjne') {
       form.setValue('labResults', []);
     }
@@ -576,17 +587,22 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
                                 placeholder="0"
                                 className="h-10"
                                 step="0.01"
-                                value={field.value || ''}
+                                value={field.value !== undefined ? field.value.toString() : ''}
                                 onChange={(e) => {
-                                  const value = e.target.value ? parseFloat(e.target.value) : undefined;
-                                  field.onChange(value);
+                                  field.onChange(e.target.value);
                                 }}
                                 onBlur={(e) => {
                                   field.onBlur();
-                                  // Sprawdź walidację zakresu po zakończeniu edycji
-                                  const value = e.target.value ? parseFloat(e.target.value) : undefined;
-                                  const maxValue = form.getValues(`labResults.${index}.normalMax`);
-                                  validateRange(index, value, maxValue);
+                                  const inputValue = e.target.value;
+                                  if (inputValue === '') {
+                                    field.onChange(undefined);
+                                  } else {
+                                    const parsedValue = parseFloat(inputValue);
+                                    const value = isNaN(parsedValue) ? undefined : parsedValue;
+                                    field.onChange(value);
+                                    const maxValue = form.getValues(`labResults.${index}.normalMax`);
+                                    validateRange(index, value, maxValue);
+                                  }
                                 }}
                               />
                             </FormControl>
@@ -609,17 +625,22 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
                                 placeholder="100"
                                 className="h-10"
                                 step="0.01"
-                                value={field.value || ''}
+                                value={field.value !== undefined ? field.value.toString() : ''}
                                 onChange={(e) => {
-                                  const value = e.target.value ? parseFloat(e.target.value) : undefined;
-                                  field.onChange(value);
+                                  field.onChange(e.target.value);
                                 }}
                                 onBlur={(e) => {
                                   field.onBlur();
-                                  // Sprawdź walidację zakresu po zakończeniu edycji
-                                  const value = e.target.value ? parseFloat(e.target.value) : undefined;
-                                  const minValue = form.getValues(`labResults.${index}.normalMin`);
-                                  validateRange(index, minValue, value);
+                                  const inputValue = e.target.value;
+                                  if (inputValue === '') {
+                                    field.onChange(undefined);
+                                  } else {
+                                    const parsedValue = parseFloat(inputValue);
+                                    const value = isNaN(parsedValue) ? undefined : parsedValue;
+                                    field.onChange(value);
+                                    const minValue = form.getValues(`labResults.${index}.normalMin`);
+                                    validateRange(index, minValue, value);
+                                  }
                                 }}
                               />
                             </FormControl>
