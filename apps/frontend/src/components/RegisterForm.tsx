@@ -170,7 +170,7 @@ export default function RegisterForm({ onSuccess }: Props) {
                       side="top"
                       className="max-w-xs"
                     >
-                      <p>Data urodzenia jest potrzebna do wyboru odpowiednich badań profilaktycznych.</p>
+                      <p>Data urodzenia jest potrzebna do sugerowania odpowiednich badań profilaktycznych.</p>
                     </TooltipContent>
                   </Tooltip>
                 </div>
@@ -206,7 +206,7 @@ export default function RegisterForm({ onSuccess }: Props) {
                     >
                       <p>
                         Informacja o płci jest niezbędna do ustalania norm referencyjnych w badaniach laboratoryjnych
-                        oraz do wyboru odpowiednich badań profilaktycznych.
+                        oraz do sugerowania odpowiednich badań profilaktycznych.
                       </p>
                     </TooltipContent>
                   </Tooltip>

@@ -31,7 +31,7 @@ export const generateFriendlyFilename = (recordName: string, examinedAt: string,
   return `${cleanRecordName}_${formattedDate}.${originalExtension}`;
 };
 
-export const getFileIcon = (filename: string, iconSize: string = 'h-6 w-6') => {
+export const getFileIcon = (filename: string, iconSize: string = 'h-5 w-5') => {
   const extension = filename.split('.').pop()?.toLowerCase();
   const iconProps = { className: `${iconSize} flex-shrink-0 text-gray-600` };
 

@@ -10,7 +10,7 @@ export interface MedicalRecord {
   readonly category?: MedicalRecordCategory;
   readonly file?: MedicalFile;
   readonly notes?: string | undefined;
-  readonly examinedBy?: string | undefined;
+  readonly examinedBy: string;
   readonly examinedAt: Date;
   readonly createdAt: Date;
 }

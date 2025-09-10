@@ -153,16 +153,13 @@ export class MedicalRecordRepositoryImpl implements MedicalRecordRepository {
       fileId: dbRecord.fileId,
       name: dbRecord.name,
       categoryId: dbRecord.categoryId,
+      examinedBy: dbRecord.examinedBy,
       examinedAt: dbRecord.examinedAt,
       createdAt: dbRecord.createdAt,
     };
 
     if (dbRecord.notes) {
       medicalRecord = { ...medicalRecord, notes: dbRecord.notes };
-    }
-
-    if (dbRecord.examinedBy) {
-      medicalRecord = { ...medicalRecord, examinedBy: dbRecord.examinedBy };
     }
 
     return medicalRecord;
@@ -179,16 +176,13 @@ export class MedicalRecordRepositoryImpl implements MedicalRecordRepository {
       fileId: dbRecord.fileId,
       name: dbRecord.name,
       categoryId: dbRecord.categoryId,
+      examinedBy: dbRecord.examinedBy,
       examinedAt: dbRecord.examinedAt,
       createdAt: dbRecord.createdAt,
     };
 
     if (dbRecord.notes) {
       medicalRecord = { ...medicalRecord, notes: dbRecord.notes };
-    }
-
-    if (dbRecord.examinedBy) {
-      medicalRecord = { ...medicalRecord, examinedBy: dbRecord.examinedBy };
     }
 
     if (categoryRecord) {

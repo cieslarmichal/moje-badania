@@ -21,7 +21,7 @@ export interface MedicalRecord {
   readonly categoryId: string;
   readonly category?: MedicalRecordCategory;
   readonly notes?: string;
-  readonly examinedBy?: string;
+  readonly examinedBy: string;
   readonly examinedAt: string;
   readonly createdAt: string;
 }
@@ -52,7 +52,7 @@ export interface CreateMedicalRecordRequest {
   readonly name: string;
   readonly categoryId: string;
   readonly notes?: string;
-  readonly examinedBy?: string;
+  readonly examinedBy: string;
   readonly examinedAt: string;
   readonly labResults?: Array<{
     readonly parameterId: string;
@@ -66,7 +66,7 @@ export interface UpdateMedicalRecordRequest {
   readonly name: string;
   readonly categoryId: string;
   readonly notes?: string;
-  readonly examinedBy?: string;
+  readonly examinedBy: string;
   readonly examinedAt: string;
 }
 

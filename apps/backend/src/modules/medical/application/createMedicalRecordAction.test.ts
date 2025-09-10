@@ -119,6 +119,7 @@ describe('CreateMedicalRecordAction', () => {
       expect(result.categoryId).toBe(medicalRecordData.categoryId);
       expect(result.notes).toBe(medicalRecordData.notes);
       expect(result.examinedAt).toEqual(medicalRecordData.examinedAt);
+      expect(result.examinedBy).toEqual(medicalRecordData.examinedBy);
       expect(result.createdAt).toBeDefined();
     });
 

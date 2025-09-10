@@ -8,17 +8,22 @@ import { Textarea } from './ui/Textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/Select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/Dialog';
 import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from './ui/Form';
+import { Popover, PopoverContent, PopoverTrigger } from './ui/Popover';
+import { Calendar } from './ui/Calendar';
 import { MedicalRecord, MedicalRecordCategory } from '../api/types/medicalRecord';
 import { updateMedicalRecord } from '../api/queries/updateMedicalRecord';
 import { toast } from 'sonner';
+import { Calendar as CalendarIcon } from 'lucide-react';
+import { cn } from '../lib/utils';
 import { format } from 'date-fns';
+import { pl } from 'date-fns/locale';
 
 const updateMedicalRecordSchema = z.object({
   name: z.string().min(1, 'Nazwa jest wymagana'),
   categoryId: z.string().min(1, 'Kategoria jest wymagana'),
   notes: z.string().optional(),
-  examinedBy: z.string().optional(),
-  examinedAt: z.string().min(1, 'Data badania jest wymagana'),
+  examinedBy: z.string().min(1, 'Osoba wykonująca badanie jest wymagana'),
+  examinedAt: z.date({ required_error: 'Data badania jest wymagana' }),
 });
 
 type UpdateMedicalRecordForm = z.infer<typeof updateMedicalRecordSchema>;
@@ -39,6 +44,7 @@ export const EditMedicalRecordDialog: React.FC<EditMedicalRecordDialogProps> = (
   onRecordUpdated,
 }) => {
   const [isLoading, setIsLoading] = useState(false);
+  const [datePickerOpen, setDatePickerOpen] = useState(false);
 
   const form = useForm<UpdateMedicalRecordForm>({
     mode: 'onTouched',
@@ -48,7 +54,7 @@ export const EditMedicalRecordDialog: React.FC<EditMedicalRecordDialogProps> = (
       categoryId: '',
       notes: '',
       examinedBy: '',
-      examinedAt: '',
+      examinedAt: undefined,
     },
   });
 
@@ -60,7 +66,7 @@ export const EditMedicalRecordDialog: React.FC<EditMedicalRecordDialogProps> = (
         categoryId: record.categoryId,
         notes: record.notes || '',
         examinedBy: record.examinedBy || '',
-        examinedAt: format(new Date(record.examinedAt), 'yyyy-MM-dd'),
+        examinedAt: new Date(record.examinedAt),
       });
     }
   }, [record, open, form]);
@@ -73,7 +79,7 @@ export const EditMedicalRecordDialog: React.FC<EditMedicalRecordDialogProps> = (
         name: data.name,
         categoryId: data.categoryId,
         notes: data.notes || undefined,
-        examinedBy: data.examinedBy || undefined,
+        examinedBy: data.examinedBy,
         examinedAt: new Date(data.examinedAt).toISOString(),
       });
 
@@ -155,14 +161,56 @@ export const EditMedicalRecordDialog: React.FC<EditMedicalRecordDialogProps> = (
               control={form.control}
               name="examinedAt"
               render={({ field }) => (
-                <FormItem>
+                <FormItem className="space-y-2">
                   <FormLabel>Data badania</FormLabel>
-                  <FormControl>
-                    <Input
-                      type="date"
-                      {...field}
-                    />
-                  </FormControl>
+                  <Popover
+                    open={datePickerOpen}
+                    onOpenChange={setDatePickerOpen}
+                  >
+                    <PopoverTrigger>
+                      <FormControl>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className={cn(
+                            // Match Input component styling without hover effects
+                            'border-input flex h-10 w-full min-w-0 rounded-md border bg-transparent px-3 py-1 text-base md:text-sm shadow-xs transition-[color,box-shadow] outline-none',
+                            'focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]',
+                            'text-left justify-between font-normal',
+                            'hover:bg-transparent hover:border-input', // Remove hover effects
+                            !field.value && 'text-muted-foreground/70',
+                          )}
+                        >
+                          {field.value ? (
+                            <span className="text-foreground">{format(field.value, 'dd/MM/yyyy', { locale: pl })}</span>
+                          ) : (
+                            <span className="text-muted-foreground/70">Wybierz datę</span>
+                          )}
+                          <CalendarIcon className="h-4 w-4 text-muted-foreground/70" />
+                        </Button>
+                      </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent
+                      className="w-auto p-0 border-gray-200 shadow-lg"
+                      align="start"
+                      side="bottom"
+                      sideOffset={4}
+                      avoidCollisions={true}
+                      collisionPadding={16}
+                    >
+                      <Calendar
+                        mode="single"
+                        selected={field.value}
+                        onSelect={(date) => {
+                          field.onChange(date);
+                          setDatePickerOpen(false); // Close the popover after selection
+                        }}
+                        disabled={(date) => date > new Date() || date < new Date('1900-01-01')}
+                        initialFocus
+                        className="border-0"
+                      />
+                    </PopoverContent>
+                  </Popover>
                   <FormMessage />
                 </FormItem>
               )}
@@ -173,9 +221,7 @@ export const EditMedicalRecordDialog: React.FC<EditMedicalRecordDialogProps> = (
               name="examinedBy"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>
-                    Wykonujący badanie<span className="text-muted-foreground font-normal">(opcjonalnie)</span>
-                  </FormLabel>
+                  <FormLabel>Wykonujący badanie</FormLabel>
                   <FormControl>
                     <Input
                       placeholder="Dr Jan Kowalski"

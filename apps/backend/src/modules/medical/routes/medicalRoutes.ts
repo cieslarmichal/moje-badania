@@ -56,7 +56,7 @@ const medicalRecordSchema = Type.Object({
   category: Type.Optional(medicalRecordCategorySchema),
   file: Type.Optional(medicalFileSchema),
   notes: Type.Optional(Type.String({ minLength: 1 })),
-  examinedBy: Type.Optional(Type.String({ minLength: 1 })),
+  examinedBy: Type.String({ minLength: 1 }),
   examinedAt: Type.String({ format: 'date-time' }),
   createdAt: Type.String({ format: 'date-time' }),
 });
@@ -90,16 +90,13 @@ export async function medicalRoutes(
       fileId: record.fileId,
       name: record.name,
       categoryId: record.categoryId,
+      examinedBy: record.examinedBy,
       examinedAt: record.examinedAt.toISOString(),
       createdAt: record.createdAt.toISOString(),
     };
 
     if (record.notes) {
       dto.notes = record.notes;
-    }
-
-    if (record.examinedBy) {
-      dto.examinedBy = record.examinedBy;
     }
 
     if (record.category) {
@@ -242,7 +239,7 @@ export async function medicalRoutes(
         name: Type.String({ minLength: 1 }),
         categoryId: Type.String({ format: 'uuid' }),
         notes: Type.Optional(Type.String({ minLength: 1 })),
-        examinedBy: Type.Optional(Type.String({ minLength: 1 })),
+        examinedBy: Type.String({ minLength: 1 }),
         examinedAt: Type.String({ format: 'date-time' }),
         labResults: Type.Optional(Type.Array(labResultSchema)),
       }),

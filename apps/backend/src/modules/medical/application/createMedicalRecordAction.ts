@@ -14,7 +14,7 @@ export interface CreateMedicalRecordActionPayload {
   readonly name: string;
   readonly categoryId: string;
   readonly notes?: string | undefined;
-  readonly examinedBy?: string | undefined;
+  readonly examinedBy: string;
   readonly examinedAt: Date;
   readonly labResults?: Array<Omit<CreateLabResultData, 'medicalRecordId'>> | undefined;
 }

@@ -25,7 +25,7 @@ const createMedicalRecordSchema = z.object({
   name: z.string().min(1, 'Nazwa jest wymagana'),
   categoryId: z.string().min(1, 'Kategoria jest wymagana'),
   notes: z.string().optional(),
-  examinedBy: z.string().optional(),
+  examinedBy: z.string().min(1, 'Osoba wykonująca badanie jest wymagana'),
   examinedAt: z.date({ required_error: 'Data badania jest wymagana' }),
   labResults: z
     .array(
@@ -254,7 +254,7 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
         name: data.name,
         categoryId: data.categoryId,
         notes: data.notes || undefined,
-        examinedBy: data.examinedBy || undefined,
+        examinedBy: data.examinedBy,
         examinedAt: data.examinedAt.toISOString(),
         labResults: labResults?.length ? labResults : undefined,
       });
@@ -489,9 +489,7 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
                   name="examinedBy"
                   render={({ field }) => (
                     <FormItem className="space-y-2">
-                      <FormLabel>
-                        Wykonujący badanie<span className="text-muted-foreground font-normal ml-1">(opcjonalnie)</span>
-                      </FormLabel>
+                      <FormLabel>Wykonujący badanie</FormLabel>
                       <FormControl>
                         <Input
                           placeholder="Diagnostyka"

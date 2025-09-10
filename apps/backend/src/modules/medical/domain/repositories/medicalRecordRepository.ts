@@ -6,7 +6,7 @@ export interface CreateMedicalRecordData {
   readonly name: string;
   readonly categoryId: string;
   readonly notes?: string | undefined;
-  readonly examinedBy?: string | undefined;
+  readonly examinedBy: string;
   readonly examinedAt: Date;
 }
 

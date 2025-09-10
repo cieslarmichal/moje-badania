@@ -60,7 +60,7 @@ export const medicalRecords = pgTable('medical_records', {
     .unique()
     .references(() => medicalFiles.id, { onDelete: 'cascade' }),
   notes: text('notes'),
-  examinedBy: varchar('examined_by', { length: 64 }),
+  examinedBy: varchar('examined_by', { length: 64 }).notNull(),
   examinedAt: timestamp('examined_at').notNull(),
   createdAt: timestamp('created_at').notNull().defaultNow(),
 });
