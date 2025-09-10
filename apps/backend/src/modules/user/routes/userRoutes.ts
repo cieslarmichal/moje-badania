@@ -20,7 +20,7 @@ import { ResetPasswordAction } from '../application/actions/resetPasswordAction.
 import { UpdateUserAction } from '../application/actions/updateUserAction.ts';
 import { VerifyAccountAction } from '../application/actions/verifyAccountAction.ts';
 import { PasswordService } from '../application/services/passwordService.ts';
-import type { Gender, User } from '../domain/types/user.ts';
+import type { Sex, User } from '../domain/types/user.ts';
 import { EmailRepositoryImpl } from '../infrastructure/repositories/emailRepositoryImpl.ts';
 import { RefreshTokenRepositoryImpl } from '../infrastructure/repositories/refreshTokenRepositoryImpl.ts';
 import { UserRepositoryImpl } from '../infrastructure/repositories/userRepositoryImpl.ts';
@@ -28,8 +28,8 @@ import { UserRepositoryImpl } from '../infrastructure/repositories/userRepositor
 const userSchema = Type.Object({
   id: Type.String(),
   email: Type.String(),
-  birthDate: Type.Optional(Type.String({ format: 'date-time' })),
-  gender: Type.Optional(Type.Union([Type.Literal('male'), Type.Literal('female')])),
+  birthDate: Type.String({ format: 'date-time' }),
+  sex: Type.Union([Type.Literal('male'), Type.Literal('female')]),
   isVerified: Type.Boolean(),
   isDeleted: Type.Boolean(),
   createdAt: Type.String({ format: 'date-time' }),
@@ -56,18 +56,12 @@ export async function userRoutes(
     const userResponse: Static<typeof userSchema> = {
       id: user.id,
       email: user.email,
+      birthDate: user.birthDate.toISOString(),
+      sex: user.sex,
       isVerified: user.isVerified,
       isDeleted: user.isDeleted,
       createdAt: user.createdAt.toISOString(),
     };
-
-    if (user.birthDate) {
-      userResponse.birthDate = user.birthDate.toISOString();
-    }
-
-    if (user.gender) {
-      userResponse.gender = user.gender;
-    }
 
     return userResponse;
   };
@@ -128,11 +122,13 @@ export async function userRoutes(
   const authenticationMiddleware = createAuthenticationMiddleware(tokenService);
   const authorizationMiddleware = createAuthorizationMiddleware();
 
-  fastify.post('/users', {
+  fastify.post('/users/register', {
     schema: {
       body: Type.Object({
         email: Type.String({ format: 'email' }),
         password: Type.String({ minLength: 8, maxLength: 64 }),
+        birthDate: Type.String({ format: 'date-time' }),
+        sex: Type.Union([Type.Literal('male'), Type.Literal('female')]),
       }),
       response: {
         201: userSchema,
@@ -142,6 +138,8 @@ export async function userRoutes(
       const user = await createUserAction.execute({
         email: request.body.email,
         password: request.body.password,
+        birthDate: new Date(request.body.birthDate),
+        sex: request.body.sex,
       });
 
       return reply.status(201).send(mapUserToResponse(user));
@@ -171,7 +169,7 @@ export async function userRoutes(
       }),
       body: Type.Object({
         birthDate: Type.Optional(Type.String({ format: 'date-time' })),
-        gender: Type.Optional(Type.Union([Type.Literal('male'), Type.Literal('female')])),
+        sex: Type.Optional(Type.Union([Type.Literal('male'), Type.Literal('female')])),
       }),
       response: {
         200: userSchema,
@@ -180,14 +178,14 @@ export async function userRoutes(
     preHandler: [authenticationMiddleware, authorizationMiddleware],
     handler: async (request, reply) => {
       const { id } = request.params;
-      const { birthDate, gender } = request.body;
+      const { birthDate, sex } = request.body;
 
-      const userData: { birthDate?: Date; gender?: Gender } = {};
+      const userData: { birthDate?: Date; sex?: Sex } = {};
 
       if (birthDate !== undefined) userData.birthDate = new Date(birthDate);
-      if (gender !== undefined) userData.gender = gender;
+      if (sex !== undefined) userData.sex = sex;
 
-      const user = await updateUserAction.execute(id, userData);
+      const user = await updateUserAction.execute({ id, ...userData });
 
       return reply.send(mapUserToResponse(user));
     },

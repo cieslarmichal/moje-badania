@@ -1,7 +1,13 @@
 import { ResourceNotFoundError } from '../../../../common/errors/resourceNotFoundError.ts';
 import type { LoggerService } from '../../../../common/logger/loggerService.ts';
-import type { UpdateUserData, UserRepository } from '../../domain/repositories/userRepository.ts';
-import type { User } from '../../domain/types/user.ts';
+import type { UserRepository } from '../../domain/repositories/userRepository.ts';
+import type { Sex, User } from '../../domain/types/user.ts';
+
+export interface UpdateUserActionPayload {
+  readonly id: string;
+  readonly birthDate?: Date;
+  readonly sex?: Sex;
+}
 
 export class UpdateUserAction {
   private readonly userRepository: UserRepository;
@@ -12,11 +18,13 @@ export class UpdateUserAction {
     this.loggerService = loggerService;
   }
 
-  public async execute(id: string, userData: UpdateUserData): Promise<User> {
+  public async execute(payload: UpdateUserActionPayload): Promise<User> {
+    const { id, ...updateData } = payload;
+
     this.loggerService.debug({
       message: 'Updating user...',
       userId: id,
-      updateData: userData,
+      updateData,
     });
 
     const existingUser = await this.userRepository.findById(id);
@@ -29,13 +37,13 @@ export class UpdateUserAction {
       });
     }
 
-    const user = await this.userRepository.update(id, userData);
+    const user = await this.userRepository.update(id, updateData);
 
     this.loggerService.info({
       message: 'User updated successfully.',
       userId: user.id,
       email: user.email,
-      updatedFields: Object.keys(userData),
+      updatedFields: Object.keys(updateData),
     });
 
     return user;

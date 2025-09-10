@@ -58,7 +58,7 @@ export const MedicalRecordCard: React.FC<MedicalRecordCardProps> = ({ record, ca
           className="h-full bg-white border border-gray-200 shadow-sm hover:shadow-lg hover:border-gray-300 transition-all duration-300 group flex flex-col justify-between rounded-xl"
           style={{ boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06)' }}
         >
-          <CardHeader className="relative z-10 px-6 py-3 hover:bg-gray-50/50 transition-colors duration-200">
+          <CardHeader className="relative z-10 px-6 py-3">
             <div className="min-w-0">
               <CardTitle className="text-2xl font-semibold text-gray-900 group-hover:text-gray-700 transition-colors leading-tight truncate mb-4">
                 {record.name}

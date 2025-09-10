@@ -5,10 +5,12 @@ import { useForm } from 'react-hook-form';
 import { Button } from '@/components/ui/Button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/Form';
 import { Input } from '@/components/ui/Input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/Tooltip';
 import { registerUser } from '../api/queries/register';
 import { useState } from 'react';
 import { z } from '../common/zod';
-import { EyeIcon, EyeOffIcon } from 'lucide-react';
+import { EyeIcon, EyeOffIcon, HelpCircle } from 'lucide-react';
 
 const formSchema = z
   .object({
@@ -21,6 +23,34 @@ const formSchema = z
       .regex(/[A-Z]/, 'Hasło musi zawierać co najmniej jedną wielką literę')
       .regex(/\d/, 'Hasło musi zawierać co najmniej jedną cyfrę'),
     passwordConfirmation: z.string(),
+    birthDate: z
+      .string()
+      .min(1, 'Data urodzenia jest wymagana')
+      .regex(/^\d{2}-\d{2}-\d{4}$/, 'Data musi być w formacie DD-MM-YYYY')
+      .refine((val) => {
+        const [day, month, year] = val.split('-').map(Number);
+
+        // Basic range checks first
+        if (day < 1 || day > 31 || month < 1 || month > 12 || year < 1900) {
+          return false;
+        }
+
+        const date = new Date(year, month - 1, day);
+
+        // Check if date is valid (this catches invalid dates like 31st Feb)
+        if (date.getDate() !== day || date.getMonth() !== month - 1 || date.getFullYear() !== year) {
+          return false;
+        }
+
+        // Check if date is not in the future and not too old (125 years)
+        const today = new Date();
+        const minDate = new Date(today.getFullYear() - 125, today.getMonth(), today.getDate());
+
+        return date <= today && date >= minDate;
+      }, 'Niepoprawna data urodzenia'),
+    sex: z.enum(['male', 'female'], {
+      errorMap: () => ({ message: 'Płeć jest wymagana' }),
+    }),
   })
   .refine((data) => data.password === data.passwordConfirmation, {
     message: 'Hasła muszą być takie same',
@@ -44,14 +74,52 @@ export default function RegisterForm({ onSuccess }: Props) {
       email: '',
       password: '',
       passwordConfirmation: '',
+      birthDate: '',
+      sex: undefined as 'male' | 'female' | undefined,
     },
   });
 
+  // Smart date input formatting
+  const handleDateChange = (value: string, onChange: (value: string) => void) => {
+    // Remove all non-digit characters first
+    const digits = value.replace(/\D/g, '');
+
+    let formatted = '';
+
+    // Add dashes automatically as user types
+    if (digits.length <= 2) {
+      formatted = digits;
+      // Add dash after 2 digits
+      if (digits.length === 2) {
+        formatted = `${digits}-`;
+      }
+    } else if (digits.length <= 4) {
+      formatted = `${digits.slice(0, 2)}-${digits.slice(2)}`;
+      // Add second dash after 4 digits
+      if (digits.length === 4) {
+        formatted = `${digits.slice(0, 2)}-${digits.slice(2)}-`;
+      }
+    } else if (digits.length <= 8) {
+      formatted = `${digits.slice(0, 2)}-${digits.slice(2, 4)}-${digits.slice(4, 8)}`;
+    } else {
+      // Limit to 8 digits (DDMMYYYY)
+      formatted = `${digits.slice(0, 2)}-${digits.slice(2, 4)}-${digits.slice(4, 8)}`;
+    }
+
+    onChange(formatted);
+  };
+
   async function onSubmit(values: FormValues) {
     try {
+      // Convert DD-MM-YYYY to ISO date format
+      const [day, month, year] = values.birthDate.split('-').map(Number);
+      const birthDateISO = new Date(year, month - 1, day).toISOString();
+
       await registerUser({
         email: values.email,
         password: values.password,
+        birthDate: birthDateISO,
+        sex: values.sex,
       });
 
       onSuccess();
@@ -81,6 +149,81 @@ export default function RegisterForm({ onSuccess }: Props) {
                     className="h-11 border-gray-200 focus:border-teal-500 focus:ring-teal-500/20 placeholder:text-gray-400"
                     {...field}
                   />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="birthDate"
+            render={({ field }) => (
+              <FormItem>
+                <div className="flex items-center gap-2">
+                  <FormLabel className="text-sm font-medium text-gray-700">Data urodzenia</FormLabel>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <HelpCircle className="w-4 h-4 text-gray-400 hover:text-gray-600 cursor-help" />
+                    </TooltipTrigger>
+                    <TooltipContent
+                      side="top"
+                      className="max-w-xs"
+                    >
+                      <p>Data urodzenia jest potrzebna do wyboru odpowiednich badań profilaktycznych.</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </div>
+                <FormControl>
+                  <Input
+                    placeholder="DD-MM-YYYY"
+                    className="h-11 border-gray-200 focus:border-teal-500 focus:ring-teal-500/20 placeholder:text-gray-400"
+                    value={field.value || ''}
+                    onChange={(e) => handleDateChange(e.target.value, field.onChange)}
+                    onBlur={field.onBlur}
+                    maxLength={10}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="sex"
+            render={({ field }) => (
+              <FormItem>
+                <div className="flex items-center gap-2">
+                  <FormLabel className="text-sm font-medium text-gray-700">Płeć</FormLabel>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <HelpCircle className="w-4 h-4 text-gray-400 hover:text-gray-600 cursor-help" />
+                    </TooltipTrigger>
+                    <TooltipContent
+                      side="top"
+                      className="max-w-xs"
+                    >
+                      <p>
+                        Informacja o płci jest niezbędna do ustalania norm referencyjnych w badaniach laboratoryjnych
+                        oraz do wyboru odpowiednich badań profilaktycznych.
+                      </p>
+                    </TooltipContent>
+                  </Tooltip>
+                </div>
+                <FormControl>
+                  <Select
+                    value={field.value || ''}
+                    onValueChange={field.onChange}
+                  >
+                    <SelectTrigger className="h-11 border-gray-200 w-full">
+                      <SelectValue placeholder="Wybierz płeć" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="female">Kobieta</SelectItem>
+                      <SelectItem value="male">Mężczyzna</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </FormControl>
                 <FormMessage />
               </FormItem>

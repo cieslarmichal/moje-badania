@@ -4,7 +4,6 @@ import LoginForm from '../components/LoginForm';
 import RegisterForm from '../components/RegisterForm';
 import ResetPasswordForm from '../components/ResetPasswordForm';
 import EmailConfirmationStep from '../components/EmailConfirmationStep';
-import { toast } from 'sonner';
 import { ArrowLeft, Heart } from 'lucide-react';
 
 export default function LoginPage() {
@@ -40,7 +39,6 @@ export default function LoginPage() {
   };
 
   const handleRegistrationSuccess = () => {
-    toast.success('Konto zostało stworzone.');
     setIsRegistered(true);
   };
 

@@ -4,16 +4,20 @@ import { User } from '../types/user';
 type RegisterUserRequest = {
   email: string;
   password: string;
+  birthDate: string;
+  sex: 'male' | 'female';
 };
 
 export const registerUser = async (input: RegisterUserRequest): Promise<User> => {
   try {
-    return await apiRequest<User>('/users', {
+    return await apiRequest<User>('/users/register', {
       method: 'POST',
       requiresAuth: false,
       body: {
         email: input.email,
         password: input.password,
+        birthDate: input.birthDate,
+        sex: input.sex,
       },
     });
   } catch (error) {

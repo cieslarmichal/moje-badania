@@ -7,7 +7,7 @@ import type { CreateMedicalFileData } from '../src/modules/medical/domain/reposi
 import type { CreateMedicalRecordCategoryData } from '../src/modules/medical/domain/repositories/medicalRecordCategoryRepository.ts';
 import type { CreateMedicalRecordData } from '../src/modules/medical/domain/repositories/medicalRecordRepository.ts';
 import type { CreateUserData } from '../src/modules/user/domain/repositories/userRepository.ts';
-import type { Gender } from '../src/modules/user/domain/types/user.ts';
+import type { Sex } from '../src/modules/user/domain/types/user.ts';
 
 export class Generator {
   public static email(): string {
@@ -115,7 +115,7 @@ export class Generator {
     });
   }
 
-  public static gender(): Gender {
+  public static sex(): Sex {
     return faker.helpers.arrayElement(['male', 'female']);
   }
 
@@ -219,7 +219,7 @@ export class Generator {
       email: Generator.email(),
       password: Generator.password(),
       birthDate: Generator.birthDate(),
-      gender: Generator.gender(),
+      sex: Generator.sex(),
       ...input,
     };
   }

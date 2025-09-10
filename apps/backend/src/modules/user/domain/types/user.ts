@@ -1,16 +1,16 @@
-export const genders = {
+export const sexes = {
   male: 'male',
   female: 'female',
 } as const;
 
-export type Gender = (typeof genders)[keyof typeof genders];
+export type Sex = (typeof sexes)[keyof typeof sexes];
 
 export interface User {
   readonly id: string;
   readonly email: string;
   readonly password: string;
-  readonly birthDate?: Date;
-  readonly gender?: Gender;
+  readonly birthDate: Date;
+  readonly sex: Sex;
   readonly isVerified: boolean;
   readonly isDeleted: boolean;
   readonly createdAt: Date;

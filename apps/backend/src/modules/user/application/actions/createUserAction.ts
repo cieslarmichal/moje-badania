@@ -5,12 +5,14 @@ import type { LoggerService } from '../../../../common/logger/loggerService.ts';
 import type { Config } from '../../../../core/config.ts';
 import type { EmailRepository } from '../../domain/repositories/emailRepository.ts';
 import type { UserRepository } from '../../domain/repositories/userRepository.ts';
-import type { User } from '../../domain/types/user.ts';
+import type { Sex, User } from '../../domain/types/user.ts';
 import type { PasswordService } from '../services/passwordService.ts';
 
 export interface CreateUserActionPayload {
   readonly email: string;
   readonly password: string;
+  readonly birthDate: Date;
+  readonly sex: Sex;
 }
 
 export class CreateUserAction {
@@ -38,30 +40,34 @@ export class CreateUserAction {
   }
 
   public async execute(payload: CreateUserActionPayload): Promise<User> {
-    const normalizedEmail = payload.email.toLowerCase();
+    const { email: emailRaw, password, birthDate, sex } = payload;
+
+    const email = emailRaw.toLowerCase();
 
     this.loggerService.debug({
       message: 'Creating user...',
-      email: normalizedEmail,
+      email,
     });
 
-    const existingUser = await this.userRepository.findByEmail(normalizedEmail);
+    const existingUser = await this.userRepository.findByEmail(email);
 
     if (existingUser) {
       throw new ResourceAlreadyExistsError({
         resource: 'User',
         reason: 'User with this email already exists',
-        email: normalizedEmail,
+        email,
       });
     }
 
-    this.passwordService.validatePassword(payload.password);
+    this.passwordService.validatePassword(password);
 
-    const hashedPassword = await this.passwordService.hashPassword(payload.password);
+    const hashedPassword = await this.passwordService.hashPassword(password);
 
     const user = await this.userRepository.create({
-      email: normalizedEmail,
+      email,
       password: hashedPassword,
+      birthDate,
+      sex,
     });
 
     const verificationToken = this.tokenService.generateVerificationToken({

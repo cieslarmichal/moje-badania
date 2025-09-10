@@ -4,7 +4,7 @@ import { UuidService } from '../../../../common/uuid/uuidService.ts';
 import type { Database } from '../../../../infrastructure/database/database.ts';
 import { users } from '../../../../infrastructure/database/schema.ts';
 import type { CreateUserData, UpdateUserData, UserRepository } from '../../domain/repositories/userRepository.ts';
-import type { Gender, User } from '../../domain/types/user.ts';
+import type { Sex, User } from '../../domain/types/user.ts';
 
 export class UserRepositoryImpl implements UserRepository {
   private readonly database: Database;
@@ -21,7 +21,7 @@ export class UserRepositoryImpl implements UserRepository {
         email: userData.email,
         password: userData.password,
         birthDate: userData.birthDate,
-        gender: userData.gender,
+        sex: userData.sex,
       })
       .returning();
 
@@ -64,22 +64,16 @@ export class UserRepositoryImpl implements UserRepository {
   }
 
   private mapToUser(dbUser: typeof users.$inferSelect): User {
-    let user: User = {
+    const user: User = {
       id: dbUser.id,
       email: dbUser.email,
       password: dbUser.password,
       isVerified: dbUser.isVerified,
       isDeleted: dbUser.isDeleted,
+      birthDate: dbUser.birthDate,
+      sex: dbUser.sex as Sex,
       createdAt: dbUser.createdAt,
     };
-
-    if (dbUser.birthDate) {
-      user = { ...user, birthDate: dbUser.birthDate };
-    }
-
-    if (dbUser.gender) {
-      user = { ...user, gender: dbUser.gender as Gender };
-    }
 
     return user;
   }

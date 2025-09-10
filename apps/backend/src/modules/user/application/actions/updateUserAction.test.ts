@@ -45,25 +45,28 @@ describe('UpdateUserAction', () => {
       const user = await userRepository.create(userData);
 
       const updateData: UpdateUserData = {
-        gender: Generator.gender(),
+        sex: Generator.sex(),
         birthDate: Generator.birthDate(),
       };
 
-      const result = await updateUserAction.execute(user.id, updateData);
+      const result = await updateUserAction.execute({ id: user.id, ...updateData });
 
       expect(result.id).toBe(user.id);
-      expect(result.gender).toBe(updateData.gender);
+      expect(result.sex).toBe(updateData.sex);
       expect(result.email).toBe(userData.email);
+      expect(result.birthDate).toEqual(updateData.birthDate);
     });
 
     it('throws ResourceNotFoundError when user does not exist', async () => {
       const nonExistentId = Generator.uuid();
 
       const updateData: UpdateUserData = {
-        gender: Generator.gender(),
+        sex: Generator.sex(),
       };
 
-      await expect(updateUserAction.execute(nonExistentId, updateData)).rejects.toThrow(ResourceNotFoundError);
+      await expect(updateUserAction.execute({ id: nonExistentId, ...updateData })).rejects.toThrow(
+        ResourceNotFoundError,
+      );
     });
   });
 });
