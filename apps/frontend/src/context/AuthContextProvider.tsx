@@ -11,8 +11,19 @@ export const AuthContextProvider = ({ children }: { children: ReactNode }) => {
   const [cookies, setCookie, removeCookie] = useCookies(['moje-badania-token']);
 
   const [userData, setUserData] = useState<User | null>(null);
-
   const [userDataInitialized, setUserDataInitialized] = useState<boolean>(false);
+  const [accessToken, setAccessToken] = useState(cookies['moje-badania-token'] || null);
+
+  const refreshUserData = useCallback(async () => {
+    if (accessToken) {
+      try {
+        const user = await getMyUser();
+        setUserData(user);
+      } catch (error) {
+        console.error('Failed to refresh user data:', error);
+      }
+    }
+  }, [accessToken]);
 
   const clearUserData = useCallback(async () => {
     await logoutUser();
@@ -21,8 +32,6 @@ export const AuthContextProvider = ({ children }: { children: ReactNode }) => {
     setAccessToken(null);
     removeCookie('moje-badania-token');
   }, [removeCookie]);
-
-  const [accessToken, setAccessToken] = useState(cookies['moje-badania-token'] || null);
 
   const updateAccessToken = useCallback(
     (newAccessToken: string) => {
@@ -77,6 +86,7 @@ export const AuthContextProvider = ({ children }: { children: ReactNode }) => {
         userData,
         userDataInitialized,
         clearUserData,
+        refreshUserData,
         accessToken,
       }}
     >

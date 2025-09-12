@@ -9,6 +9,7 @@ import type { S3Service } from '../../../common/s3/s3Service.ts';
 import type { Config } from '../../../core/config.ts';
 import type { Database } from '../../../infrastructure/database/database.ts';
 import { ChangePasswordAction } from '../application/actions/changePasswordAction.ts';
+import { ChangePasswordByTokenAction } from '../application/actions/changePasswordByTokenAction.ts';
 import { CreateUserAction } from '../application/actions/createUserAction.ts';
 import { DeleteUserAction } from '../application/actions/deleteUserAction.ts';
 import { FindUserAction } from '../application/actions/findUserAction.ts';
@@ -116,7 +117,13 @@ export async function userRoutes(
     tokenService,
     config,
   );
-  const changePasswordAction = new ChangePasswordAction(userRepository, loggerService, tokenService, passwordService);
+  const changePasswordAction = new ChangePasswordAction(userRepository, loggerService, passwordService);
+  const changePasswordByTokenAction = new ChangePasswordByTokenAction(
+    userRepository,
+    loggerService,
+    tokenService,
+    passwordService,
+  );
   const verifyAccountAction = new VerifyAccountAction(userRepository, loggerService, tokenService);
 
   const authenticationMiddleware = createAuthenticationMiddleware(tokenService);
@@ -300,7 +307,31 @@ export async function userRoutes(
     handler: async (request, reply) => {
       const { token, newPassword } = request.body;
 
-      await changePasswordAction.execute({ token, newPassword });
+      await changePasswordByTokenAction.execute({ token, newPassword });
+
+      return reply.status(204).send();
+    },
+  });
+
+  fastify.post('/users/:id/change-password', {
+    schema: {
+      params: Type.Object({
+        id: Type.String({ format: 'uuid' }),
+      }),
+      body: Type.Object({
+        currentPassword: Type.String({ minLength: 8, maxLength: 64 }),
+        newPassword: Type.String({ minLength: 8, maxLength: 64 }),
+      }),
+      response: {
+        204: Type.Null(),
+      },
+    },
+    preHandler: [authenticationMiddleware, authorizationMiddleware],
+    handler: async (request, reply) => {
+      const { id } = request.params;
+      const { currentPassword, newPassword } = request.body;
+
+      await changePasswordAction.execute({ userId: id, currentPassword, newPassword });
 
       return reply.status(204).send();
     },
