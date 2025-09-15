@@ -63,7 +63,7 @@ const medicalRecordSchema = Type.Object({
 
 const labResultSchema = Type.Object({
   parameterId: Type.String({ minLength: 1 }),
-  value: Type.String({ minLength: 1 }),
+  value: Type.Number({ minimum: 0 }),
   normalMin: Type.Optional(Type.Number({ minimum: 0 })),
   normalMax: Type.Optional(Type.Number({ minimum: 0 })),
 });

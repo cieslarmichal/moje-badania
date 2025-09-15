@@ -3,13 +3,13 @@ import type { LabResult } from '../types/labResult.ts';
 export interface CreateLabResultData {
   readonly medicalRecordId: string;
   readonly parameterId: string;
-  readonly value: string;
+  readonly value: number;
   readonly normalMin?: number | undefined;
   readonly normalMax?: number | undefined;
 }
 
 export interface UpdateLabResultData {
-  readonly value?: string;
+  readonly value?: number | undefined;
   readonly normalMin?: number | undefined;
   readonly normalMax?: number | undefined;
 }

@@ -31,13 +31,21 @@ const createMedicalRecordSchema = z.object({
     .array(
       z.object({
         parameterId: z.string().min(1, 'Parametr jest wymagany'),
-        value: z.string().min(1, 'Wartość jest wymagana'),
+        value: z
+          .string()
+          .min(1, 'Wartość jest wymagana')
+          .transform((val) => {
+            // Convert comma decimal separator to dot for database compatibility
+            return val.replace(',', '.');
+          }),
         normalMin: z
           .union([z.string(), z.number()])
           .optional()
           .transform((val) => {
             if (val === undefined || val === '') return undefined;
-            const num = typeof val === 'string' ? parseFloat(val) : val;
+            // Handle comma decimal separator
+            const stringVal = typeof val === 'string' ? val.replace(',', '.') : val.toString();
+            const num = typeof val === 'string' ? parseFloat(stringVal) : val;
             return isNaN(num) ? undefined : num;
           }),
         normalMax: z
@@ -45,7 +53,9 @@ const createMedicalRecordSchema = z.object({
           .optional()
           .transform((val) => {
             if (val === undefined || val === '') return undefined;
-            const num = typeof val === 'string' ? parseFloat(val) : val;
+            // Handle comma decimal separator
+            const stringVal = typeof val === 'string' ? val.replace(',', '.') : val.toString();
+            const num = typeof val === 'string' ? parseFloat(stringVal) : val;
             return isNaN(num) ? undefined : num;
           }),
       }),
@@ -574,7 +584,7 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
                             <FormLabel className="text-sm font-medium">Wartość</FormLabel>
                             <FormControl>
                               <Input
-                                placeholder="np. 15.2"
+                                placeholder="np. 15.2 lub 15,2"
                                 className="h-10"
                                 {...field}
                               />
@@ -594,17 +604,16 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
                             <FormLabel className="text-sm font-medium">Zakres referencyjny MIN</FormLabel>
                             <FormControl>
                               <Input
-                                type="number"
-                                placeholder="0"
+                                type="text"
+                                placeholder="np. 1.33 lub 1,33"
                                 className="h-10"
-                                step="0.01"
                                 value={field.value !== undefined ? field.value.toString() : ''}
                                 onChange={(e) => {
                                   field.onChange(e.target.value);
                                 }}
                                 onBlur={(e) => {
                                   field.onBlur();
-                                  const inputValue = e.target.value;
+                                  const inputValue = e.target.value.replace(',', '.');
                                   if (inputValue === '') {
                                     field.onChange(undefined);
                                   } else {
@@ -632,17 +641,16 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
                             <FormLabel className="text-sm font-medium">Zakres referencyjny MAX</FormLabel>
                             <FormControl>
                               <Input
-                                type="number"
-                                placeholder="100"
+                                type="text"
+                                placeholder="np. 6.48 lub 6,48"
                                 className="h-10"
-                                step="0.01"
                                 value={field.value !== undefined ? field.value.toString() : ''}
                                 onChange={(e) => {
                                   field.onChange(e.target.value);
                                 }}
                                 onBlur={(e) => {
                                   field.onBlur();
-                                  const inputValue = e.target.value;
+                                  const inputValue = e.target.value.replace(',', '.');
                                   if (inputValue === '') {
                                     field.onChange(undefined);
                                   } else {

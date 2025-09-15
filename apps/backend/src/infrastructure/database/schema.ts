@@ -1,4 +1,4 @@
-import { boolean, numeric, pgTable, text, timestamp, uuid, varchar, integer } from 'drizzle-orm/pg-core';
+import { boolean, numeric, pgTable, text, timestamp, uuid, varchar, integer, index, unique } from 'drizzle-orm/pg-core';
 
 export const users = pgTable('users', {
   id: uuid('id').primaryKey(),
@@ -46,27 +46,36 @@ export const medicalFiles = pgTable('medical_files', {
   createdAt: timestamp('created_at').notNull().defaultNow(),
 });
 
-export const medicalRecords = pgTable('medical_records', {
-  id: uuid('id').primaryKey(),
-  userId: uuid('user_id')
-    .notNull()
-    .references(() => users.id, { onDelete: 'cascade' }),
-  categoryId: uuid('category_id')
-    .notNull()
-    .references(() => medicalRecordCategories.id, { onDelete: 'restrict' }),
-  name: varchar('name', { length: 255 }).notNull(),
-  fileId: uuid('file_id')
-    .notNull()
-    .unique()
-    .references(() => medicalFiles.id, { onDelete: 'cascade' }),
-  notes: text('notes'),
-  examinedBy: varchar('examined_by', { length: 64 }).notNull(),
-  examinedAt: timestamp('examined_at').notNull(),
-  createdAt: timestamp('created_at').notNull().defaultNow(),
-});
+export const medicalRecords = pgTable(
+  'medical_records',
+  {
+    id: uuid('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    categoryId: uuid('category_id')
+      .notNull()
+      .references(() => medicalRecordCategories.id, { onDelete: 'restrict' }),
+    name: varchar('name', { length: 255 }).notNull(),
+    fileId: uuid('file_id')
+      .notNull()
+      .unique()
+      .references(() => medicalFiles.id, { onDelete: 'cascade' }),
+    notes: text('notes'),
+    examinedBy: varchar('examined_by', { length: 64 }).notNull(),
+    examinedAt: timestamp('examined_at').notNull(),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    unique().on(table.userId, table.examinedAt, table.name),
+    index().on(table.examinedAt.desc()),
+    // TODO: add trigram index for name in migration
+  ],
+);
 
 export const labParameters = pgTable('lab_parameters', {
   id: uuid('id').primaryKey(),
+  // TODO: add trigram index for name in migration
   name: varchar('name', { length: 255 }).notNull(),
   unit: varchar('unit', { length: 16 }).notNull(),
 });
@@ -79,7 +88,7 @@ export const labResults = pgTable('lab_results', {
   parameterId: uuid('parameter_id')
     .notNull()
     .references(() => labParameters.id, { onDelete: 'cascade' }),
-  value: numeric('value').notNull(),
+  value: numeric('value', { mode: 'number', precision: 10, scale: 2 }).notNull(),
   normalMin: numeric('normal_min', { mode: 'number', precision: 10, scale: 2 }),
   normalMax: numeric('normal_max', { mode: 'number', precision: 10, scale: 2 }),
 });

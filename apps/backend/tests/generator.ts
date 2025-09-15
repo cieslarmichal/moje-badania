@@ -261,15 +261,11 @@ export class Generator {
     };
   }
 
-  public static labTestValue(): string {
-    return Generator.number(1, 500, 0.1).toString();
-  }
-
   public static labResultData(
     input: Partial<CreateLabResultData> & { medicalRecordId: string; parameterId: string },
   ): CreateLabResultData {
     return {
-      value: Generator.labTestValue(),
+      value: Generator.number(1, 500, 0.1),
       normalMin: Generator.number(1, 100, 0.1),
       normalMax: Generator.number(150, 300, 0.1),
       ...input,
