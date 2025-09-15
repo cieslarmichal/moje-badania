@@ -1,5 +1,3 @@
-import { format } from 'date-fns';
-import { pl } from 'date-fns/locale';
 import {
   BsFiletypePdf,
   BsFiletypeDocx,
@@ -22,13 +20,6 @@ export const formatFileSize = (bytes: string | number): string => {
   const i = Math.floor(Math.log(sizeInBytes) / Math.log(k));
 
   return parseFloat((sizeInBytes / Math.pow(k, i)).toFixed(1)) + ' ' + units[i];
-};
-
-export const generateFriendlyFilename = (recordName: string, examinedAt: string, originalFilename?: string): string => {
-  const formattedDate = format(new Date(examinedAt), 'dd-MM-yyyy', { locale: pl });
-  const cleanRecordName = recordName.replace(/\s+/g, '_');
-  const originalExtension = originalFilename?.split('.').pop() || 'pdf';
-  return `${cleanRecordName}_${formattedDate}.${originalExtension}`;
 };
 
 export const getFileIcon = (filename: string, iconSize: string = 'h-5 w-5') => {

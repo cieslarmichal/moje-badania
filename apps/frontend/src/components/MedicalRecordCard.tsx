@@ -11,7 +11,7 @@ import { DeleteMedicalRecordDialog } from './DeleteMedicalRecordDialog';
 import { toast } from 'sonner';
 import { Download, Calendar, Eye, Stethoscope } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipTrigger } from './ui/Tooltip';
-import { formatFileSize, generateFriendlyFilename, getFileIcon } from '../common/file';
+import { formatFileSize, getFileIcon } from '../common/file';
 
 interface MedicalRecordCardProps {
   record: MedicalRecord;
@@ -96,11 +96,11 @@ export const MedicalRecordCard: React.FC<MedicalRecordCardProps> = ({ record, ca
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <span className="text-sm font-medium text-gray-900 block truncate break-all">
-                          {generateFriendlyFilename(record.name, record.examinedAt, record.file.name)}
+                          {record.file.name}
                         </span>
                       </TooltipTrigger>
                       <TooltipContent side="bottom">
-                        <p>{generateFriendlyFilename(record.name, record.examinedAt, record.file.name)}</p>
+                        <p>{record.file.name}</p>
                       </TooltipContent>
                     </Tooltip>
                     <span className="text-xs text-gray-500 font-medium block mt-1">

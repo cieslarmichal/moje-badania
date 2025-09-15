@@ -227,7 +227,7 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
 
   const fetchLabParameters = async () => {
     try {
-      const response = await getLabParameters({ pageSize: 1000 });
+      const response = await getLabParameters({ pageSize: 100 });
       setLabParameters(response.data);
     } catch (error) {
       console.error('Error fetching lab parameters:', error);

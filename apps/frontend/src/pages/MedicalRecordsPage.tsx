@@ -31,7 +31,6 @@ const MedicalRecordsPage: React.FC = () => {
   const [total, setTotal] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Get values from URL query parameters with defaults
   const searchTerm = searchParams.get('search') || '';
   const selectedCategory = searchParams.get('category') || 'all';
   const sortOrder = (searchParams.get('sort') as 'asc' | 'desc') || 'desc';
@@ -154,16 +153,6 @@ const MedicalRecordsPage: React.FC = () => {
     fetchRecords(currentPage, debouncedSearchTerm, selectedCategory);
   };
 
-  // Sort records locally by date only
-  const sortedRecords = React.useMemo(() => {
-    const sorted = [...records].sort((a, b) => {
-      const comparison = new Date(a.examinedAt).getTime() - new Date(b.examinedAt).getTime();
-      return sortOrder === 'asc' ? comparison : -comparison;
-    });
-
-    return sorted;
-  }, [records, sortOrder]);
-
   const totalPages = Math.ceil(total / ITEMS_PER_PAGE);
 
   if (!userData) {
@@ -262,7 +251,7 @@ const MedicalRecordsPage: React.FC = () => {
               </div>
             ))}
           </div>
-        ) : sortedRecords.length === 0 ? (
+        ) : records.length === 0 ? (
           <div className="text-center py-16 bg-white rounded-lg border border-gray-200 shadow-sm">
             <div className="max-w-md mx-auto">
               {/* Enhanced empty state with illustration */}
@@ -296,7 +285,7 @@ const MedicalRecordsPage: React.FC = () => {
           <>
             {/* Results Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-              {sortedRecords.map((record, index) => (
+              {records.map((record, index) => (
                 <div
                   key={record.id}
                   className="transform transition-all duration-200 hover:-translate-y-1 animate-fade-in-up"
