@@ -9,12 +9,22 @@ import { Input } from '@/components/ui/Input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/Tooltip';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/Dialog';
 import { z } from '../common/zod';
 import { AuthContext } from '../context/AuthContext';
 import { updateUserProfile } from '../api/queries/updateUserProfile';
 import { updateUserPassword } from '../api/queries/updateUserPassword';
+import { deleteUser } from '../api/queries/deleteUser';
 import { EyeIcon, EyeOffIcon, HelpCircle, User, Lock } from 'lucide-react';
 import { toast } from 'sonner';
+import { useNavigate } from 'react-router-dom';
 
 const profileSchema = z.object({
   birthDate: z
@@ -72,10 +82,13 @@ type ProfileFormValues = z.infer<typeof profileSchema>;
 type PasswordFormValues = z.infer<typeof passwordSchema>;
 
 export default function MyProfilePage() {
-  const { userData, refreshUserData } = useContext(AuthContext);
+  const { userData, refreshUserData, clearUserData } = useContext(AuthContext);
+  const navigate = useNavigate();
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const profileForm = useForm<ProfileFormValues>({
     resolver: zodResolver(profileSchema),
@@ -153,6 +166,26 @@ export default function MyProfilePage() {
       profileForm.setError('root', {
         message: 'Wystąpił błąd podczas aktualizacji profilu',
       });
+    }
+  }
+
+  async function onDeleteAccount() {
+    if (!userData) return;
+
+    try {
+      setIsDeleting(true);
+      await deleteUser(userData.id);
+      await clearUserData();
+
+      toast.success('Konto zostało usunięte pomyślnie');
+
+      navigate('/');
+    } catch (error) {
+      console.error('Error deleting account:', error);
+      toast.error('Wystąpił błąd podczas usuwania konta');
+    } finally {
+      setIsDeleting(false);
+      setShowDeleteDialog(false);
     }
   }
 
@@ -463,6 +496,57 @@ export default function MyProfilePage() {
               </Form>
             </CardContent>
           </Card>
+        </div>
+
+        {/* Discreet delete account option at the bottom */}
+        <div className="mt-12 pt-8 border-t border-gray-200">
+          <div className="flex justify-center">
+            <Dialog
+              open={showDeleteDialog}
+              onOpenChange={setShowDeleteDialog}
+            >
+              <DialogTrigger asChild>
+                <button className="text-sm text-gray-500 hover:text-gray-700 underline transition-colors px-4 py-2 rounded-md hover:bg-gray-50 cursor-pointer">
+                  Usuń konto
+                </button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-lg p-6">
+                <DialogHeader className="space-y-3">
+                  <DialogTitle className="text-gray-900 text-lg">Potwierdź usunięcie konta</DialogTitle>
+                  <DialogDescription className="text-gray-600 text-sm leading-relaxed">
+                    Czy na pewno chcesz usunąć swoje konto? Ta operacja jest nieodwracalna i spowoduje trwałe usunięcie
+                    wszystkich Twoich danych.
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="bg-red-50 p-4 rounded-lg border border-red-200 my-6">
+                  <p className="text-sm text-red-800 mb-3 font-medium">Usunięcie konta spowoduje:</p>
+                  <ul className="text-sm text-red-700 list-disc list-inside space-y-2">
+                    <li>Trwałe usunięcie wszystkich danych medycznych</li>
+                    <li>Usunięcie wszystkich przesłanych plików</li>
+                    <li>Brak możliwości odzyskania konta</li>
+                  </ul>
+                </div>
+                <div className="flex gap-3 pt-2">
+                  <Button
+                    variant="outline"
+                    onClick={() => setShowDeleteDialog(false)}
+                    className="flex-1"
+                    disabled={isDeleting}
+                  >
+                    Anuluj
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    onClick={onDeleteAccount}
+                    className="flex-1"
+                    disabled={isDeleting}
+                  >
+                    {isDeleting ? 'Usuwanie...' : 'Usuń konto'}
+                  </Button>
+                </div>
+              </DialogContent>
+            </Dialog>
+          </div>
         </div>
       </div>
     </div>
