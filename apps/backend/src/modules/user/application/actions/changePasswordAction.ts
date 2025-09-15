@@ -47,7 +47,6 @@ export class ChangePasswordAction {
       });
     }
 
-    // Verify current password
     const isCurrentPasswordValid = await this.passwordService.comparePasswords(currentPassword, user.password);
 
     if (!isCurrentPasswordValid) {
@@ -56,13 +55,10 @@ export class ChangePasswordAction {
       });
     }
 
-    // Validate new password
     this.passwordService.validatePassword(newPassword);
 
-    // Hash new password
     const hashedPassword = await this.passwordService.hashPassword(newPassword);
 
-    // Update user password
     await this.userRepository.update(user.id, { password: hashedPassword });
 
     this.loggerService.info({

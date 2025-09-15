@@ -79,34 +79,16 @@ export default function RegisterForm({ onSuccess }: Props) {
     },
   });
 
-  // Smart date input formatting
+  // Smart date input formatting - fixed for natural editing
   const handleDateChange = (value: string, onChange: (value: string) => void) => {
-    // Remove all non-digit characters first
-    const digits = value.replace(/\D/g, '');
+    // Allow only digits and dashes, but don't auto-format during editing
+    // This preserves cursor position and allows natural editing
+    const filtered = value.replace(/[^\d-]/g, '');
 
-    let formatted = '';
+    // Limit to reasonable length (DD-MM-YYYY = 10 characters max)
+    const limited = filtered.slice(0, 10);
 
-    // Add dashes automatically as user types
-    if (digits.length <= 2) {
-      formatted = digits;
-      // Add dash after 2 digits
-      if (digits.length === 2) {
-        formatted = `${digits}-`;
-      }
-    } else if (digits.length <= 4) {
-      formatted = `${digits.slice(0, 2)}-${digits.slice(2)}`;
-      // Add second dash after 4 digits
-      if (digits.length === 4) {
-        formatted = `${digits.slice(0, 2)}-${digits.slice(2)}-`;
-      }
-    } else if (digits.length <= 8) {
-      formatted = `${digits.slice(0, 2)}-${digits.slice(2, 4)}-${digits.slice(4, 8)}`;
-    } else {
-      // Limit to 8 digits (DDMMYYYY)
-      formatted = `${digits.slice(0, 2)}-${digits.slice(2, 4)}-${digits.slice(4, 8)}`;
-    }
-
-    onChange(formatted);
+    onChange(limited);
   };
 
   async function onSubmit(values: FormValues) {

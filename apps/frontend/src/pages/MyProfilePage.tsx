@@ -14,6 +14,7 @@ import { AuthContext } from '../context/AuthContext';
 import { updateUserProfile } from '../api/queries/updateUserProfile';
 import { updateUserPassword } from '../api/queries/updateUserPassword';
 import { EyeIcon, EyeOffIcon, HelpCircle, User, Lock } from 'lucide-react';
+import { toast } from 'sonner';
 
 const profileSchema = z.object({
   birthDate: z
@@ -61,6 +62,10 @@ const passwordSchema = z
   .refine((data) => data.newPassword === data.confirmPassword, {
     message: 'Hasła muszą być takie same',
     path: ['confirmPassword'],
+  })
+  .refine((data) => data.newPassword !== data.currentPassword, {
+    message: 'Nowe hasło musi być różne od aktualnego hasła',
+    path: ['newPassword'],
   });
 
 type ProfileFormValues = z.infer<typeof profileSchema>;
@@ -91,7 +96,6 @@ export default function MyProfilePage() {
     },
   });
 
-  // Aktualizuj formularz gdy userData się zmieni
   useEffect(() => {
     if (userData) {
       profileForm.reset({
@@ -101,7 +105,6 @@ export default function MyProfilePage() {
     }
   }, [userData, profileForm]);
 
-  // Format date from ISO string to DD-MM-YYYY
   function formatDateForInput(isoDate: string): string {
     const date = new Date(isoDate);
     const day = date.getDate().toString().padStart(2, '0');
@@ -110,39 +113,20 @@ export default function MyProfilePage() {
     return `${day}-${month}-${year}`;
   }
 
-  // Convert DD-MM-YYYY to ISO date string
   function formatDateForApi(dateString: string): string {
     const [day, month, year] = dateString.split('-').map(Number);
     return new Date(year, month - 1, day).toISOString();
   }
 
-  // Smart date input formatting
   const handleDateChange = (value: string, onChange: (value: string) => void) => {
-    // Remove all non-digit characters first
-    const digits = value.replace(/\D/g, '');
+    // Allow only digits and dashes, but don't auto-format during editing
+    // This preserves cursor position and allows natural editing
+    const filtered = value.replace(/[^\d-]/g, '');
 
-    let formatted = '';
+    // Limit to reasonable length (DD-MM-YYYY = 10 characters max)
+    const limited = filtered.slice(0, 10);
 
-    // Add dashes automatically as user types
-    if (digits.length <= 2) {
-      formatted = digits;
-      // Add dash after 2 digits
-      if (digits.length === 2) {
-        formatted = `${digits}-`;
-      }
-    } else if (digits.length <= 4) {
-      formatted = `${digits.slice(0, 2)}-${digits.slice(2)}`;
-      // Add second dash after 4 digits
-      if (digits.length === 4) {
-        formatted = `${digits.slice(0, 2)}-${digits.slice(2)}-`;
-      }
-    } else {
-      // Limit to 8 digits total (DDMMYYYY)
-      const limitedDigits = digits.slice(0, 8);
-      formatted = `${limitedDigits.slice(0, 2)}-${limitedDigits.slice(2, 4)}-${limitedDigits.slice(4)}`;
-    }
-
-    onChange(formatted);
+    onChange(limited);
   };
 
   async function onProfileSubmit(values: ProfileFormValues) {
@@ -163,6 +147,8 @@ export default function MyProfilePage() {
       await refreshUserData();
 
       profileForm.reset(values);
+
+      toast.success('Profil został zaktualizowany pomyślnie');
     } catch {
       profileForm.setError('root', {
         message: 'Wystąpił błąd podczas aktualizacji profilu',
@@ -180,6 +166,8 @@ export default function MyProfilePage() {
       });
 
       passwordForm.reset();
+
+      toast.success('Hasło zostało zmienione pomyślnie');
     } catch {
       passwordForm.setError('root', {
         message: 'Wystąpił błąd podczas zmiany hasła. Sprawdź czy aktualne hasło jest poprawne.',
@@ -198,7 +186,7 @@ export default function MyProfilePage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-[calc(100vh-72px)] bg-slate-50">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Header */}
         <div className="mb-8">
@@ -372,6 +360,7 @@ export default function MyProfilePage() {
                                 size="sm"
                                 className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
                                 onClick={() => setShowCurrentPassword(!showCurrentPassword)}
+                                tabIndex={-1}
                               >
                                 {showCurrentPassword ? (
                                   <EyeOffIcon className="h-4 w-4 text-gray-400" />
@@ -406,6 +395,7 @@ export default function MyProfilePage() {
                                 size="sm"
                                 className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
                                 onClick={() => setShowNewPassword(!showNewPassword)}
+                                tabIndex={-1}
                               >
                                 {showNewPassword ? (
                                   <EyeOffIcon className="h-4 w-4 text-gray-400" />
@@ -440,6 +430,7 @@ export default function MyProfilePage() {
                                 size="sm"
                                 className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
                                 onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                                tabIndex={-1}
                               >
                                 {showConfirmPassword ? (
                                   <EyeOffIcon className="h-4 w-4 text-gray-400" />
