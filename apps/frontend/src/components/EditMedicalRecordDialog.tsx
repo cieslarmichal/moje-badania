@@ -99,161 +99,171 @@ export const EditMedicalRecordDialog: React.FC<EditMedicalRecordDialogProps> = (
       open={open}
       onOpenChange={onOpenChange}
     >
-      <DialogContent className="sm:max-w-[425px]">
-        <DialogHeader>
+      <DialogContent className="sm:max-w-6xl max-h-[95vh]">
+        <DialogHeader className="mb-6">
           <DialogTitle>Edytuj dokument medyczny</DialogTitle>
         </DialogHeader>
         <Form {...form}>
           <form
             onSubmit={form.handleSubmit(onSubmit)}
-            className="space-y-4"
+            className="space-y-8"
           >
-            <FormField
-              control={form.control}
-              name="name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Nazwa dokumentu</FormLabel>
-                  <FormControl>
-                    <Input
-                      placeholder="np. Badanie krwi, RTG klatki piersiowej"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="categoryId"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Kategoria</FormLabel>
-                  <Select
-                    onValueChange={field.onChange}
-                    value={field.value}
-                  >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Wybierz kategorię" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {categories.map((category) => (
-                        <SelectItem
-                          key={category.id}
-                          value={category.id}
-                          className="cursor-pointer hover:bg-gray-100 focus:bg-gray-100"
-                        >
-                          {category.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="examinedAt"
-              render={({ field }) => (
-                <FormItem className="space-y-2">
-                  <FormLabel>Data badania</FormLabel>
-                  <Popover
-                    open={datePickerOpen}
-                    onOpenChange={setDatePickerOpen}
-                  >
-                    <PopoverTrigger>
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+                <FormField
+                  control={form.control}
+                  name="name"
+                  render={({ field }) => (
+                    <FormItem className="space-y-2">
+                      <FormLabel>Nazwa dokumentu</FormLabel>
                       <FormControl>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          className={cn(
-                            // Match Input component styling without hover effects
-                            'border-input flex h-10 w-full min-w-0 rounded-md border bg-transparent px-3 py-1 text-base md:text-sm shadow-xs transition-[color,box-shadow] outline-none',
-                            'focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]',
-                            'text-left justify-between font-normal',
-                            'hover:bg-transparent hover:border-input', // Remove hover effects
-                            !field.value && 'text-muted-foreground/70',
-                          )}
-                        >
-                          {field.value ? (
-                            <span className="text-foreground">{format(field.value, 'dd/MM/yyyy', { locale: pl })}</span>
-                          ) : (
-                            <span className="text-muted-foreground/70">Wybierz datę</span>
-                          )}
-                          <CalendarIcon className="h-4 w-4 text-muted-foreground/70" />
-                        </Button>
+                        <Input
+                          placeholder="np. Badanie krwi, RTG klatki piersiowej"
+                          className="h-10"
+                          {...field}
+                        />
                       </FormControl>
-                    </PopoverTrigger>
-                    <PopoverContent
-                      className="w-auto p-0 border-gray-200 shadow-lg"
-                      align="start"
-                      side="bottom"
-                      sideOffset={4}
-                      avoidCollisions={true}
-                      collisionPadding={16}
-                    >
-                      <Calendar
-                        mode="single"
-                        selected={field.value}
-                        onSelect={(date) => {
-                          field.onChange(date);
-                          setDatePickerOpen(false); // Close the popover after selection
-                        }}
-                        disabled={(date) => date > new Date() || date < new Date('1900-01-01')}
-                        initialFocus
-                        className="border-0"
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="categoryId"
+                  render={({ field }) => (
+                    <FormItem className="space-y-2">
+                      <FormLabel>Kategoria</FormLabel>
+                      <Select
+                        onValueChange={field.onChange}
+                        value={field.value}
+                      >
+                        <FormControl>
+                          <SelectTrigger className="w-full h-10">
+                            <SelectValue placeholder="Wybierz kategorię" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {categories.map((category) => (
+                            <SelectItem
+                              key={category.id}
+                              value={category.id}
+                              className="cursor-pointer hover:bg-accent hover:text-accent-foreground"
+                            >
+                              {category.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+                <FormField
+                  control={form.control}
+                  name="examinedAt"
+                  render={({ field }) => (
+                    <FormItem className="space-y-2">
+                      <FormLabel>Data badania</FormLabel>
+                      <Popover
+                        open={datePickerOpen}
+                        onOpenChange={setDatePickerOpen}
+                      >
+                        <PopoverTrigger>
+                          <FormControl>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              className={cn(
+                                // Match Input component styling without hover effects
+                                'border-input flex h-10 w-full min-w-0 rounded-md border bg-transparent px-3 py-1 text-base md:text-sm shadow-xs transition-[color,box-shadow] outline-none',
+                                'focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]',
+                                'text-left justify-between font-normal',
+                                'hover:bg-transparent hover:border-input', // Remove hover effects
+                                !field.value && 'text-muted-foreground/70',
+                              )}
+                            >
+                              {field.value ? (
+                                <span className="text-foreground">
+                                  {format(field.value, 'dd/MM/yyyy', { locale: pl })}
+                                </span>
+                              ) : (
+                                <span className="text-muted-foreground/70">Wybierz datę</span>
+                              )}
+                              <CalendarIcon className="h-4 w-4 text-muted-foreground/70" />
+                            </Button>
+                          </FormControl>
+                        </PopoverTrigger>
+                        <PopoverContent
+                          className="w-auto p-0 border-gray-200 shadow-lg"
+                          align="start"
+                          side="bottom"
+                          sideOffset={4}
+                          avoidCollisions={true}
+                          collisionPadding={16}
+                        >
+                          <Calendar
+                            mode="single"
+                            selected={field.value}
+                            onSelect={(date) => {
+                              field.onChange(date);
+                              setDatePickerOpen(false); // Close the popover after selection
+                            }}
+                            disabled={(date) => date > new Date() || date < new Date('1900-01-01')}
+                            initialFocus
+                            className="border-0"
+                          />
+                        </PopoverContent>
+                      </Popover>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="examinedBy"
+                  render={({ field }) => (
+                    <FormItem className="space-y-2">
+                      <FormLabel>Wykonujący badanie</FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="Diagnostyka"
+                          className="h-10"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <FormField
+                control={form.control}
+                name="notes"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>
+                      Notatki<span className="text-muted-foreground font-normal ml-1">(opcjonalnie)</span>
+                    </FormLabel>
+                    <FormControl>
+                      <Textarea
+                        placeholder="Dodatkowe uwagi..."
+                        className="resize-none"
+                        {...field}
                       />
-                    </PopoverContent>
-                  </Popover>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
 
-            <FormField
-              control={form.control}
-              name="examinedBy"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Wykonujący badanie</FormLabel>
-                  <FormControl>
-                    <Input
-                      placeholder="Dr Jan Kowalski"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="notes"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>
-                    Notatki<span className="text-muted-foreground font-normal">(opcjonalnie)</span>
-                  </FormLabel>
-                  <FormControl>
-                    <Textarea
-                      placeholder="Dodatkowe uwagi..."
-                      className="resize-none"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <div className="flex justify-end space-x-2">
+            <div className="flex justify-end space-x-4 pt-6">
               <Button
                 type="button"
                 variant="outline"
