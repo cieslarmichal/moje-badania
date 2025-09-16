@@ -47,14 +47,24 @@ export function createAuthorizationMiddleware() {
       });
     }
 
-    const { id: targetUserId } = request.params as { id: string };
-    const { userId: currentUserId } = request.user;
+    const idParams = request.params as { id: string } | undefined;
+    const userIdQuery = request.query as { userId: string } | undefined;
 
-    if (currentUserId !== targetUserId) {
+    const currentUserId = request.user.userId;
+
+    if (idParams && currentUserId !== idParams.id) {
       throw new ForbiddenAccessError({
         reason: 'You can only modify your own user data',
         userId: currentUserId,
-        targetUserId,
+        targetUserId: idParams.id,
+      });
+    }
+
+    if (userIdQuery && currentUserId !== userIdQuery.userId) {
+      throw new ForbiddenAccessError({
+        reason: 'You can only access your own user data',
+        userId: currentUserId,
+        targetUserId: userIdQuery.userId,
       });
     }
   };

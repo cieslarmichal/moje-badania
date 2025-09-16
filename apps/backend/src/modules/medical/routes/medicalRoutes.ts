@@ -4,7 +4,7 @@ import type { FastifyInstance } from 'fastify';
 import { createWriteStream } from 'node:fs';
 import { pipeline } from 'node:stream/promises';
 
-import { createAuthenticationMiddleware } from '../../../common/auth/authMiddleware.ts';
+import { createAuthenticationMiddleware, createAuthorizationMiddleware } from '../../../common/auth/authMiddleware.ts';
 import type { TokenService } from '../../../common/auth/tokenService.ts';
 import { OperationNotValidError } from '../../../common/errors/operationNotValidError.ts';
 import type { LoggerService } from '../../../common/logger/loggerService.ts';
@@ -93,6 +93,7 @@ export async function medicalRoutes(
   }: { database: Database; tokenService: TokenService; loggerService: LoggerService; s3Service: S3Service },
 ): Promise<void> {
   const authenticationMiddleware = createAuthenticationMiddleware(tokenService);
+  const authorizationMiddleware = createAuthorizationMiddleware();
 
   const userRepository = new UserRepositoryImpl(database);
   const medicalFileRepository = new MedicalFileRepositoryImpl(database);
@@ -377,6 +378,7 @@ export async function medicalRoutes(
     schema: {
       querystring: Type.Object({
         name: Type.Optional(Type.String({ minLength: 1 })),
+        userId: Type.Optional(Type.String({ minLength: 1 })),
         page: Type.Optional(Type.Number({ minimum: 1 })),
         pageSize: Type.Optional(Type.Number({ minimum: 1 })),
       }),
@@ -387,14 +389,15 @@ export async function medicalRoutes(
         }),
       },
     },
-    preHandler: [authenticationMiddleware],
+    preHandler: [authenticationMiddleware, authorizationMiddleware],
     handler: async (request, reply) => {
-      const { page = 1, pageSize = 100, name } = request.query;
+      const { name, userId, page = 1, pageSize = 100 } = request.query;
 
       const { data, total } = await findLabParametersAction.execute({
         page,
         pageSize,
         name: name || undefined,
+        userId: userId || undefined,
       });
 
       // Set cache headers - cache for 6 hours

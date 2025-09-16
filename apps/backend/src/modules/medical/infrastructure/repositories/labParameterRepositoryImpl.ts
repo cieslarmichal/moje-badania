@@ -1,8 +1,8 @@
-import { count, eq, ilike } from 'drizzle-orm';
+import { and, count, eq, ilike, inArray } from 'drizzle-orm';
 
 import { UuidService } from '../../../../common/uuid/uuidService.ts';
 import type { Database } from '../../../../infrastructure/database/database.ts';
-import { labParameters } from '../../../../infrastructure/database/schema.ts';
+import { labParameters, labResults, medicalRecords } from '../../../../infrastructure/database/schema.ts';
 import type {
   LabParameterRepository,
   CreateLabParameterData,
@@ -36,16 +36,34 @@ export class LabParameterRepositoryImpl implements LabParameterRepository {
   }
 
   public async findMany(params: FindManyLabParametersParams): Promise<LabParameter[]> {
+    const { userId, name, page, pageSize } = params;
+
+    const conditions = [];
+
+    if (userId) {
+      const userLabParameterIds = this.database.db
+        .selectDistinct({ parameterId: labResults.parameterId })
+        .from(labResults)
+        .innerJoin(medicalRecords, eq(labResults.medicalRecordId, medicalRecords.id))
+        .where(eq(medicalRecords.userId, userId));
+
+      conditions.push(inArray(labParameters.id, userLabParameterIds));
+    }
+
+    if (name) {
+      conditions.push(ilike(labParameters.name, `%${name}%`));
+    }
+
     const query = this.database.db.select().from(labParameters);
 
-    if (params.name) {
-      query.where(ilike(labParameters.name, `%${params.name}%`));
+    if (conditions.length > 0) {
+      query.where(conditions.length === 1 ? conditions[0] : and(...conditions));
     }
 
     const result = await query
       .orderBy(labParameters.name)
-      .offset((params.page - 1) * params.pageSize)
-      .limit(params.pageSize);
+      .offset((page - 1) * pageSize)
+      .limit(pageSize);
 
     return result.map((record) => this.mapToLabParameter(record));
   }
@@ -61,10 +79,28 @@ export class LabParameterRepositoryImpl implements LabParameterRepository {
   }
 
   public async count(params: CountLabParametersParams): Promise<number> {
+    const { userId, name } = params;
+
+    const conditions = [];
+
+    if (userId) {
+      const userLabParameterIds = this.database.db
+        .selectDistinct({ parameterId: labResults.parameterId })
+        .from(labResults)
+        .innerJoin(medicalRecords, eq(labResults.medicalRecordId, medicalRecords.id))
+        .where(eq(medicalRecords.userId, userId));
+
+      conditions.push(inArray(labParameters.id, userLabParameterIds));
+    }
+
+    if (name) {
+      conditions.push(ilike(labParameters.name, `%${name}%`));
+    }
+
     const query = this.database.db.select({ count: count() }).from(labParameters);
 
-    if (params.name) {
-      query.where(ilike(labParameters.name, `%${params.name}%`));
+    if (conditions.length > 0) {
+      query.where(conditions.length === 1 ? conditions[0] : and(...conditions));
     }
 
     const result = await query;

@@ -7,12 +7,14 @@ export interface CreateLabParameterData {
 
 export interface FindManyLabParametersParams {
   readonly name?: string | undefined;
+  readonly userId?: string | undefined;
   readonly page: number;
   readonly pageSize: number;
 }
 
 export interface CountLabParametersParams {
   readonly name?: string | undefined;
+  readonly userId?: string | undefined;
 }
 
 export interface LabParameterRepository {
