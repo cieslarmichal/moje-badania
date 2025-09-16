@@ -39,7 +39,7 @@ const router = createBrowserRouter([
         element: <LoginPage />,
       },
       {
-        path: '/new-password',
+        path: '/reset-password',
         element: <NewPasswordPage />,
       },
       {

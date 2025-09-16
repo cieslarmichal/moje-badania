@@ -268,6 +268,7 @@ export class Generator {
       value: Generator.number(1, 500, 0.1),
       normalMin: Generator.number(1, 100, 0.1),
       normalMax: Generator.number(150, 300, 0.1),
+      examinedAt: Generator.pastDate(),
       ...input,
     };
   }

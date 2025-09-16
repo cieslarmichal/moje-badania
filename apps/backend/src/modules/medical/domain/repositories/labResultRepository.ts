@@ -6,6 +6,7 @@ export interface CreateLabResultData {
   readonly value: number;
   readonly normalMin?: number | undefined;
   readonly normalMax?: number | undefined;
+  readonly examinedAt: Date;
 }
 
 export interface UpdateLabResultData {
@@ -16,14 +17,9 @@ export interface UpdateLabResultData {
 
 export interface FindManyLabResultsParams {
   readonly userId: string;
-  readonly parameterId?: string | undefined;
-  readonly page: number;
-  readonly pageSize: number;
-}
-
-export interface CountLabResultsParams {
-  readonly userId: string;
-  readonly parameterId?: string;
+  readonly parameterId: string;
+  readonly examinedAfter?: Date | undefined;
+  readonly examinedBefore?: Date | undefined;
 }
 
 export interface LabResultRepository {
@@ -33,5 +29,4 @@ export interface LabResultRepository {
   findMany(params: FindManyLabResultsParams): Promise<LabResult[]>;
   findById(id: string): Promise<LabResult | null>;
   delete(id: string): Promise<void>;
-  count(params: CountLabResultsParams): Promise<number>;
 }

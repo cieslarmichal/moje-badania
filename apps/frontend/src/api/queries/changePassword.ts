@@ -2,7 +2,7 @@ import { apiRequest } from '../apiRequest';
 
 type ChangePasswordRequest = {
   token: string;
-  password: string;
+  newPassword: string;
 };
 
 export const changePassword = async (input: ChangePasswordRequest): Promise<void> => {
@@ -11,7 +11,7 @@ export const changePassword = async (input: ChangePasswordRequest): Promise<void
     requiresAuth: false,
     body: {
       token: input.token,
-      password: input.password,
+      newPassword: input.newPassword,
     },
   });
 };

@@ -15,10 +15,12 @@ import { CreateMedicalRecordAction } from '../application/createMedicalRecordAct
 import { DeleteMedicalRecordAction } from '../application/deleteMedicalRecordAction.ts';
 import { DownloadMedicalFileAction } from '../application/downloadMedicalFileAction.ts';
 import { FindLabParametersAction } from '../application/findLabParametersAction.ts';
+import { FindLabResultsAction } from '../application/findLabResultsAction.ts';
 import { FindMedicalRecordAction } from '../application/findMedicalRecordAction.ts';
 import { FindMedicalRecordCategoriesAction } from '../application/findMedicalRecordCategoriesAction.ts';
 import { FindMedicalRecordsAction } from '../application/findMedicalRecordsAction.ts';
 import { UploadMedicalFileAction } from '../application/uploadMedicalFileAction.ts';
+import type { LabResult } from '../domain/types/labResult.ts';
 import { type MedicalRecord } from '../domain/types/medicalRecord.ts';
 import { LabParameterRepositoryImpl } from '../infrastructure/repositories/labParameterRepositoryImpl.ts';
 import { LabResultRepositoryImpl } from '../infrastructure/repositories/labResultRepositoryImpl.ts';
@@ -61,12 +63,19 @@ const medicalRecordSchema = Type.Object({
   createdAt: Type.String({ format: 'date-time' }),
 });
 
-const labResultSchema = Type.Object({
+const labResultInputSchema = Type.Object({
   parameterId: Type.String({ minLength: 1 }),
   value: Type.Number({ minimum: 0 }),
   normalMin: Type.Optional(Type.Number({ minimum: 0 })),
   normalMax: Type.Optional(Type.Number({ minimum: 0 })),
 });
+
+const labResultSchema = Type.Intersect([
+  labResultInputSchema,
+  Type.Object({
+    examinedAt: Type.String({ minLength: 1 }),
+  }),
+]);
 
 type AttachedFile = {
   readonly filePath: string;
@@ -83,39 +92,6 @@ export async function medicalRoutes(
     s3Service,
   }: { database: Database; tokenService: TokenService; loggerService: LoggerService; s3Service: S3Service },
 ): Promise<void> {
-  const mapMedicalRecordToResponse = (record: MedicalRecord): Static<typeof medicalRecordSchema> => {
-    const dto: Static<typeof medicalRecordSchema> = {
-      id: record.id,
-      userId: record.userId,
-      fileId: record.fileId,
-      name: record.name,
-      categoryId: record.categoryId,
-      examinedBy: record.examinedBy,
-      examinedAt: record.examinedAt.toISOString(),
-      createdAt: record.createdAt.toISOString(),
-    };
-
-    if (record.notes) {
-      dto.notes = record.notes;
-    }
-
-    if (record.category) {
-      dto.category = record.category;
-    }
-
-    if (record.file) {
-      dto.file = {
-        id: record.file.id,
-        userId: record.file.userId,
-        name: record.file.name,
-        size: record.file.size,
-        createdAt: record.file.createdAt.toISOString(),
-      };
-    }
-
-    return dto;
-  };
-
   const authenticationMiddleware = createAuthenticationMiddleware(tokenService);
 
   const userRepository = new UserRepositoryImpl(database);
@@ -151,6 +127,7 @@ export async function medicalRoutes(
   const findMedicalRecordAction = new FindMedicalRecordAction(medicalRecordRepository);
   const findMedicalRecordCategoriesAction = new FindMedicalRecordCategoriesAction(medicalRecordCategoryRepository);
   const findLabParametersAction = new FindLabParametersAction(labParameterRepository);
+  const findLabResultsAction = new FindLabResultsAction(labResultRepository);
 
   // TODO: consider automatic name generation strategies
   // e.g., based on record name and date, with option to customize
@@ -241,7 +218,7 @@ export async function medicalRoutes(
         notes: Type.Optional(Type.String({ minLength: 1 })),
         examinedBy: Type.String({ minLength: 1 }),
         examinedAt: Type.String({ format: 'date-time' }),
-        labResults: Type.Optional(Type.Array(labResultSchema)),
+        labResults: Type.Optional(Type.Array(labResultInputSchema)),
       }),
       response: {
         201: medicalRecordSchema,
@@ -325,6 +302,40 @@ export async function medicalRoutes(
       const medicalRecord = await findMedicalRecordAction.execute({ medicalRecordId, userId });
 
       return mapMedicalRecordToResponse(medicalRecord);
+    },
+  });
+
+  fastify.get('/lab-results', {
+    schema: {
+      querystring: Type.Object({
+        parameterId: Type.String({ format: 'uuid' }),
+        examinedAfter: Type.Optional(Type.String({ format: 'date-time' })),
+        examinedBefore: Type.Optional(Type.String({ format: 'date-time' })),
+      }),
+      response: {
+        200: Type.Object({
+          data: Type.Array(labResultSchema),
+          total: Type.Number(),
+        }),
+      },
+    },
+    preHandler: [authenticationMiddleware],
+    handler: async (request) => {
+      const userId = (request as typeof request & { user: { userId: string } }).user.userId;
+
+      const { parameterId, examinedAfter, examinedBefore } = request.query;
+
+      const data = await findLabResultsAction.execute({
+        userId,
+        parameterId,
+        examinedAfter: examinedAfter ? new Date(examinedAfter) : undefined,
+        examinedBefore: examinedBefore ? new Date(examinedBefore) : undefined,
+      });
+
+      return {
+        data: data.map(mapLabResultToResponse),
+        total: data.length,
+      };
     },
   });
 
@@ -419,3 +430,54 @@ export async function medicalRoutes(
     },
   });
 }
+
+const mapMedicalRecordToResponse = (record: MedicalRecord): Static<typeof medicalRecordSchema> => {
+  const dto: Static<typeof medicalRecordSchema> = {
+    id: record.id,
+    userId: record.userId,
+    fileId: record.fileId,
+    name: record.name,
+    categoryId: record.categoryId,
+    examinedBy: record.examinedBy,
+    examinedAt: record.examinedAt.toISOString(),
+    createdAt: record.createdAt.toISOString(),
+  };
+
+  if (record.notes) {
+    dto.notes = record.notes;
+  }
+
+  if (record.category) {
+    dto.category = record.category;
+  }
+
+  if (record.file) {
+    dto.file = {
+      id: record.file.id,
+      userId: record.file.userId,
+      name: record.file.name,
+      size: record.file.size,
+      createdAt: record.file.createdAt.toISOString(),
+    };
+  }
+
+  return dto;
+};
+
+const mapLabResultToResponse = (labResult: LabResult): Static<typeof labResultSchema> => {
+  const dto: Static<typeof labResultSchema> = {
+    parameterId: labResult.parameterId,
+    value: labResult.value,
+    examinedAt: labResult.examinedAt.toISOString(),
+  };
+
+  if (labResult.normalMin !== undefined) {
+    dto.normalMin = labResult.normalMin;
+  }
+
+  if (labResult.normalMax !== undefined) {
+    dto.normalMax = labResult.normalMax;
+  }
+
+  return dto;
+};

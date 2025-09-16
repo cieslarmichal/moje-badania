@@ -53,7 +53,7 @@ export default function NewPasswordForm() {
     try {
       await changePassword({
         token: token || '',
-        password: values.password,
+        newPassword: values.password,
       });
 
       toast.success('Hasło zostało zmienione.');
@@ -65,92 +65,96 @@ export default function NewPasswordForm() {
   }
 
   return (
-    <Form {...form}>
-      <form
-        onSubmit={form.handleSubmit(onSubmit)}
-        className="space-y-6"
-      >
-        <FormField
-          control={form.control}
-          name="password"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className="flex items-center gap-2">
-                Nowe hasło
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <span className="text-gray-500 cursor-pointer">
-                      <InfoIcon className="w-4 h-4" />
-                    </span>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    <p>
-                      Hasło musi zawierać co najmniej 8 znaków, jedną małą literę, jedną wielką literę i jedną cyfrę.
-                    </p>
-                  </TooltipContent>
-                </Tooltip>
-              </FormLabel>
-              <FormControl>
-                <div className="relative">
-                  <Input
-                    placeholder="Minimum 8 znaków"
-                    type={showPassword ? 'text' : 'password'}
-                    {...field}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute inset-y-0 right-3 flex items-center text-gray-500 cursor-pointer"
-                  >
-                    {showPassword ? <EyeOffIcon className="w-5 h-5" /> : <EyeIcon className="w-5 h-5" />}
-                  </button>
-                </div>
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="passwordConfirmation"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Powtórz hasło</FormLabel>
-              <FormControl>
-                <div className="relative">
-                  <Input
-                    placeholder="Powtórz hasło"
-                    type={showPasswordConfirmation ? 'text' : 'password'}
-                    {...field}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPasswordConfirmation(!showPasswordConfirmation)}
-                    className="absolute inset-y-0 right-3 flex items-center text-gray-500 cursor-pointer"
-                  >
-                    {showPasswordConfirmation ? <EyeOffIcon className="w-5 h-5" /> : <EyeIcon className="w-5 h-5" />}
-                  </button>
-                </div>
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+    <div className="px-6">
+      <Form {...form}>
+        <form
+          onSubmit={form.handleSubmit(onSubmit)}
+          className="space-y-6"
+        >
+          <FormField
+            control={form.control}
+            name="password"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className="flex items-center gap-2 text-sm font-medium text-gray-700">
+                  Nowe hasło
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <span className="text-gray-400 cursor-pointer">
+                        <InfoIcon className="w-4 h-4" />
+                      </span>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>
+                        Hasło musi zawierać co najmniej 8 znaków, jedną małą literę, jedną wielką literę i jedną cyfrę.
+                      </p>
+                    </TooltipContent>
+                  </Tooltip>
+                </FormLabel>
+                <FormControl>
+                  <div className="relative">
+                    <Input
+                      placeholder="Minimum 8 znaków"
+                      type={showPassword ? 'text' : 'password'}
+                      className="h-11 border-gray-200 focus:border-teal-500 focus:ring-teal-500/20 placeholder:text-gray-400 pr-10"
+                      {...field}
+                    />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent text-gray-400"
+                      onClick={() => setShowPassword(!showPassword)}
+                      tabIndex={-1}
+                    >
+                      {showPassword ? <EyeOffIcon className="h-4 w-4" /> : <EyeIcon className="h-4 w-4" />}
+                    </Button>
+                  </div>
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="passwordConfirmation"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className="text-sm font-medium text-gray-700">Powtórz hasło</FormLabel>
+                <FormControl>
+                  <div className="relative">
+                    <Input
+                      placeholder="Powtórz hasło"
+                      type={showPasswordConfirmation ? 'text' : 'password'}
+                      className="h-11 border-gray-200 focus:border-teal-500 focus:ring-teal-500/20 placeholder:text-gray-400 pr-10"
+                      {...field}
+                    />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent text-gray-400"
+                      onClick={() => setShowPasswordConfirmation(!showPasswordConfirmation)}
+                      tabIndex={-1}
+                    >
+                      {showPasswordConfirmation ? <EyeOffIcon className="h-4 w-4" /> : <EyeIcon className="h-4 w-4" />}
+                    </Button>
+                  </div>
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
 
-        <div className="flex justify-center w-full mt-8">
           <Button
             type="submit"
-            className={`w-full px-6 py-6 sm:px-10 rounded-2xl font-medium ${
-              form.formState.isValid
-                ? 'bg-orange-700'
-                : 'bg-gray-400 text-black cursor-not-allowed border-black border-1'
-            }`}
-            disabled={!form.formState.isValid}
+            className="w-full h-11 bg-teal-600 hover:bg-teal-700 disabled:bg-gray-300 disabled:text-gray-500 font-medium transition-all duration-200 shadow-sm hover:shadow-md mt-6"
+            disabled={!form.formState.isValid || form.formState.isSubmitting}
           >
-            Ustaw nowe hasło
+            {form.formState.isSubmitting ? 'Ustawianie hasła...' : 'Ustaw nowe hasło'}
           </Button>
-        </div>
-      </form>
-    </Form>
+        </form>
+      </Form>
+    </div>
   );
 }

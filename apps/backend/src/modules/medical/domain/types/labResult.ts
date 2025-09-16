@@ -5,4 +5,5 @@ export interface LabResult {
   readonly value: number;
   readonly normalMin?: number | undefined;
   readonly normalMax?: number | undefined;
+  readonly examinedAt: Date;
 }

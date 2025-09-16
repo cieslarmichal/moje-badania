@@ -91,4 +91,5 @@ export const labResults = pgTable('lab_results', {
   value: numeric('value', { mode: 'number', precision: 10, scale: 2 }).notNull(),
   normalMin: numeric('normal_min', { mode: 'number', precision: 10, scale: 2 }),
   normalMax: numeric('normal_max', { mode: 'number', precision: 10, scale: 2 }),
+  examinedAt: timestamp('examined_at').notNull(),
 });

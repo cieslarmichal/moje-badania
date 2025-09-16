@@ -132,14 +132,32 @@ export default function MyProfilePage() {
   }
 
   const handleDateChange = (value: string, onChange: (value: string) => void) => {
-    // Allow only digits and dashes, but don't auto-format during editing
-    // This preserves cursor position and allows natural editing
-    const filtered = value.replace(/[^\d-]/g, '');
+    // Handle the case where user deletes a dash - we should delete the digit before it
+    const currentValue = profileForm.getValues('birthDate') || '';
 
-    // Limit to reasonable length (DD-MM-YYYY = 10 characters max)
-    const limited = filtered.slice(0, 10);
+    // If the new value is shorter and ends with a dash, remove the dash and the preceding digit
+    if (value.length < currentValue.length && value.endsWith('-')) {
+      value = value.slice(0, -1); // Remove the trailing dash
+      if (value.length > 0) {
+        value = value.slice(0, -1); // Remove the last digit too
+      }
+    }
 
-    onChange(limited);
+    // Remove all non-digits
+    const digits = value.replace(/\D/g, '');
+
+    // Apply formatting with dashes
+    let formatted = digits;
+
+    if (digits.length >= 2) {
+      formatted = digits.slice(0, 2) + '-' + digits.slice(2);
+    }
+
+    if (digits.length >= 4) {
+      formatted = digits.slice(0, 2) + '-' + digits.slice(2, 4) + '-' + digits.slice(4, 8);
+    }
+
+    onChange(formatted);
   };
 
   async function onProfileSubmit(values: ProfileFormValues) {

@@ -2,11 +2,18 @@ import { OperationNotValidError } from '../../../common/errors/operationNotValid
 import type { LoggerService } from '../../../common/logger/loggerService.ts';
 import type { S3Service } from '../../../common/s3/s3Service.ts';
 import type { UserRepository } from '../../user/domain/repositories/userRepository.ts';
-import type { LabResultRepository, CreateLabResultData } from '../domain/repositories/labResultRepository.ts';
+import type { LabResultRepository } from '../domain/repositories/labResultRepository.ts';
 import type { MedicalFileRepository } from '../domain/repositories/medicalFileRepository.ts';
 import type { MedicalRecordCategoryRepository } from '../domain/repositories/medicalRecordCategoryRepository.ts';
 import type { MedicalRecordRepository } from '../domain/repositories/medicalRecordRepository.ts';
 import { type MedicalRecord } from '../domain/types/medicalRecord.ts';
+
+export interface LabResultData {
+  readonly parameterId: string;
+  readonly value: number;
+  readonly normalMin?: number | undefined;
+  readonly normalMax?: number | undefined;
+}
 
 export interface CreateMedicalRecordActionPayload {
   readonly userId: string;
@@ -16,7 +23,7 @@ export interface CreateMedicalRecordActionPayload {
   readonly notes?: string | undefined;
   readonly examinedBy: string;
   readonly examinedAt: Date;
-  readonly labResults?: Array<Omit<CreateLabResultData, 'medicalRecordId'>> | undefined;
+  readonly labResults?: Array<LabResultData> | undefined;
 }
 
 export class CreateMedicalRecordAction {
@@ -136,6 +143,7 @@ export class CreateMedicalRecordAction {
       const labResultsData = labResults.map((labResult) => ({
         ...labResult,
         medicalRecordId: medicalRecord.id,
+        examinedAt: medicalRecord.examinedAt,
       }));
 
       await this.labResultRepository.createMany(labResultsData);

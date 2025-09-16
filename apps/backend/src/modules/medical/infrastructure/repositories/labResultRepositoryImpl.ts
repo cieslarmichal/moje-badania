@@ -1,4 +1,4 @@
-import { and, count, eq } from 'drizzle-orm';
+import { and, eq, gte, lte } from 'drizzle-orm';
 
 import { UuidService } from '../../../../common/uuid/uuidService.ts';
 import type { Database } from '../../../../infrastructure/database/database.ts';
@@ -8,7 +8,6 @@ import type {
   CreateLabResultData,
   FindManyLabResultsParams,
   UpdateLabResultData,
-  CountLabResultsParams,
 } from '../../domain/repositories/labResultRepository.ts';
 import type { LabResult } from '../../domain/types/labResult.ts';
 
@@ -29,6 +28,7 @@ export class LabResultRepositoryImpl implements LabResultRepository {
         value: data.value,
         normalMin: data.normalMin,
         normalMax: data.normalMax,
+        examinedAt: data.examinedAt,
       })
       .returning();
 
@@ -54,6 +54,7 @@ export class LabResultRepositoryImpl implements LabResultRepository {
           value: labResult.value,
           normalMin: labResult.normalMin,
           normalMax: labResult.normalMax,
+          examinedAt: labResult.examinedAt,
         })),
       )
       .returning();
@@ -76,10 +77,16 @@ export class LabResultRepositoryImpl implements LabResultRepository {
   }
 
   public async findMany(params: FindManyLabResultsParams): Promise<LabResult[]> {
-    const conditions = [eq(medicalRecords.userId, params.userId)];
+    const { userId, parameterId, examinedAfter, examinedBefore } = params;
 
-    if (params.parameterId) {
-      conditions.push(eq(labResults.parameterId, params.parameterId));
+    const conditions = [eq(medicalRecords.userId, userId), eq(labResults.parameterId, parameterId)];
+
+    if (examinedAfter) {
+      conditions.push(gte(labResults.examinedAt, examinedAfter));
+    }
+
+    if (examinedBefore) {
+      conditions.push(lte(labResults.examinedAt, examinedBefore));
     }
 
     const result = await this.database.db
@@ -87,9 +94,7 @@ export class LabResultRepositoryImpl implements LabResultRepository {
       .from(labResults)
       .innerJoin(medicalRecords, eq(labResults.medicalRecordId, medicalRecords.id))
       .where(and(...conditions))
-      .orderBy(labResults.id)
-      .offset((params.page - 1) * params.pageSize)
-      .limit(params.pageSize);
+      .orderBy(labResults.id);
 
     return result.map((row) => this.mapToLabResult(row.labResult));
   }
@@ -108,28 +113,13 @@ export class LabResultRepositoryImpl implements LabResultRepository {
     await this.database.db.delete(labResults).where(eq(labResults.id, id));
   }
 
-  public async count(params: CountLabResultsParams): Promise<number> {
-    const conditions = [eq(medicalRecords.userId, params.userId)];
-
-    if (params.parameterId) {
-      conditions.push(eq(labResults.parameterId, params.parameterId));
-    }
-
-    const result = await this.database.db
-      .select({ count: count() })
-      .from(labResults)
-      .innerJoin(medicalRecords, eq(labResults.medicalRecordId, medicalRecords.id))
-      .where(and(...conditions));
-
-    return result[0]?.count ?? 0;
-  }
-
   private mapToLabResult(dbRecord: typeof labResults.$inferSelect): LabResult {
     let labResult: LabResult = {
       id: dbRecord.id,
       medicalRecordId: dbRecord.medicalRecordId,
       parameterId: dbRecord.parameterId,
       value: dbRecord.value,
+      examinedAt: dbRecord.examinedAt,
     };
 
     if (dbRecord.normalMin !== null) {
