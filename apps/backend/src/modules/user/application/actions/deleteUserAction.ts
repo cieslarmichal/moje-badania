@@ -30,6 +30,7 @@ export class DeleteUserAction {
       });
     }
 
+    // TODO: check if user should be really deleted (RODO)
     await this.userRepository.markAsDeleted(id);
 
     try {

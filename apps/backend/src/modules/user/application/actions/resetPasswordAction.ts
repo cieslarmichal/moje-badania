@@ -49,6 +49,15 @@ export class ResetPasswordAction {
       return;
     }
 
+    if (user.isDeleted) {
+      this.loggerService.warn({
+        message: 'Cannot reset password for deleted user.',
+        email: normalizedEmail,
+      });
+
+      return;
+    }
+
     const resetPasswordToken = this.tokenService.generateResetPasswordToken({
       userId: user.id,
       email: user.email,
