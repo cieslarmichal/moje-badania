@@ -2,7 +2,6 @@ import type { MedicalRecordCategoryRepository } from '../domain/repositories/med
 import type { MedicalRecordCategory } from '../domain/types/medicalRecordCategory.ts';
 
 export interface FindMedicalRecordCategoriesActionPayload {
-  readonly name?: string | undefined;
   readonly page: number;
   readonly pageSize: number;
 }
@@ -22,11 +21,11 @@ export class FindMedicalRecordCategoriesAction {
   public async execute(
     payload: FindMedicalRecordCategoriesActionPayload,
   ): Promise<FindMedicalRecordCategoriesActionResult> {
-    const { name, page, pageSize } = payload;
+    const { page, pageSize } = payload;
 
     const [data, total] = await Promise.all([
-      this.medicalRecordCategoryRepository.findMany({ name, page, pageSize }),
-      this.medicalRecordCategoryRepository.count({ name }),
+      this.medicalRecordCategoryRepository.findMany({ page, pageSize }),
+      this.medicalRecordCategoryRepository.count(),
     ]);
 
     return { data, total };

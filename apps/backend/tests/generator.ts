@@ -229,7 +229,7 @@ export class Generator {
   ): CreateMedicalRecordCategoryData {
     const name = Generator.medicalRecordCategoryName();
 
-    const slug = Generator.slug(name);
+    const slug = Generator.slug(input?.name || name);
 
     const priority = Generator.number(1, 50);
 

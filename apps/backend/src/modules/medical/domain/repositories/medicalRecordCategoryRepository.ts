@@ -7,18 +7,13 @@ export interface CreateMedicalRecordCategoryData {
 }
 
 export interface FindManyMedicalRecordCategoriesParams {
-  readonly name?: string | undefined;
   readonly page: number;
   readonly pageSize: number;
-}
-
-export interface CountMedicalRecordCategoriesParams {
-  readonly name?: string | undefined;
 }
 
 export interface MedicalRecordCategoryRepository {
   create(data: CreateMedicalRecordCategoryData): Promise<MedicalRecordCategory>;
   findById(id: string): Promise<MedicalRecordCategory | null>;
   findMany(params: FindManyMedicalRecordCategoriesParams): Promise<MedicalRecordCategory[]>;
-  count(params: CountMedicalRecordCategoriesParams): Promise<number>;
+  count(): Promise<number>;
 }

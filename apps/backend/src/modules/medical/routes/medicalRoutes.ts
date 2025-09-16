@@ -343,7 +343,6 @@ export async function medicalRoutes(
   fastify.get('/medical-record-categories', {
     schema: {
       querystring: Type.Object({
-        name: Type.Optional(Type.String({ minLength: 1 })),
         page: Type.Optional(Type.Number({ minimum: 1 })),
         pageSize: Type.Optional(Type.Number({ minimum: 1 })),
       }),
@@ -356,12 +355,11 @@ export async function medicalRoutes(
     },
     preHandler: [authenticationMiddleware],
     handler: async (request, reply) => {
-      const { page = 1, pageSize = 10, name } = request.query;
+      const { page = 1, pageSize = 10 } = request.query;
 
       const { data, total } = await findMedicalRecordCategoriesAction.execute({
         page,
         pageSize,
-        name,
       });
 
       // Set cache headers - cache for 6 hours

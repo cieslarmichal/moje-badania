@@ -1,10 +1,9 @@
-import { count, ilike, eq, asc } from 'drizzle-orm';
+import { count, eq, asc } from 'drizzle-orm';
 
 import { UuidService } from '../../../../common/uuid/uuidService.ts';
 import type { Database } from '../../../../infrastructure/database/database.ts';
 import { medicalRecordCategories } from '../../../../infrastructure/database/schema.ts';
 import type {
-  CountMedicalRecordCategoriesParams,
   CreateMedicalRecordCategoryData,
   FindManyMedicalRecordCategoriesParams,
   MedicalRecordCategoryRepository,
@@ -50,7 +49,7 @@ export class MedicalRecordCategoryRepositoryImpl implements MedicalRecordCategor
   }
 
   public async findMany(params: FindManyMedicalRecordCategoriesParams): Promise<MedicalRecordCategory[]> {
-    const { name, page, pageSize } = params;
+    const { page, pageSize } = params;
 
     const offset = (page - 1) * pageSize;
 
@@ -61,25 +60,13 @@ export class MedicalRecordCategoryRepositoryImpl implements MedicalRecordCategor
       .limit(pageSize)
       .offset(offset);
 
-    if (name) {
-      query.where(ilike(medicalRecordCategories.name, `${name}%`));
-    }
-
     const records = await query;
 
     return records.map((record) => this.mapToMedicalRecordCategory(record));
   }
 
-  public async count(params: CountMedicalRecordCategoriesParams): Promise<number> {
-    const { name } = params;
-
-    const query = this.database.db.select({ count: count() }).from(medicalRecordCategories);
-
-    if (name) {
-      query.where(ilike(medicalRecordCategories.name, `${name}%`));
-    }
-
-    const result = await query;
+  public async count(): Promise<number> {
+    const result = await this.database.db.select({ count: count() }).from(medicalRecordCategories);
 
     return result[0]?.count ?? 0;
   }
