@@ -47,6 +47,16 @@ export interface LabParametersResponse {
   readonly total: number;
 }
 
+export interface LabResult {
+  readonly id: string;
+  readonly medicalRecordId: string;
+  readonly parameterId: string;
+  readonly value: number;
+  readonly normalMin?: number;
+  readonly normalMax?: number;
+  readonly examinedAt: string;
+}
+
 export interface CreateMedicalRecordRequest {
   readonly fileId: string;
   readonly name: string;

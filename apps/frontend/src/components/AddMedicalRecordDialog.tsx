@@ -294,421 +294,423 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
       <DialogTrigger asChild>
         <Button>Dodaj nowy dokument</Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-6xl max-h-[95vh]">
-        <DialogHeader className="mb-6">
+      <DialogContent className="sm:max-w-6xl max-h-[95vh] flex flex-col">
+        <DialogHeader className="flex-shrink-0 mb-6">
           <DialogTitle>Dodaj nowy dokument medyczny</DialogTitle>
         </DialogHeader>
-        <Form {...form}>
-          <form
-            onSubmit={form.handleSubmit(onSubmit)}
-            className="space-y-8"
-          >
-            <div className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
-                <FormField
-                  control={form.control}
-                  name="name"
-                  render={({ field }) => (
-                    <FormItem className="space-y-2">
-                      <FormLabel>Nazwa dokumentu</FormLabel>
-                      <FormControl>
-                        <Input
-                          placeholder="np. Badanie krwi, RTG klatki piersiowej"
-                          className="h-10"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="categoryId"
-                  render={({ field }) => (
-                    <FormItem className="space-y-2">
-                      <FormLabel>Kategoria</FormLabel>
-                      <Select
-                        onValueChange={field.onChange}
-                        defaultValue={field.value}
-                      >
-                        <FormControl>
-                          <SelectTrigger className="w-full h-10">
-                            <SelectValue placeholder="Wybierz kategorię" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {categories.map((category) => (
-                            <SelectItem
-                              key={category.id}
-                              value={category.id}
-                              className="cursor-pointer hover:bg-accent hover:text-accent-foreground"
-                            >
-                              {category.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-
-              <FormField
-                control={form.control}
-                name="file"
-                render={({ field: { onChange, ...field } }) => (
-                  <FormItem>
-                    <FormLabel>Plik</FormLabel>
-                    <FormControl>
-                      <div>
-                        <div className="flex items-center gap-4">
-                          <label
-                            htmlFor="medical-file"
-                            className="px-7 py-2.5 bg-teal-600 text-white text-sm font-medium rounded-lg cursor-pointer hover:bg-teal-700 transition-colors duration-200 shadow-sm"
-                          >
-                            Wybierz plik
-                          </label>
-                          <span className="text-sm text-gray-600 flex-1">
-                            {form.watch('file')?.name || 'Nie wybrano pliku'}
-                          </span>
-                        </div>
-                        <Input
-                          id="medical-file"
-                          type="file"
-                          accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
-                          className="hidden"
-                          onChange={(e) => {
-                            const file = e.target.files?.[0];
-                            if (file) {
-                              const allowedTypes = [
-                                'application/pdf',
-                                'image/jpeg',
-                                'image/jpg',
-                                'image/gif',
-                                'image/webp',
-                                'image/svg+xml',
-                                'image/bmp',
-                                'image/tiff',
-                                'image/x-icon',
-                                'image/vnd.microsoft.icon',
-                                'image/x-tga',
-                                'image/x-pcx',
-                                'image/x-png',
-                                'image/x-portable-pixmap',
-                                'image/x-portable-bitmap',
-                                'image/x-portable-graymap',
-                                'image/x-xbitmap',
-                                'image/x-xpixmap',
-                                'image/heic',
-                                'image/heif',
-                                'image/avif',
-                                'image/png',
-                                'application/msword',
-                                'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-                              ];
-                              if (allowedTypes.includes(file.type)) {
-                                onChange(file);
-                                form.clearErrors('file');
-                              } else {
-                                form.setError('file', {
-                                  type: 'manual',
-                                  message: 'Niepoprawny typ pliku. Dozwolone: PDF, JPG, PNG, DOC, DOCX',
-                                });
-                              }
-                            }
-                          }}
-                          name={field.name}
-                          ref={field.ref}
-                          onBlur={field.onBlur}
-                          disabled={field.disabled}
-                        />
-                      </div>
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
-                <FormField
-                  control={form.control}
-                  name="examinedAt"
-                  render={({ field }) => (
-                    <FormItem className="space-y-2">
-                      <FormLabel>Data badania</FormLabel>
-                      <Popover
-                        open={datePickerOpen}
-                        onOpenChange={setDatePickerOpen}
-                      >
-                        <PopoverTrigger>
-                          <FormControl>
-                            <Button
-                              type="button"
-                              variant="outline"
-                              className={cn(
-                                // Match Input component styling without hover effects
-                                'border-input flex h-10 w-full min-w-0 rounded-md border bg-transparent px-3 py-1 text-base md:text-sm shadow-xs transition-[color,box-shadow] outline-none',
-                                'focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]',
-                                'text-left justify-between font-normal',
-                                'hover:bg-transparent hover:border-input', // Remove hover effects
-                                !field.value && 'text-muted-foreground/70',
-                              )}
-                            >
-                              {field.value ? (
-                                <span className="text-foreground">
-                                  {format(field.value, 'dd/MM/yyyy', { locale: pl })}
-                                </span>
-                              ) : (
-                                <span className="text-muted-foreground/70">Wybierz datę</span>
-                              )}
-                              <CalendarIcon className="h-4 w-4 text-muted-foreground/70" />
-                            </Button>
-                          </FormControl>
-                        </PopoverTrigger>
-                        <PopoverContent
-                          className="w-auto p-0 border-gray-200 shadow-lg"
-                          align="start"
-                          side="bottom"
-                          sideOffset={4}
-                          avoidCollisions={true}
-                          collisionPadding={16}
-                        >
-                          <Calendar
-                            mode="single"
-                            selected={field.value}
-                            onSelect={(date) => {
-                              field.onChange(date);
-                              setDatePickerOpen(false); // Close the popover after selection
-                            }}
-                            disabled={(date) => date > new Date() || date < new Date('1900-01-01')}
-                            initialFocus
-                            className="border-0"
-                          />
-                        </PopoverContent>
-                      </Popover>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="examinedBy"
-                  render={({ field }) => (
-                    <FormItem className="space-y-2">
-                      <FormLabel>Wykonujący badanie</FormLabel>
-                      <FormControl>
-                        <Input
-                          placeholder="Diagnostyka"
-                          className="h-10"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-
-              <FormField
-                control={form.control}
-                name="notes"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>
-                      Notatki<span className="text-muted-foreground font-normal ml-1">(opcjonalnie)</span>
-                    </FormLabel>
-                    <FormControl>
-                      <Textarea
-                        placeholder="Dodatkowe uwagi..."
-                        className="resize-none"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-
-            {isLabCategory && (
+        <div className="flex-1 overflow-y-auto pr-2">
+          <Form {...form}>
+            <form
+              onSubmit={form.handleSubmit(onSubmit)}
+              className="space-y-8"
+            >
               <div className="space-y-6">
-                <div className="flex items-center justify-between">
-                  <FormLabel className="text-lg font-medium">Wyniki laboratoryjne</FormLabel>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={addLabResult}
-                    className="flex items-center gap-2"
-                  >
-                    <Plus className="h-4 w-4" />
-                    Dodaj parametr
-                  </Button>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+                  <FormField
+                    control={form.control}
+                    name="name"
+                    render={({ field }) => (
+                      <FormItem className="space-y-2">
+                        <FormLabel>Nazwa dokumentu</FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder="np. Badanie krwi, RTG klatki piersiowej"
+                            className="h-10"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="categoryId"
+                    render={({ field }) => (
+                      <FormItem className="space-y-2">
+                        <FormLabel>Kategoria</FormLabel>
+                        <Select
+                          onValueChange={field.onChange}
+                          defaultValue={field.value}
+                        >
+                          <FormControl>
+                            <SelectTrigger className="w-full h-10">
+                              <SelectValue placeholder="Wybierz kategorię" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {categories.map((category) => (
+                              <SelectItem
+                                key={category.id}
+                                value={category.id}
+                                className="cursor-pointer hover:bg-accent hover:text-accent-foreground"
+                              >
+                                {category.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
                 </div>
 
-                {fields.map((field, index) => (
-                  <div
-                    key={field.id}
-                    className="grid grid-cols-12 gap-4 p-6 border rounded-lg bg-gray-50"
-                  >
-                    <div className="col-span-5">
-                      <FormField
-                        control={form.control}
-                        name={`labResults.${index}.parameterId`}
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel className="text-sm font-medium">Parametr</FormLabel>
+                <FormField
+                  control={form.control}
+                  name="file"
+                  render={({ field: { onChange, ...field } }) => (
+                    <FormItem>
+                      <FormLabel>Plik</FormLabel>
+                      <FormControl>
+                        <div>
+                          <div className="flex items-center gap-4">
+                            <label
+                              htmlFor="medical-file"
+                              className="px-7 py-2.5 bg-teal-600 text-white text-sm font-medium rounded-lg cursor-pointer hover:bg-teal-700 transition-colors duration-200 shadow-sm"
+                            >
+                              Wybierz plik
+                            </label>
+                            <span className="text-sm text-gray-600 flex-1">
+                              {form.watch('file')?.name || 'Nie wybrano pliku'}
+                            </span>
+                          </div>
+                          <Input
+                            id="medical-file"
+                            type="file"
+                            accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
+                            className="hidden"
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              if (file) {
+                                const allowedTypes = [
+                                  'application/pdf',
+                                  'image/jpeg',
+                                  'image/jpg',
+                                  'image/gif',
+                                  'image/webp',
+                                  'image/svg+xml',
+                                  'image/bmp',
+                                  'image/tiff',
+                                  'image/x-icon',
+                                  'image/vnd.microsoft.icon',
+                                  'image/x-tga',
+                                  'image/x-pcx',
+                                  'image/x-png',
+                                  'image/x-portable-pixmap',
+                                  'image/x-portable-bitmap',
+                                  'image/x-portable-graymap',
+                                  'image/x-xbitmap',
+                                  'image/x-xpixmap',
+                                  'image/heic',
+                                  'image/heif',
+                                  'image/avif',
+                                  'image/png',
+                                  'application/msword',
+                                  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                                ];
+                                if (allowedTypes.includes(file.type)) {
+                                  onChange(file);
+                                  form.clearErrors('file');
+                                } else {
+                                  form.setError('file', {
+                                    type: 'manual',
+                                    message: 'Niepoprawny typ pliku. Dozwolone: PDF, JPG, PNG, DOC, DOCX',
+                                  });
+                                }
+                              }
+                            }}
+                            name={field.name}
+                            ref={field.ref}
+                            onBlur={field.onBlur}
+                            disabled={field.disabled}
+                          />
+                        </div>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+                  <FormField
+                    control={form.control}
+                    name="examinedAt"
+                    render={({ field }) => (
+                      <FormItem className="space-y-2">
+                        <FormLabel>Data badania</FormLabel>
+                        <Popover
+                          open={datePickerOpen}
+                          onOpenChange={setDatePickerOpen}
+                        >
+                          <PopoverTrigger>
                             <FormControl>
-                              <SearchableParameterSelect
-                                value={field.value}
-                                onValueChange={field.onChange}
-                                placeholder="Wybierz lub wyszukaj parametr"
-                              />
+                              <Button
+                                type="button"
+                                variant="outline"
+                                className={cn(
+                                  // Match Input component styling without hover effects
+                                  'border-input flex h-10 w-full min-w-0 rounded-md border bg-transparent px-3 py-1 text-base md:text-sm shadow-xs transition-[color,box-shadow] outline-none',
+                                  'focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]',
+                                  'text-left justify-between font-normal',
+                                  'hover:bg-transparent hover:border-input', // Remove hover effects
+                                  !field.value && 'text-muted-foreground/70',
+                                )}
+                              >
+                                {field.value ? (
+                                  <span className="text-foreground">
+                                    {format(field.value, 'dd/MM/yyyy', { locale: pl })}
+                                  </span>
+                                ) : (
+                                  <span className="text-muted-foreground/70">Wybierz datę</span>
+                                )}
+                                <CalendarIcon className="h-4 w-4 text-muted-foreground/70" />
+                              </Button>
                             </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
+                          </PopoverTrigger>
+                          <PopoverContent
+                            className="w-auto p-0 border-gray-200 shadow-lg"
+                            align="start"
+                            side="bottom"
+                            sideOffset={4}
+                            avoidCollisions={true}
+                            collisionPadding={16}
+                          >
+                            <Calendar
+                              mode="single"
+                              selected={field.value}
+                              onSelect={(date) => {
+                                field.onChange(date);
+                                setDatePickerOpen(false); // Close the popover after selection
+                              }}
+                              disabled={(date) => date > new Date() || date < new Date('1900-01-01')}
+                              initialFocus
+                              className="border-0"
+                            />
+                          </PopoverContent>
+                        </Popover>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
-                    <div className="col-span-2">
-                      <FormField
-                        control={form.control}
-                        name={`labResults.${index}.value`}
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel className="text-sm font-medium">Wartość</FormLabel>
-                            <FormControl>
-                              <Input
-                                placeholder="np. 15.2 lub 15,2"
-                                className="h-10"
-                                {...field}
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
+                  <FormField
+                    control={form.control}
+                    name="examinedBy"
+                    render={({ field }) => (
+                      <FormItem className="space-y-2">
+                        <FormLabel>Wykonujący badanie</FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder="Diagnostyka"
+                            className="h-10"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
 
-                    <div className="col-span-2">
-                      <FormField
-                        control={form.control}
-                        name={`labResults.${index}.normalMin`}
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel className="text-sm font-medium">Zakres referencyjny MIN</FormLabel>
-                            <FormControl>
-                              <Input
-                                type="text"
-                                placeholder="np. 1.33 lub 1,33"
-                                className="h-10"
-                                value={field.value !== undefined ? field.value.toString() : ''}
-                                onChange={(e) => {
-                                  field.onChange(e.target.value);
-                                }}
-                                onBlur={(e) => {
-                                  field.onBlur();
-                                  const inputValue = e.target.value.replace(',', '.');
-                                  if (inputValue === '') {
-                                    field.onChange(undefined);
-                                  } else {
-                                    const parsedValue = parseFloat(inputValue);
-                                    const value = isNaN(parsedValue) ? undefined : parsedValue;
-                                    field.onChange(value);
-                                    const maxValue = form.getValues(`labResults.${index}.normalMax`);
-                                    validateRange(index, value, maxValue);
-                                  }
-                                }}
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
-
-                    <div className="col-span-2">
-                      <FormField
-                        control={form.control}
-                        name={`labResults.${index}.normalMax`}
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel className="text-sm font-medium">Zakres referencyjny MAX</FormLabel>
-                            <FormControl>
-                              <Input
-                                type="text"
-                                placeholder="np. 6.48 lub 6,48"
-                                className="h-10"
-                                value={field.value !== undefined ? field.value.toString() : ''}
-                                onChange={(e) => {
-                                  field.onChange(e.target.value);
-                                }}
-                                onBlur={(e) => {
-                                  field.onBlur();
-                                  const inputValue = e.target.value.replace(',', '.');
-                                  if (inputValue === '') {
-                                    field.onChange(undefined);
-                                  } else {
-                                    const parsedValue = parseFloat(inputValue);
-                                    const value = isNaN(parsedValue) ? undefined : parsedValue;
-                                    field.onChange(value);
-                                    const minValue = form.getValues(`labResults.${index}.normalMin`);
-                                    validateRange(index, minValue, value);
-                                  }
-                                }}
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
-
-                    <div className="col-span-1 flex items-end justify-center">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => remove(index)}
-                        className="h-10 w-10 p-0 text-red-500 hover:text-red-700 hover:bg-red-50"
-                      >
-                        <X className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </div>
-                ))}
-
-                {fields.length === 0 && (
-                  <div className="text-center py-8 text-gray-500 bg-gray-50 rounded-lg border-2 border-dashed border-gray-200">
-                    <div className="text-base">Brak parametrów laboratoryjnych</div>
-                    <div className="text-sm mt-1">Kliknij "Dodaj parametr" aby dodać wyniki badań</div>
-                  </div>
-                )}
+                <FormField
+                  control={form.control}
+                  name="notes"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>
+                        Notatki<span className="text-muted-foreground font-normal ml-1">(opcjonalnie)</span>
+                      </FormLabel>
+                      <FormControl>
+                        <Textarea
+                          placeholder="Dodatkowe uwagi..."
+                          className="resize-none"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
               </div>
-            )}
 
-            <div className="flex justify-end space-x-4 pt-6">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setOpen(false)}
-              >
-                Anuluj
-              </Button>
-              <Button
-                type="submit"
-                disabled={isLoading}
-              >
-                {isLoading ? 'Dodawanie...' : 'Dodaj dokument'}
-              </Button>
-            </div>
-          </form>
-        </Form>
+              {isLabCategory && (
+                <div className="space-y-6">
+                  <div className="flex items-center justify-between">
+                    <FormLabel className="text-lg font-medium">Wyniki laboratoryjne</FormLabel>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={addLabResult}
+                      className="flex items-center gap-2"
+                    >
+                      <Plus className="h-4 w-4" />
+                      Dodaj parametr
+                    </Button>
+                  </div>
+
+                  {fields.map((field, index) => (
+                    <div
+                      key={field.id}
+                      className="grid grid-cols-12 gap-4 p-6 border rounded-lg bg-gray-50"
+                    >
+                      <div className="col-span-5">
+                        <FormField
+                          control={form.control}
+                          name={`labResults.${index}.parameterId`}
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel className="text-sm font-medium">Parametr</FormLabel>
+                              <FormControl>
+                                <SearchableParameterSelect
+                                  value={field.value}
+                                  onValueChange={field.onChange}
+                                  placeholder="Wybierz lub wyszukaj parametr"
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+
+                      <div className="col-span-2">
+                        <FormField
+                          control={form.control}
+                          name={`labResults.${index}.value`}
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel className="text-sm font-medium">Wartość</FormLabel>
+                              <FormControl>
+                                <Input
+                                  placeholder="np. 15.2 lub 15,2"
+                                  className="h-10"
+                                  {...field}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+
+                      <div className="col-span-2">
+                        <FormField
+                          control={form.control}
+                          name={`labResults.${index}.normalMin`}
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel className="text-sm font-medium">Zakres referencyjny MIN</FormLabel>
+                              <FormControl>
+                                <Input
+                                  type="text"
+                                  placeholder="np. 1.33 lub 1,33"
+                                  className="h-10"
+                                  value={field.value !== undefined ? field.value.toString() : ''}
+                                  onChange={(e) => {
+                                    field.onChange(e.target.value);
+                                  }}
+                                  onBlur={(e) => {
+                                    field.onBlur();
+                                    const inputValue = e.target.value.replace(',', '.');
+                                    if (inputValue === '') {
+                                      field.onChange(undefined);
+                                    } else {
+                                      const parsedValue = parseFloat(inputValue);
+                                      const value = isNaN(parsedValue) ? undefined : parsedValue;
+                                      field.onChange(value);
+                                      const maxValue = form.getValues(`labResults.${index}.normalMax`);
+                                      validateRange(index, value, maxValue);
+                                    }
+                                  }}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+
+                      <div className="col-span-2">
+                        <FormField
+                          control={form.control}
+                          name={`labResults.${index}.normalMax`}
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel className="text-sm font-medium">Zakres referencyjny MAX</FormLabel>
+                              <FormControl>
+                                <Input
+                                  type="text"
+                                  placeholder="np. 6.48 lub 6,48"
+                                  className="h-10"
+                                  value={field.value !== undefined ? field.value.toString() : ''}
+                                  onChange={(e) => {
+                                    field.onChange(e.target.value);
+                                  }}
+                                  onBlur={(e) => {
+                                    field.onBlur();
+                                    const inputValue = e.target.value.replace(',', '.');
+                                    if (inputValue === '') {
+                                      field.onChange(undefined);
+                                    } else {
+                                      const parsedValue = parseFloat(inputValue);
+                                      const value = isNaN(parsedValue) ? undefined : parsedValue;
+                                      field.onChange(value);
+                                      const minValue = form.getValues(`labResults.${index}.normalMin`);
+                                      validateRange(index, minValue, value);
+                                    }
+                                  }}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+
+                      <div className="col-span-1 flex items-end justify-center">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => remove(index)}
+                          className="h-10 w-10 p-0 text-red-500 hover:text-red-700 hover:bg-red-50"
+                        >
+                          <X className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+
+                  {fields.length === 0 && (
+                    <div className="text-center py-8 text-gray-500 bg-gray-50 rounded-lg border-2 border-dashed border-gray-200">
+                      <div className="text-base">Brak parametrów laboratoryjnych</div>
+                      <div className="text-sm mt-1">Kliknij "Dodaj parametr" aby dodać wyniki badań</div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div className="flex justify-end space-x-4 pt-6">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setOpen(false)}
+                >
+                  Anuluj
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={isLoading}
+                >
+                  {isLoading ? 'Dodawanie...' : 'Dodaj dokument'}
+                </Button>
+              </div>
+            </form>
+          </Form>
+        </div>
       </DialogContent>
     </Dialog>
   );
