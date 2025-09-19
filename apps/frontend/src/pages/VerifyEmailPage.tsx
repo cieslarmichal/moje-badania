@@ -181,18 +181,6 @@ export default function VerifyEmailPage() {
 
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
         <div className="max-w-md mx-auto">
-          <div className="text-center mb-8">
-            <Link
-              to="/"
-              className="inline-flex items-center gap-3"
-            >
-              <div className="h-10 w-10 bg-gradient-to-br from-teal-600 to-emerald-600 rounded-xl flex items-center justify-center">
-                <span className="text-white font-bold text-xl">M</span>
-              </div>
-              <h1 className="text-2xl font-bold text-slate-900">Moje Badania</h1>
-            </Link>
-          </div>
-
           <Card className="shadow-lg border-slate-200 bg-white">
             {(icon || title || description) && (
               <CardHeader className="text-center">

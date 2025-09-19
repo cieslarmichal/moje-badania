@@ -42,7 +42,7 @@ export const MedicalRecordsFilters: React.FC<MedicalRecordsFiltersProps> = ({
             placeholder="Wyszukaj po nazwie dokumentu..."
             value={searchTerm}
             onChange={(e) => onSearchChange(e.target.value)}
-            className="pl-10 pr-10 h-10 border-gray-200 focus:border-gray-400 focus:ring-1 focus:ring-gray-200 transition-all duration-200"
+            className="pl-10 pr-10 h-10 border-gray-200 focus:border-teal-500 focus:ring-1 focus:ring-teal-500/20 transition-all duration-200"
           />
           {searchTerm && (
             <Button
@@ -63,7 +63,7 @@ export const MedicalRecordsFilters: React.FC<MedicalRecordsFiltersProps> = ({
             value={selectedCategory}
             onValueChange={onCategoryChange}
           >
-            <SelectTrigger className="h-10 w-60 border-gray-200 focus:border-gray-400 focus:ring-1 focus:ring-gray-200 transition-all duration-200 cursor-pointer">
+            <SelectTrigger className="h-10 w-60 border-gray-200 focus:border-teal-500 focus:ring-1 focus:ring-teal-500/20 transition-all duration-200 cursor-pointer">
               <div className="flex items-center gap-2">
                 <Filter className="h-4 w-4 text-gray-500" />
                 <SelectValue placeholder="Wszystkie kategorie" />

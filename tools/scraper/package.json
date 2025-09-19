@@ -2,6 +2,7 @@
   "name": "scraper",
   "type": "module",
   "scripts": {
+    "seed": "npm run seed:categories && npm run seed:parameters",
     "seed:categories": "node --env-file=.env src/categories.ts",
     "seed:parameters": "node --env-file=.env src/labParameters.ts",
     "build": "tsc --build",

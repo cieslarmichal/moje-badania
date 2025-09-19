@@ -398,8 +398,9 @@ export async function medicalRoutes(
         userId: userId || undefined,
       });
 
-      // Set cache headers - cache for 6 hours
-      reply.header('Cache-Control', 'public, max-age=21600, s-maxage=21600');
+      if (!userId) {
+        reply.header('Cache-Control', 'public, max-age=21600, s-maxage=21600');
+      }
 
       return {
         data,
