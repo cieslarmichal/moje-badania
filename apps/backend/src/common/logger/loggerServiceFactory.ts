@@ -1,4 +1,4 @@
-import { pino } from 'pino';
+import { pino, stdSerializers } from 'pino';
 
 import { LoggerService } from './loggerService.ts';
 import { type LogLevel } from './logLevel.ts';
@@ -9,7 +9,7 @@ interface LoggerServiceConfig {
 
 export class LoggerServiceFactory {
   public static create(config: LoggerServiceConfig): LoggerService {
-    const { req, res, err } = pino.stdSerializers;
+    const { req, res, err } = stdSerializers;
 
     const logger = pino({
       level: config.logLevel,

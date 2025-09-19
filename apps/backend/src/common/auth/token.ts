@@ -4,5 +4,3 @@ export interface TokenPayload {
   readonly iat?: number; // issued at
   readonly exp?: number; // expiration time
 }
-
-export type TokenType = 'access' | 'refresh' | 'accountVerification' | 'resetPassword';

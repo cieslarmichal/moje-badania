@@ -3,7 +3,7 @@ import { CryptoService } from '../../../../common/crypto/cryptoService.ts';
 import { UnauthorizedAccessError } from '../../../../common/errors/unathorizedAccessError.ts';
 import type { LoggerService } from '../../../../common/logger/loggerService.ts';
 import type { Config } from '../../../../core/config.ts';
-import type { RefreshTokenRepository } from '../../domain/repositories/refreshTokenRepository.ts';
+import type { BlacklistTokenRepository } from '../../domain/repositories/blacklistTokenRepository.ts';
 import type { UserRepository } from '../../domain/repositories/userRepository.ts';
 
 interface RefreshTokenData {
@@ -17,31 +17,33 @@ interface RefreshTokenResult {
 
 export class RefreshTokenAction {
   private readonly userRepository: UserRepository;
-  private readonly refreshTokenRepository: RefreshTokenRepository;
+  private readonly blacklistTokenRepository: BlacklistTokenRepository;
   private readonly config: Config;
   private readonly loggerService: LoggerService;
   private readonly tokenService: TokenService;
 
   public constructor(
     userRepository: UserRepository,
-    refreshTokenRepository: RefreshTokenRepository,
+    blacklistTokenRepository: BlacklistTokenRepository,
     config: Config,
     loggerService: LoggerService,
     tokenService: TokenService,
   ) {
     this.userRepository = userRepository;
-    this.refreshTokenRepository = refreshTokenRepository;
+    this.blacklistTokenRepository = blacklistTokenRepository;
     this.config = config;
     this.loggerService = loggerService;
     this.tokenService = tokenService;
   }
 
   public async execute(data: RefreshTokenData): Promise<RefreshTokenResult> {
-    const tokenPayload = this.tokenService.verifyRefreshToken(data.refreshToken);
+    const { refreshToken } = data;
 
-    const refreshTokenHash = CryptoService.hashData(data.refreshToken);
+    const tokenPayload = this.tokenService.verifyRefreshToken(refreshToken);
 
-    const isBlacklisted = await this.refreshTokenRepository.isTokenBlacklisted(refreshTokenHash);
+    const tokenHash = CryptoService.hashData(refreshToken);
+
+    const isBlacklisted = await this.blacklistTokenRepository.isTokenBlacklisted(tokenHash);
 
     if (isBlacklisted) {
       throw new UnauthorizedAccessError({
@@ -62,15 +64,15 @@ export class RefreshTokenAction {
       tokenPayload.exp ? tokenPayload.exp * 1000 : Date.now() + this.config.token.refresh.expiresIn * 1000,
     );
 
-    await this.refreshTokenRepository.blacklistToken({
+    await this.blacklistTokenRepository.createBlacklistToken({
       userId: user.id,
-      tokenHash: refreshTokenHash,
+      tokenHash,
       expiresAt,
     });
 
     const newPayload = { userId: user.id, email: user.email };
-    const accessToken = this.tokenService.generateAccessToken(newPayload);
-    const refreshToken = this.tokenService.generateRefreshToken(newPayload);
+    const newAccessToken = this.tokenService.generateAccessToken(newPayload);
+    const newRefreshToken = this.tokenService.generateRefreshToken(newPayload);
 
     this.loggerService.info({
       message: 'Tokens refreshed successfully.',
@@ -79,8 +81,8 @@ export class RefreshTokenAction {
     });
 
     return {
-      accessToken,
-      refreshToken,
+      accessToken: newAccessToken,
+      refreshToken: newRefreshToken,
     };
   }
 }

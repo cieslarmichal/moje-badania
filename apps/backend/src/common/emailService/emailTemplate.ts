@@ -2,17 +2,22 @@ import type { Config } from '../../core/config.ts';
 
 export type EmailTemplateName = keyof Config['resend']['emails'];
 
-export interface VerifyAccountEmailTemplateData {
+interface VerifyAccountEmailTemplateData {
   readonly verificationLink: string;
 }
 
-export interface ResetPasswordEmailTemplateData {
+interface ResetPasswordEmailTemplateData {
   readonly resetLink: string;
 }
 
-export type EmailTemplateData = VerifyAccountEmailTemplateData | ResetPasswordEmailTemplateData;
-
-export interface EmailTemplate {
-  readonly name: EmailTemplateName;
-  readonly data: EmailTemplateData;
+interface EmailTemplateDataMap extends Record<EmailTemplateName, unknown> {
+  readonly verifyAccount: VerifyAccountEmailTemplateData;
+  readonly resetPassword: ResetPasswordEmailTemplateData;
 }
+
+export type EmailTemplate = {
+  [K in keyof EmailTemplateDataMap]: {
+    readonly name: K;
+    readonly data: EmailTemplateDataMap[K];
+  };
+}[keyof EmailTemplateDataMap];

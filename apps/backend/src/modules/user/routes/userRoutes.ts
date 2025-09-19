@@ -22,8 +22,8 @@ import { UpdateUserAction } from '../application/actions/updateUserAction.ts';
 import { VerifyAccountAction } from '../application/actions/verifyAccountAction.ts';
 import { PasswordService } from '../application/services/passwordService.ts';
 import type { Sex, User } from '../domain/types/user.ts';
+import { BlacklistTokenRepositoryImpl } from '../infrastructure/repositories/blacklistTokenRepositoryImpl.ts';
 import { EmailRepositoryImpl } from '../infrastructure/repositories/emailRepositoryImpl.ts';
-import { RefreshTokenRepositoryImpl } from '../infrastructure/repositories/refreshTokenRepositoryImpl.ts';
 import { UserRepositoryImpl } from '../infrastructure/repositories/userRepositoryImpl.ts';
 
 const userSchema = Type.Object({
@@ -80,7 +80,7 @@ export async function userRoutes(
 
   const userRepository = new UserRepositoryImpl(database);
   const emailRepository = new EmailRepositoryImpl(database);
-  const refreshTokenRepository = new RefreshTokenRepositoryImpl(database);
+  const blacklistTokenRepository = new BlacklistTokenRepositoryImpl(database);
   const passwordService = new PasswordService(config);
 
   const createUserAction = new CreateUserAction(
@@ -104,12 +104,12 @@ export async function userRoutes(
   const loginUserAction = new LoginUserAction(userRepository, loggerService, tokenService, passwordService);
   const refreshTokenAction = new RefreshTokenAction(
     userRepository,
-    refreshTokenRepository,
+    blacklistTokenRepository,
     config,
     loggerService,
     tokenService,
   );
-  const logoutUserAction = new LogoutUserAction(refreshTokenRepository, config, tokenService);
+  const logoutUserAction = new LogoutUserAction(blacklistTokenRepository, config, tokenService);
   const resetPasswordAction = new ResetPasswordAction(
     userRepository,
     emailRepository,
@@ -123,6 +123,8 @@ export async function userRoutes(
     loggerService,
     tokenService,
     passwordService,
+    blacklistTokenRepository,
+    config,
   );
   const verifyAccountAction = new VerifyAccountAction(userRepository, loggerService, tokenService);
 
@@ -361,7 +363,7 @@ export async function userRoutes(
         email: Type.String({ format: 'email' }),
       }),
       response: {
-        200: Type.Null(),
+        204: Type.Null(),
       },
     },
     handler: async (request, reply) => {
@@ -369,7 +371,7 @@ export async function userRoutes(
 
       await resendVerificationEmailAction.execute({ email });
 
-      return reply.status(200).send();
+      return reply.status(204).send();
     },
   });
 }

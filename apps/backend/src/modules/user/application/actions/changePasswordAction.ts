@@ -25,7 +25,7 @@ export class ChangePasswordAction {
     const { userId, currentPassword, newPassword } = changePasswordData;
 
     this.loggerService.debug({
-      message: 'Starting password change with current password verification...',
+      message: 'Starting password change with current password...',
       userId,
     });
 
@@ -62,7 +62,7 @@ export class ChangePasswordAction {
     await this.userRepository.update(user.id, { password: hashedPassword });
 
     this.loggerService.info({
-      message: 'Password changed successfully with current password verification.',
+      message: 'Password changed successfully with current password.',
       userId: user.id,
       email: user.email,
     });

@@ -1,19 +1,19 @@
 import type { LoggerService } from '../../../../common/logger/loggerService.ts';
-import type { RefreshTokenRepository } from '../../domain/repositories/refreshTokenRepository.ts';
+import type { BlacklistTokenRepository } from '../../domain/repositories/blacklistTokenRepository.ts';
 
 export class TokenCleanupService {
-  private readonly refreshTokenRepository: RefreshTokenRepository;
+  private readonly blacklistTokenRepository: BlacklistTokenRepository;
   private readonly loggerService: LoggerService;
   private readonly intervalMs: number;
   // Default: 24 hours
   private intervalId?: NodeJS.Timeout | undefined;
 
   public constructor(
-    refreshTokenRepository: RefreshTokenRepository,
+    blacklistTokenRepository: BlacklistTokenRepository,
     loggerService: LoggerService,
     intervalMs: number = 24 * 60 * 60 * 1000,
   ) {
-    this.refreshTokenRepository = refreshTokenRepository;
+    this.blacklistTokenRepository = blacklistTokenRepository;
     this.loggerService = loggerService;
     this.intervalMs = intervalMs;
   }
@@ -45,7 +45,7 @@ export class TokenCleanupService {
 
   private async cleanup(): Promise<void> {
     try {
-      await this.refreshTokenRepository.deleteExpiredBlacklistedTokens();
+      await this.blacklistTokenRepository.deleteExpiredBlacklistedTokens();
       this.loggerService.debug({ message: 'Expired blacklisted tokens cleaned up' });
     } catch (error) {
       this.loggerService.error({ message: 'Error during cleanup blacklisted tokens', error });

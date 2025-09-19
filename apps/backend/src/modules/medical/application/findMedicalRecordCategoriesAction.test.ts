@@ -6,10 +6,7 @@ import { Database } from '../../../infrastructure/database/database.ts';
 import { medicalRecordCategories } from '../../../infrastructure/database/schema.ts';
 import { MedicalRecordCategoryRepositoryImpl } from '../infrastructure/repositories/medicalRecordCategoryRepositoryImpl.ts';
 
-import {
-  FindMedicalRecordCategoriesAction,
-  type FindMedicalRecordCategoriesActionPayload,
-} from './findMedicalRecordCategoriesAction.ts';
+import { FindMedicalRecordCategoriesAction } from './findMedicalRecordCategoriesAction.ts';
 
 describe('FindMedicalRecordCategoriesAction', () => {
   let database: Database;
@@ -39,12 +36,10 @@ describe('FindMedicalRecordCategoriesAction', () => {
     await medicalRecordCategoryRepository.create(Generator.medicalRecordCategoryData({ name: 'Badania obrazowe' }));
     await medicalRecordCategoryRepository.create(Generator.medicalRecordCategoryData({ name: 'Konsultacje' }));
 
-    const payload: FindMedicalRecordCategoriesActionPayload = {
+    const { data, total } = await action.execute({
       page: 1,
       pageSize: 10,
-    };
-
-    const { data, total } = await action.execute(payload);
+    });
 
     expect(data).toHaveLength(3);
     expect(total).toBe(3);
@@ -54,12 +49,10 @@ describe('FindMedicalRecordCategoriesAction', () => {
   });
 
   it('returns empty result when no categories exist', async () => {
-    const payload: FindMedicalRecordCategoriesActionPayload = {
+    const { data, total } = await action.execute({
       page: 1,
       pageSize: 10,
-    };
-
-    const { data, total } = await action.execute(payload);
+    });
 
     expect(data).toHaveLength(0);
     expect(total).toBe(0);
@@ -72,12 +65,10 @@ describe('FindMedicalRecordCategoriesAction', () => {
       );
     }
 
-    const payload: FindMedicalRecordCategoriesActionPayload = {
+    const { data, total } = await action.execute({
       page: 2,
       pageSize: 2,
-    };
-
-    const { data, total } = await action.execute(payload);
+    });
 
     expect(data).toHaveLength(2);
     expect(total).toBe(5);
@@ -90,12 +81,10 @@ describe('FindMedicalRecordCategoriesAction', () => {
       }),
     );
 
-    const payload: FindMedicalRecordCategoriesActionPayload = {
+    const { data } = await action.execute({
       page: 1,
       pageSize: 10,
-    };
-
-    const { data } = await action.execute(payload);
+    });
 
     expect(data).toHaveLength(1);
     expect(data[0]).toEqual(
@@ -113,12 +102,10 @@ describe('FindMedicalRecordCategoriesAction', () => {
     await medicalRecordCategoryRepository.create(Generator.medicalRecordCategoryData({ name: 'Alfa', priority: 1 }));
     await medicalRecordCategoryRepository.create(Generator.medicalRecordCategoryData({ name: 'Beta', priority: 3 }));
 
-    const payload: FindMedicalRecordCategoriesActionPayload = {
+    const { data } = await action.execute({
       page: 1,
       pageSize: 10,
-    };
-
-    const { data } = await action.execute(payload);
+    });
 
     expect(data).toHaveLength(3);
     expect(data.map((category) => category.name)).toEqual(['Alfa', 'Zetka', 'Beta']);

@@ -13,7 +13,7 @@ import { users, medicalFiles } from '../../../infrastructure/database/schema.ts'
 import { UserRepositoryImpl } from '../../user/infrastructure/repositories/userRepositoryImpl.ts';
 import { MedicalFileRepositoryImpl } from '../infrastructure/repositories/medicalFileRepositoryImpl.ts';
 
-import { UploadMedicalFileAction, type UploadMedicalFileActionPayload } from './uploadMedicalFileAction.ts';
+import { UploadMedicalFileAction } from './uploadMedicalFileAction.ts';
 
 describe('UploadMedicalFileAction', () => {
   let s3Service: S3Service;
@@ -66,13 +66,11 @@ describe('UploadMedicalFileAction', () => {
 
       const user = await userRepository.create(userData);
 
-      const payload: UploadMedicalFileActionPayload = {
+      const result = await action.execute({
         userId: user.id,
         filePath: sampleFilePath,
         contentType: 'image/jpeg',
-      };
-
-      const result = await action.execute(payload);
+      });
 
       const fileExists = await s3Service.fileExists(user.id, result.fileId);
       expect(fileExists).toBe(true);
@@ -88,13 +86,13 @@ describe('UploadMedicalFileAction', () => {
     it('throws ResourceNotFoundError when user does not exist', async () => {
       const nonExistentUserId = Generator.uuid();
 
-      const payload: UploadMedicalFileActionPayload = {
-        userId: nonExistentUserId,
-        filePath: sampleFilePath,
-        contentType: 'image/jpeg',
-      };
-
-      await expect(action.execute(payload)).rejects.toThrow(ResourceNotFoundError);
+      await expect(
+        action.execute({
+          userId: nonExistentUserId,
+          filePath: sampleFilePath,
+          contentType: 'image/jpeg',
+        }),
+      ).rejects.toThrow(ResourceNotFoundError);
     });
   });
 });

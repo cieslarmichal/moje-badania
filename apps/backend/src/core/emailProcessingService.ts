@@ -1,5 +1,4 @@
 import type { EmailService } from '../common/emailService/emailService.ts';
-import type { EmailTemplateData } from '../common/emailService/emailTemplate.ts';
 import { BaseError } from '../common/errors/baseError.ts';
 import type { LoggerService } from '../common/logger/loggerService.ts';
 import type { EmailRepository } from '../modules/user/domain/repositories/emailRepository.ts';
@@ -99,7 +98,7 @@ export class EmailProcessingService {
     }
 
     try {
-      const emailData = JSON.parse(email.payload) as EmailTemplateData;
+      const emailData = JSON.parse(email.payload);
 
       this.loggerService.debug({
         message: 'Sending email',

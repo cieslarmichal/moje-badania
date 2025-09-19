@@ -1,5 +1,5 @@
 import type { TokenService } from '../../../../common/auth/tokenService.ts';
-import type { ResetPasswordEmailTemplateData } from '../../../../common/emailService/emailTemplate.ts';
+import type { EmailTemplate } from '../../../../common/emailService/emailTemplate.ts';
 import type { LoggerService } from '../../../../common/logger/loggerService.ts';
 import type { Config } from '../../../../core/config.ts';
 import type { EmailRepository } from '../../domain/repositories/emailRepository.ts';
@@ -65,12 +65,15 @@ export class ResetPasswordAction {
 
     const resetLink = `${this.config.frontendUrl}/reset-password?token=${resetPasswordToken}`;
 
-    const emailPayload: ResetPasswordEmailTemplateData = { resetLink };
+    const emailTemplate: EmailTemplate = {
+      name: 'resetPassword',
+      data: { resetLink },
+    };
 
     await this.emailRepository.create({
       recipient: user.email,
-      templateName: 'resetPassword',
-      payload: JSON.stringify(emailPayload),
+      templateName: emailTemplate.name,
+      payload: JSON.stringify(emailTemplate.data),
     });
 
     this.loggerService.info({

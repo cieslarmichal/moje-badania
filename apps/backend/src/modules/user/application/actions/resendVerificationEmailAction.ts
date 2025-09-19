@@ -1,5 +1,5 @@
 import type { TokenService } from '../../../../common/auth/tokenService.ts';
-import type { VerifyAccountEmailTemplateData } from '../../../../common/emailService/emailTemplate.ts';
+import type { EmailTemplate } from '../../../../common/emailService/emailTemplate.ts';
 import type { LoggerService } from '../../../../common/logger/loggerService.ts';
 import type { Config } from '../../../../core/config.ts';
 import type { EmailRepository } from '../../domain/repositories/emailRepository.ts';
@@ -56,12 +56,15 @@ export class ResendVerificationEmailAction {
 
     const verificationLink = `${this.config.frontendUrl}/verify-account?token=${verificationToken}`;
 
-    const emailPayload: VerifyAccountEmailTemplateData = { verificationLink };
+    const emailTemplate: EmailTemplate = {
+      name: 'verifyAccount',
+      data: { verificationLink },
+    };
 
     await this.emailRepository.create({
       recipient: existingUser.email,
-      templateName: 'verifyAccount',
-      payload: JSON.stringify(emailPayload),
+      templateName: emailTemplate.name,
+      payload: JSON.stringify(emailTemplate.data),
     });
 
     this.loggerService.info({

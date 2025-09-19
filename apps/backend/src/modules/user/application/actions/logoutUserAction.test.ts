@@ -6,8 +6,8 @@ import { CryptoService } from '../../../../common/crypto/cryptoService.ts';
 import type { LoggerService } from '../../../../common/logger/loggerService.ts';
 import { createConfig, type Config } from '../../../../core/config.ts';
 import { Database } from '../../../../infrastructure/database/database.ts';
-import { blacklistedRefreshTokens, users } from '../../../../infrastructure/database/schema.ts';
-import { RefreshTokenRepositoryImpl } from '../../infrastructure/repositories/refreshTokenRepositoryImpl.ts';
+import { blacklistedTokens, users } from '../../../../infrastructure/database/schema.ts';
+import { BlacklistTokenRepositoryImpl } from '../../infrastructure/repositories/blacklistTokenRepositoryImpl.ts';
 import { UserRepositoryImpl } from '../../infrastructure/repositories/userRepositoryImpl.ts';
 import { PasswordService } from '../services/passwordService.ts';
 
@@ -17,7 +17,7 @@ import { LogoutUserAction } from './logoutUserAction.ts';
 describe('LogoutUserAction', () => {
   let database: Database;
   let userRepository: UserRepositoryImpl;
-  let refreshTokenRepository: RefreshTokenRepositoryImpl;
+  let blacklistTokenRepository: BlacklistTokenRepositoryImpl;
   let loginUserAction: LoginUserAction;
   let logoutUserAction: LogoutUserAction;
   let loggerService: LoggerService;
@@ -29,7 +29,7 @@ describe('LogoutUserAction', () => {
     config = createConfig();
     database = new Database({ url: config.database.url });
     userRepository = new UserRepositoryImpl(database);
-    refreshTokenRepository = new RefreshTokenRepositoryImpl(database);
+    blacklistTokenRepository = new BlacklistTokenRepositoryImpl(database);
     tokenService = new TokenService(config);
     passwordService = new PasswordService(config);
 
@@ -41,13 +41,13 @@ describe('LogoutUserAction', () => {
     } as unknown as LoggerService;
 
     loginUserAction = new LoginUserAction(userRepository, loggerService, tokenService, passwordService);
-    logoutUserAction = new LogoutUserAction(refreshTokenRepository, config, tokenService);
+    logoutUserAction = new LogoutUserAction(blacklistTokenRepository, config, tokenService);
 
-    await database.db.delete(blacklistedRefreshTokens);
+    await database.db.delete(blacklistedTokens);
     await database.db.delete(users);
   });
   afterEach(async () => {
-    await database.db.delete(blacklistedRefreshTokens);
+    await database.db.delete(blacklistedTokens);
     await database.db.delete(users);
     await database.close();
   });
@@ -70,7 +70,7 @@ describe('LogoutUserAction', () => {
       await logoutUserAction.execute({ refreshToken: loginResult.refreshToken });
 
       const tokenHash = CryptoService.hashData(loginResult.refreshToken);
-      const isBlacklisted = await refreshTokenRepository.isTokenBlacklisted(tokenHash);
+      const isBlacklisted = await blacklistTokenRepository.isTokenBlacklisted(tokenHash);
 
       expect(isBlacklisted).toBe(true);
     });

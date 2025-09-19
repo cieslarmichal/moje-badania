@@ -11,7 +11,7 @@ export const users = pgTable('users', {
   createdAt: timestamp('created_at').notNull().defaultNow(),
 });
 
-export const blacklistedRefreshTokens = pgTable('blacklisted_refresh_tokens', {
+export const blacklistedTokens = pgTable('blacklisted_tokens', {
   id: uuid('id').primaryKey(),
   userId: uuid('user_id')
     .notNull()

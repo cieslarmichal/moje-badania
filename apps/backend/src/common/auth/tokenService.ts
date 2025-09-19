@@ -3,7 +3,9 @@ import jwt from 'jsonwebtoken';
 import type { Config } from '../../core/config.ts';
 import { UnauthorizedAccessError } from '../errors/unathorizedAccessError.ts';
 
-import type { TokenPayload, TokenType } from './token.ts';
+import type { TokenPayload } from './token.ts';
+
+type TokenType = 'access' | 'refresh' | 'accountVerification' | 'resetPassword';
 
 export class TokenService {
   private readonly config: Config;

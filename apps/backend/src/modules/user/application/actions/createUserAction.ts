@@ -1,5 +1,5 @@
 import type { TokenService } from '../../../../common/auth/tokenService.ts';
-import type { VerifyAccountEmailTemplateData } from '../../../../common/emailService/emailTemplate.ts';
+import type { EmailTemplate } from '../../../../common/emailService/emailTemplate.ts';
 import { ResourceAlreadyExistsError } from '../../../../common/errors/resourceAlreadyExistsError.ts';
 import type { LoggerService } from '../../../../common/logger/loggerService.ts';
 import type { Config } from '../../../../core/config.ts';
@@ -77,12 +77,15 @@ export class CreateUserAction {
 
     const verificationLink = `${this.config.frontendUrl}/verify-account?token=${verificationToken}`;
 
-    const emailPayload: VerifyAccountEmailTemplateData = { verificationLink };
+    const emailTemplate: EmailTemplate = {
+      name: 'verifyAccount',
+      data: { verificationLink },
+    };
 
     await this.emailRepository.create({
       recipient: user.email,
-      templateName: 'verifyAccount',
-      payload: JSON.stringify(emailPayload),
+      templateName: emailTemplate.name,
+      payload: JSON.stringify(emailTemplate.data),
     });
 
     this.loggerService.info({

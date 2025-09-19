@@ -5,10 +5,12 @@ import { TokenService } from '../../../../common/auth/tokenService.ts';
 import { ResourceNotFoundError } from '../../../../common/errors/resourceNotFoundError.ts';
 import { UnauthorizedAccessError } from '../../../../common/errors/unathorizedAccessError.ts';
 import type { LoggerService } from '../../../../common/logger/loggerService.ts';
-import { createConfig } from '../../../../core/config.ts';
+import { createConfig, type Config } from '../../../../core/config.ts';
 import { Database } from '../../../../infrastructure/database/database.ts';
-import { users } from '../../../../infrastructure/database/schema.ts';
+import { blacklistedTokens, users } from '../../../../infrastructure/database/schema.ts';
+import type { BlacklistTokenRepository } from '../../domain/repositories/blacklistTokenRepository.ts';
 import type { User } from '../../domain/types/user.ts';
+import { BlacklistTokenRepositoryImpl } from '../../infrastructure/repositories/blacklistTokenRepositoryImpl.ts';
 import { UserRepositoryImpl } from '../../infrastructure/repositories/userRepositoryImpl.ts';
 import { PasswordService } from '../services/passwordService.ts';
 
@@ -21,13 +23,16 @@ describe('ChangePasswordByTokenAction', () => {
   let loggerService: LoggerService;
   let tokenService: TokenService;
   let passwordService: PasswordService;
+  let blacklistTokenRepository: BlacklistTokenRepository;
+  let config: Config;
 
   beforeEach(async () => {
-    const config = createConfig();
+    config = createConfig();
     database = new Database({ url: config.database.url });
     userRepository = new UserRepositoryImpl(database);
     tokenService = new TokenService(config);
     passwordService = new PasswordService(config);
+    blacklistTokenRepository = new BlacklistTokenRepositoryImpl(database);
 
     loggerService = {
       debug: () => {},
@@ -41,13 +46,17 @@ describe('ChangePasswordByTokenAction', () => {
       loggerService,
       tokenService,
       passwordService,
+      blacklistTokenRepository,
+      config,
     );
 
     await database.db.delete(users);
+    await database.db.delete(blacklistedTokens);
   });
 
   afterEach(async () => {
     await database.db.delete(users);
+    await database.db.delete(blacklistedTokens);
   });
 
   it('should change password when valid token is provided', async () => {
@@ -84,10 +93,9 @@ describe('ChangePasswordByTokenAction', () => {
   });
 
   it('should throw ResourceNotFoundError when user does not exist', async () => {
-    const userData = Generator.userData();
     const resetPasswordToken = tokenService.generateResetPasswordToken({
-      userId: Generator.uuid(), // Non-existent user ID
-      email: userData.email,
+      userId: Generator.uuid(),
+      email: Generator.email(),
     });
 
     const newPassword = 'NewPassword123!';

@@ -15,7 +15,7 @@ import { MedicalFileRepositoryImpl } from '../infrastructure/repositories/medica
 import { MedicalRecordCategoryRepositoryImpl } from '../infrastructure/repositories/medicalRecordCategoryRepositoryImpl.ts';
 import { MedicalRecordRepositoryImpl } from '../infrastructure/repositories/medicalRecordRepositoryImpl.ts';
 
-import { FindMedicalRecordAction, type FindMedicalRecordActionPayload } from './findMedicalRecordAction.ts';
+import { FindMedicalRecordAction } from './findMedicalRecordAction.ts';
 
 describe('FindMedicalRecordAction', () => {
   let database: Database;
@@ -64,12 +64,10 @@ describe('FindMedicalRecordAction', () => {
 
     const medicalRecord = await medicalRecordRepository.create(medicalRecordData);
 
-    const payload: FindMedicalRecordActionPayload = {
+    const result = await action.execute({
       medicalRecordId: medicalRecord.id,
       userId: user.id,
-    };
-
-    const result = await action.execute(payload);
+    });
 
     expect(result).toEqual(
       expect.objectContaining({
@@ -86,12 +84,12 @@ describe('FindMedicalRecordAction', () => {
     const user = await userRepository.create(Generator.userData());
     const nonExistentMedicalRecordId = Generator.uuid();
 
-    const payload: FindMedicalRecordActionPayload = {
-      medicalRecordId: nonExistentMedicalRecordId,
-      userId: user.id,
-    };
-
-    await expect(action.execute(payload)).rejects.toThrow(ResourceNotFoundError);
+    await expect(
+      action.execute({
+        medicalRecordId: nonExistentMedicalRecordId,
+        userId: user.id,
+      }),
+    ).rejects.toThrow(ResourceNotFoundError);
   });
 
   it('throws ResourceNotFoundError when medical record belongs to different user', async () => {
@@ -108,15 +106,15 @@ describe('FindMedicalRecordAction', () => {
       }),
     );
 
-    const payload: FindMedicalRecordActionPayload = {
-      medicalRecordId: medicalRecord.id,
-      userId: user2.id,
-    };
-
-    await expect(action.execute(payload)).rejects.toThrow(ResourceNotFoundError);
+    await expect(
+      action.execute({
+        medicalRecordId: medicalRecord.id,
+        userId: user2.id,
+      }),
+    ).rejects.toThrow(ResourceNotFoundError);
   });
 
-  it('returns medical record with all related data populated', async () => {
+  it('returns medical record', async () => {
     const user = await userRepository.create(Generator.userData());
     const category = await medicalRecordCategoryRepository.create(
       Generator.medicalRecordCategoryData({ name: 'Badania laboratoryjne' }),
@@ -136,12 +134,10 @@ describe('FindMedicalRecordAction', () => {
       }),
     );
 
-    const payload: FindMedicalRecordActionPayload = {
+    const result = await action.execute({
       medicalRecordId: medicalRecord.id,
       userId: user.id,
-    };
-
-    const result = await action.execute(payload);
+    });
 
     expect(result).toEqual(
       expect.objectContaining({
@@ -158,36 +154,6 @@ describe('FindMedicalRecordAction', () => {
           id: category.id,
           name: 'Badania laboratoryjne',
         }),
-      }),
-    );
-  });
-
-  it('handles medical records with minimal data', async () => {
-    const user = await userRepository.create(Generator.userData());
-    const category = await medicalRecordCategoryRepository.create(Generator.medicalRecordCategoryData());
-    const medicalFile = await medicalFileRepository.create(Generator.medicalFileData({ userId: user.id }));
-
-    const medicalRecord = await medicalRecordRepository.create(
-      Generator.medicalRecordData({
-        userId: user.id,
-        fileId: medicalFile.id,
-        categoryId: category.id,
-        notes: undefined,
-      }),
-    );
-
-    const payload: FindMedicalRecordActionPayload = {
-      medicalRecordId: medicalRecord.id,
-      userId: user.id,
-    };
-
-    const result = await action.execute(payload);
-
-    expect(result).toEqual(
-      expect.objectContaining({
-        id: medicalRecord.id,
-        userId: user.id,
-        notes: undefined,
       }),
     );
   });

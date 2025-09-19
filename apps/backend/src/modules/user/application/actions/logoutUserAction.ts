@@ -2,19 +2,19 @@ import type { TokenPayload } from '../../../../common/auth/token.ts';
 import type { TokenService } from '../../../../common/auth/tokenService.ts';
 import { CryptoService } from '../../../../common/crypto/cryptoService.ts';
 import type { Config } from '../../../../core/config.ts';
-import type { RefreshTokenRepository } from '../../domain/repositories/refreshTokenRepository.ts';
+import type { BlacklistTokenRepository } from '../../domain/repositories/blacklistTokenRepository.ts';
 
 interface LogoutData {
   readonly refreshToken: string | undefined;
 }
 
 export class LogoutUserAction {
-  private readonly refreshTokenRepository: RefreshTokenRepository;
+  private readonly blacklistTokenRepository: BlacklistTokenRepository;
   private readonly config: Config;
   private readonly tokenService: TokenService;
 
-  public constructor(refreshTokenRepository: RefreshTokenRepository, config: Config, tokenService: TokenService) {
-    this.refreshTokenRepository = refreshTokenRepository;
+  public constructor(blacklistTokenRepository: BlacklistTokenRepository, config: Config, tokenService: TokenService) {
+    this.blacklistTokenRepository = blacklistTokenRepository;
     this.config = config;
     this.tokenService = tokenService;
   }
@@ -37,7 +37,7 @@ export class LogoutUserAction {
       tokenPayload.exp ? tokenPayload.exp * 1000 : Date.now() + this.config.token.refresh.expiresIn * 1000,
     );
 
-    await this.refreshTokenRepository.blacklistToken({
+    await this.blacklistTokenRepository.createBlacklistToken({
       userId: tokenPayload.userId,
       tokenHash: refreshTokenHash,
       expiresAt,

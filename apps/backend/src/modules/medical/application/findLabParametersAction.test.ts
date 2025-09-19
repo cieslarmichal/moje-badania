@@ -18,7 +18,7 @@ import { MedicalFileRepositoryImpl } from '../infrastructure/repositories/medica
 import { MedicalRecordCategoryRepositoryImpl } from '../infrastructure/repositories/medicalRecordCategoryRepositoryImpl.ts';
 import { MedicalRecordRepositoryImpl } from '../infrastructure/repositories/medicalRecordRepositoryImpl.ts';
 
-import { FindLabParametersAction, type FindLabParametersActionPayload } from './findLabParametersAction.ts';
+import { FindLabParametersAction } from './findLabParametersAction.ts';
 
 describe('FindLabParametersAction', () => {
   let database: Database;
@@ -66,12 +66,10 @@ describe('FindLabParametersAction', () => {
     await labParameterRepository.create(Generator.labParameterData({ name: 'Hemoglobina' }));
     await labParameterRepository.create(Generator.labParameterData({ name: 'Cholesterol' }));
 
-    const payload: FindLabParametersActionPayload = {
+    const { data, total } = await action.execute({
       page: 1,
       pageSize: 10,
-    };
-
-    const { data, total } = await action.execute(payload);
+    });
 
     expect(data).toHaveLength(3);
     expect(total).toBe(3);
@@ -129,25 +127,21 @@ describe('FindLabParametersAction', () => {
       }),
     );
 
-    const payload1: FindLabParametersActionPayload = {
+    const { data: data1, total: total1 } = await action.execute({
       userId: user1.id,
       page: 1,
       pageSize: 10,
-    };
-
-    const { data: data1, total: total1 } = await action.execute(payload1);
+    });
 
     expect(data1).toHaveLength(2);
     expect(total1).toBe(2);
     expect(data1.map((param) => param.name)).toEqual(expect.arrayContaining(['Glukoza', 'Hemoglobina']));
 
-    const payload2: FindLabParametersActionPayload = {
+    const { data: data2, total: total2 } = await action.execute({
       userId: user2.id,
       page: 1,
       pageSize: 10,
-    };
-
-    const { data: data2, total: total2 } = await action.execute(payload2);
+    });
 
     expect(data2).toHaveLength(1);
     expect(total2).toBe(1);
@@ -160,13 +154,11 @@ describe('FindLabParametersAction', () => {
     await labParameterRepository.create(Generator.labParameterData({ name: 'Glukoza' }));
     await labParameterRepository.create(Generator.labParameterData({ name: 'Hemoglobina' }));
 
-    const payload: FindLabParametersActionPayload = {
+    const { data, total } = await action.execute({
       userId: user.id,
       page: 1,
       pageSize: 10,
-    };
-
-    const { data, total } = await action.execute(payload);
+    });
 
     expect(data).toHaveLength(0);
     expect(total).toBe(0);
@@ -177,13 +169,11 @@ describe('FindLabParametersAction', () => {
     await labParameterRepository.create(Generator.labParameterData({ name: 'Hemoglobina' }));
     await labParameterRepository.create(Generator.labParameterData({ name: 'Cholesterol' }));
 
-    const payload: FindLabParametersActionPayload = {
+    const { data, total } = await action.execute({
       name: 'glu',
       page: 1,
       pageSize: 10,
-    };
-
-    const { data, total } = await action.execute(payload);
+    });
 
     expect(data).toHaveLength(1);
     expect(total).toBe(1);
@@ -232,14 +222,12 @@ describe('FindLabParametersAction', () => {
       }),
     );
 
-    const payload: FindLabParametersActionPayload = {
+    const { data, total } = await action.execute({
       userId: user.id,
       name: 'glik',
       page: 1,
       pageSize: 10,
-    };
-
-    const { data, total } = await action.execute(payload);
+    });
 
     expect(data).toHaveLength(1);
     expect(total).toBe(1);
@@ -251,12 +239,10 @@ describe('FindLabParametersAction', () => {
       await labParameterRepository.create(Generator.labParameterData({ name: `Parametr ${i.toString()}` }));
     }
 
-    const payload: FindLabParametersActionPayload = {
+    const { data, total } = await action.execute({
       page: 2,
       pageSize: 2,
-    };
-
-    const { data, total } = await action.execute(payload);
+    });
 
     expect(data).toHaveLength(2);
     expect(total).toBe(5);

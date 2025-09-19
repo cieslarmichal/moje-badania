@@ -7,8 +7,8 @@ import { UnauthorizedAccessError } from '../../../../common/errors/unathorizedAc
 import type { LoggerService } from '../../../../common/logger/loggerService.ts';
 import { createConfig, type Config } from '../../../../core/config.ts';
 import { Database } from '../../../../infrastructure/database/database.ts';
-import { blacklistedRefreshTokens, users } from '../../../../infrastructure/database/schema.ts';
-import { RefreshTokenRepositoryImpl } from '../../infrastructure/repositories/refreshTokenRepositoryImpl.ts';
+import { blacklistedTokens, users } from '../../../../infrastructure/database/schema.ts';
+import { BlacklistTokenRepositoryImpl } from '../../infrastructure/repositories/blacklistTokenRepositoryImpl.ts';
 import { UserRepositoryImpl } from '../../infrastructure/repositories/userRepositoryImpl.ts';
 import { PasswordService } from '../services/passwordService.ts';
 
@@ -18,7 +18,7 @@ import { RefreshTokenAction } from './refreshTokenAction.ts';
 describe('RefreshTokenAction', () => {
   let database: Database;
   let userRepository: UserRepositoryImpl;
-  let refreshTokenRepository: RefreshTokenRepositoryImpl;
+  let blacklistTokenRepository: BlacklistTokenRepositoryImpl;
   let loginUserAction: LoginUserAction;
   let refreshTokenAction: RefreshTokenAction;
   let loggerService: LoggerService;
@@ -30,7 +30,7 @@ describe('RefreshTokenAction', () => {
     config = createConfig();
     database = new Database({ url: config.database.url });
     userRepository = new UserRepositoryImpl(database);
-    refreshTokenRepository = new RefreshTokenRepositoryImpl(database);
+    blacklistTokenRepository = new BlacklistTokenRepositoryImpl(database);
     tokenService = new TokenService(config);
     passwordService = new PasswordService(config);
 
@@ -44,18 +44,18 @@ describe('RefreshTokenAction', () => {
     loginUserAction = new LoginUserAction(userRepository, loggerService, tokenService, passwordService);
     refreshTokenAction = new RefreshTokenAction(
       userRepository,
-      refreshTokenRepository,
+      blacklistTokenRepository,
       config,
       loggerService,
       tokenService,
     );
 
-    await database.db.delete(blacklistedRefreshTokens);
+    await database.db.delete(blacklistedTokens);
     await database.db.delete(users);
   });
 
   afterEach(async () => {
-    await database.db.delete(blacklistedRefreshTokens);
+    await database.db.delete(blacklistedTokens);
     await database.db.delete(users);
     await database.close();
   });
@@ -74,7 +74,7 @@ describe('RefreshTokenAction', () => {
       });
 
       const oldTokenHash = CryptoService.hashData(loginResult.refreshToken);
-      const wasBlacklistedBefore = await refreshTokenRepository.isTokenBlacklisted(oldTokenHash);
+      const wasBlacklistedBefore = await blacklistTokenRepository.isTokenBlacklisted(oldTokenHash);
       expect(wasBlacklistedBefore).toBe(false);
 
       // Wait 1 second to ensure different token generation time
@@ -86,7 +86,7 @@ describe('RefreshTokenAction', () => {
       expect(result.refreshToken).toBeDefined();
       expect(result.refreshToken).not.toBe(loginResult.refreshToken);
 
-      const isBlacklistedAfter = await refreshTokenRepository.isTokenBlacklisted(oldTokenHash);
+      const isBlacklistedAfter = await blacklistTokenRepository.isTokenBlacklisted(oldTokenHash);
       expect(isBlacklistedAfter).toBe(true);
     });
 

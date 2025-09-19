@@ -18,7 +18,7 @@ import { MedicalFileRepositoryImpl } from '../infrastructure/repositories/medica
 import { MedicalRecordCategoryRepositoryImpl } from '../infrastructure/repositories/medicalRecordCategoryRepositoryImpl.ts';
 import { MedicalRecordRepositoryImpl } from '../infrastructure/repositories/medicalRecordRepositoryImpl.ts';
 
-import { FindLabResultsAction, type FindLabResultsActionPayload } from './findLabResultsAction.ts';
+import { FindLabResultsAction } from './findLabResultsAction.ts';
 
 describe('FindLabResultsAction', () => {
   let database: Database;
@@ -93,12 +93,10 @@ describe('FindLabResultsAction', () => {
       }),
     );
 
-    const payload: FindLabResultsActionPayload = {
+    const results = await action.execute({
       userId: user.id,
       parameterId: labParameter.id,
-    };
-
-    const results = await action.execute(payload);
+    });
 
     expect(results).toHaveLength(2);
     expect(results).toEqual(
@@ -119,12 +117,10 @@ describe('FindLabResultsAction', () => {
     const user = await userRepository.create(Generator.userData());
     const labParameter = await labParameterRepository.create(Generator.labParameterData({ name: 'Glukoza' }));
 
-    const payload: FindLabResultsActionPayload = {
+    const results = await action.execute({
       userId: user.id,
       parameterId: labParameter.id,
-    };
-
-    const results = await action.execute(payload);
+    });
 
     expect(results).toHaveLength(0);
   });
@@ -161,13 +157,11 @@ describe('FindLabResultsAction', () => {
       }),
     );
 
-    const payload: FindLabResultsActionPayload = {
+    const results = await action.execute({
       userId: user.id,
       parameterId: labParameter.id,
       examinedAfter: new Date('2024-01-15'),
-    };
-
-    const results = await action.execute(payload);
+    });
 
     expect(results).toHaveLength(1);
     expect(results[0]?.id).toBe(recentResult.id);
@@ -206,13 +200,11 @@ describe('FindLabResultsAction', () => {
       }),
     );
 
-    const payload: FindLabResultsActionPayload = {
+    const results = await action.execute({
       userId: user.id,
       parameterId: labParameter.id,
       examinedBefore: new Date('2024-01-15'),
-    };
-
-    const results = await action.execute(payload);
+    });
 
     expect(results).toHaveLength(1);
     expect(results[0]?.id).toBe(earlyResult.id);
@@ -260,14 +252,12 @@ describe('FindLabResultsAction', () => {
       }),
     );
 
-    const payload: FindLabResultsActionPayload = {
+    const results = await action.execute({
       userId: user.id,
       parameterId: labParameter.id,
       examinedAfter: new Date('2024-01-10'),
       examinedBefore: new Date('2024-01-20'),
-    };
-
-    const results = await action.execute(payload);
+    });
 
     expect(results).toHaveLength(1);
     expect(results[0]?.id).toBe(middleResult.id);
@@ -314,12 +304,10 @@ describe('FindLabResultsAction', () => {
       }),
     );
 
-    const payload: FindLabResultsActionPayload = {
+    const results = await action.execute({
       userId: user1.id,
       parameterId: labParameter.id,
-    };
-
-    const results = await action.execute(payload);
+    });
 
     expect(results).toHaveLength(1);
     expect(results[0]?.id).toBe(user1Result.id);

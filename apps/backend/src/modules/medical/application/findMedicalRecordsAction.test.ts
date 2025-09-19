@@ -15,7 +15,7 @@ import { MedicalFileRepositoryImpl } from '../infrastructure/repositories/medica
 import { MedicalRecordCategoryRepositoryImpl } from '../infrastructure/repositories/medicalRecordCategoryRepositoryImpl.ts';
 import { MedicalRecordRepositoryImpl } from '../infrastructure/repositories/medicalRecordRepositoryImpl.ts';
 
-import { FindMedicalRecordsAction, type FindMedicalRecordsActionPayload } from './findMedicalRecordsAction.ts';
+import { FindMedicalRecordsAction } from './findMedicalRecordsAction.ts';
 
 describe('FindMedicalRecordsAction', () => {
   let database: Database;
@@ -89,13 +89,11 @@ describe('FindMedicalRecordsAction', () => {
       await medicalRecordRepository.create(medicalRecordData2);
       await medicalRecordRepository.create(medicalRecordData3);
 
-      const payload: FindMedicalRecordsActionPayload = {
+      const { data, total } = await action.execute({
         userId: user2.id,
         page: 1,
         pageSize: 10,
-      };
-
-      const { data, total } = await action.execute(payload);
+      });
 
       expect(data).toHaveLength(1);
       expect(total).toBe(1);
@@ -107,13 +105,13 @@ describe('FindMedicalRecordsAction', () => {
     it('throws OperationNotValidError when user does not exist', async () => {
       const nonExistentUserId = Generator.uuid();
 
-      const payload: FindMedicalRecordsActionPayload = {
-        userId: nonExistentUserId,
-        page: 1,
-        pageSize: 10,
-      };
-
-      await expect(action.execute(payload)).rejects.toThrow(OperationNotValidError);
+      await expect(
+        action.execute({
+          userId: nonExistentUserId,
+          page: 1,
+          pageSize: 10,
+        }),
+      ).rejects.toThrow(OperationNotValidError);
     });
   });
 });

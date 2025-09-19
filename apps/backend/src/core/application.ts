@@ -2,8 +2,8 @@ import { EmailServiceImpl } from '../common/emailService/emailServiceImpl.ts';
 import { LoggerServiceFactory } from '../common/logger/loggerServiceFactory.ts';
 import { Database } from '../infrastructure/database/database.ts';
 import { TokenCleanupService } from '../modules/user/application/services/tokenCleanupService.ts';
+import { BlacklistTokenRepositoryImpl } from '../modules/user/infrastructure/repositories/blacklistTokenRepositoryImpl.ts';
 import { EmailRepositoryImpl } from '../modules/user/infrastructure/repositories/emailRepositoryImpl.ts';
-import { RefreshTokenRepositoryImpl } from '../modules/user/infrastructure/repositories/refreshTokenRepositoryImpl.ts';
 
 import { createConfig } from './config.ts';
 import { EmailProcessingService } from './emailProcessingService.ts';
@@ -26,11 +26,11 @@ export class Application {
 
     this.server = new HttpServer(config, loggerService, this.database);
 
-    const refreshTokenRepository = new RefreshTokenRepositoryImpl(this.database);
+    const blacklistTokenRepository = new BlacklistTokenRepositoryImpl(this.database);
     const emailRepository = new EmailRepositoryImpl(this.database);
     const emailService = new EmailServiceImpl(config);
 
-    this.tokenCleanupService = new TokenCleanupService(refreshTokenRepository, loggerService);
+    this.tokenCleanupService = new TokenCleanupService(blacklistTokenRepository, loggerService);
     this.emailProcessingService = new EmailProcessingService(emailRepository, emailService, loggerService);
 
     this.tokenCleanupService.start();
