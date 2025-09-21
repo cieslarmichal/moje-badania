@@ -9,7 +9,7 @@ export const updateMedicalRecord = async (input: UpdateMedicalRecordRequestWithI
   const { recordId, ...requestData } = input;
 
   return apiRequest<MedicalRecord>(`/medical-records/${recordId}`, {
-    method: 'PUT',
+    method: 'PATCH',
     body: requestData,
   });
 };

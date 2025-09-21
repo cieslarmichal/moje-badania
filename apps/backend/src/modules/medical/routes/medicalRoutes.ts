@@ -18,6 +18,7 @@ import { FindLabResultsAction } from '../application/findLabResultsAction.ts';
 import { FindMedicalRecordAction } from '../application/findMedicalRecordAction.ts';
 import { FindMedicalRecordCategoriesAction } from '../application/findMedicalRecordCategoriesAction.ts';
 import { FindMedicalRecordsAction } from '../application/findMedicalRecordsAction.ts';
+import { PreviewMedicalFileAction } from '../application/previewMedicalFileAction.ts';
 import { UploadMedicalFileAction } from '../application/uploadMedicalFileAction.ts';
 import type { LabResult } from '../domain/types/labResult.ts';
 import { type MedicalRecord } from '../domain/types/medicalRecord.ts';
@@ -101,7 +102,18 @@ export async function medicalRoutes(
     loggerService,
     s3Service,
   );
-  const downloadMedicalFileAction = new DownloadMedicalFileAction(userRepository, loggerService, s3Service);
+  const downloadMedicalFileAction = new DownloadMedicalFileAction(
+    userRepository,
+    medicalFileRepository,
+    loggerService,
+    s3Service,
+  );
+  const previewMedicalFileAction = new PreviewMedicalFileAction(
+    userRepository,
+    medicalFileRepository,
+    loggerService,
+    s3Service,
+  );
   const createMedicalRecordAction = new CreateMedicalRecordAction(
     userRepository,
     medicalRecordRepository,
@@ -216,6 +228,28 @@ export async function medicalRoutes(
       const result = await downloadMedicalFileAction.execute({ userId, fileId });
 
       return { downloadUrl: result.downloadUrl };
+    },
+  });
+
+  fastify.get('/medical-files/:fileId/preview', {
+    schema: {
+      params: Type.Object({
+        fileId: Type.String({ format: 'uuid' }),
+      }),
+      response: {
+        200: Type.Object({
+          previewUrl: Type.String(),
+        }),
+      },
+    },
+    preHandler: [authenticationMiddleware],
+    handler: async (request) => {
+      const { fileId } = request.params;
+      const userId = (request as typeof request & { user: { userId: string } }).user.userId;
+
+      const result = await previewMedicalFileAction.execute({ userId, fileId });
+
+      return { previewUrl: result.previewUrl };
     },
   });
 

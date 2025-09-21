@@ -2,6 +2,7 @@ import { ResourceNotFoundError } from '../../../common/errors/resourceNotFoundEr
 import type { LoggerService } from '../../../common/logger/loggerService.ts';
 import type { S3Service } from '../../../common/s3/s3Service.ts';
 import type { UserRepository } from '../../user/domain/repositories/userRepository.ts';
+import type { MedicalFileRepository } from '../domain/repositories/medicalFileRepository.ts';
 
 export interface DownloadMedicalFileActionPayload {
   readonly userId: string;
@@ -14,11 +15,18 @@ export interface DownloadMedicalFileActionResult {
 
 export class DownloadMedicalFileAction {
   private readonly userRepository: UserRepository;
+  private readonly medicalFileRepository: MedicalFileRepository;
   private readonly loggerService: LoggerService;
   private readonly s3Service: S3Service;
 
-  public constructor(userRepository: UserRepository, loggerService: LoggerService, s3Service: S3Service) {
+  public constructor(
+    userRepository: UserRepository,
+    medicalFileRepository: MedicalFileRepository,
+    loggerService: LoggerService,
+    s3Service: S3Service,
+  ) {
     this.userRepository = userRepository;
+    this.medicalFileRepository = medicalFileRepository;
     this.loggerService = loggerService;
     this.s3Service = s3Service;
   }
@@ -36,6 +44,23 @@ export class DownloadMedicalFileAction {
       throw new ResourceNotFoundError({
         resource: 'User',
         reason: 'User not found',
+      });
+    }
+
+    // Verify that the file belongs to this user
+    const medicalFile = await this.medicalFileRepository.findById(fileId);
+
+    if (!medicalFile) {
+      throw new ResourceNotFoundError({
+        resource: 'MedicalFile',
+        reason: 'Medical file not found',
+      });
+    }
+
+    if (medicalFile.userId !== userId) {
+      throw new ResourceNotFoundError({
+        resource: 'MedicalFile',
+        reason: 'Access denied: file does not belong to user',
       });
     }
 

@@ -37,7 +37,7 @@ describe('S3Service', () => {
   describe('uploadFile', () => {
     it('uploads file with user-specific prefix and generates file ID', async () => {
       const url = await s3Service.uploadFile({
-        fileId: fileId,
+        fileId,
         userId: userId1,
         data: createReadStream(samplefilePath),
         contentType: 'image/jpg',

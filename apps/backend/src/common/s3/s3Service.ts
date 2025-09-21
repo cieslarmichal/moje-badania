@@ -1,6 +1,7 @@
 import {
   DeleteObjectCommand,
   GetObjectCommand,
+  type GetObjectCommandInput,
   HeadObjectCommand,
   ListObjectsV2Command,
   type ListObjectsV2CommandOutput,
@@ -64,7 +65,7 @@ export class S3Service {
     return Location as string;
   }
 
-  public async getFileSignedUrl(userId: string, fileId: string): Promise<string> {
+  public async getFileSignedUrl(userId: string, fileId: string, forPreview: boolean = false): Promise<string> {
     const fileKey = this.getFileKey(userId, fileId);
 
     const exists = await this.fileExists(userId, fileId);
@@ -77,14 +78,16 @@ export class S3Service {
       });
     }
 
-    const url = await getSignedUrl(
-      this.s3Client,
-      new GetObjectCommand({
-        Bucket: this.bucketName,
-        Key: fileKey,
-      }),
-      { expiresIn: 1800 },
-    );
+    const commandInput: GetObjectCommandInput = {
+      Bucket: this.bucketName,
+      Key: fileKey,
+    };
+
+    if (forPreview) {
+      commandInput.ResponseContentDisposition = 'inline';
+    }
+
+    const url = await getSignedUrl(this.s3Client, new GetObjectCommand(commandInput), { expiresIn: 1800 });
 
     return url;
   }
