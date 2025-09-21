@@ -19,6 +19,7 @@ import { FindMedicalRecordAction } from '../application/findMedicalRecordAction.
 import { FindMedicalRecordCategoriesAction } from '../application/findMedicalRecordCategoriesAction.ts';
 import { FindMedicalRecordsAction } from '../application/findMedicalRecordsAction.ts';
 import { PreviewMedicalFileAction } from '../application/previewMedicalFileAction.ts';
+import { UpdateMedicalRecordAction } from '../application/updateMedicalRecordAction.ts';
 import { UploadMedicalFileAction } from '../application/uploadMedicalFileAction.ts';
 import type { LabResult } from '../domain/types/labResult.ts';
 import { type MedicalRecord } from '../domain/types/medicalRecord.ts';
@@ -132,6 +133,11 @@ export async function medicalRoutes(
   );
   const findMedicalRecordsAction = new FindMedicalRecordsAction(userRepository, medicalRecordRepository);
   const findMedicalRecordAction = new FindMedicalRecordAction(medicalRecordRepository);
+  const updateMedicalRecordAction = new UpdateMedicalRecordAction(
+    userRepository,
+    medicalRecordRepository,
+    loggerService,
+  );
   const findMedicalRecordCategoriesAction = new FindMedicalRecordCategoriesAction(medicalRecordCategoryRepository);
   const findLabParametersAction = new FindLabParametersAction(labParameterRepository);
   const findLabResultsAction = new FindLabResultsAction(labResultRepository);
@@ -344,6 +350,42 @@ export async function medicalRoutes(
       const { medicalRecordId } = request.params;
 
       const medicalRecord = await findMedicalRecordAction.execute({ medicalRecordId, userId });
+
+      return mapMedicalRecordToResponse(medicalRecord);
+    },
+  });
+
+  fastify.patch('/medical-records/:medicalRecordId', {
+    schema: {
+      params: Type.Object({
+        medicalRecordId: Type.String({ format: 'uuid' }),
+      }),
+      body: Type.Object({
+        notes: Type.Optional(Type.String({ minLength: 1 })),
+        examinedBy: Type.Optional(Type.String({ minLength: 1 })),
+        examinedAt: Type.Optional(Type.String({ format: 'date-time' })),
+      }),
+      response: {
+        200: medicalRecordSchema,
+      },
+    },
+    preHandler: [authenticationMiddleware],
+    handler: async (request) => {
+      const userId = (request as typeof request & { user: { userId: string } }).user.userId;
+      const { medicalRecordId } = request.params;
+      const updateData = request.body;
+
+      // Convert examinedAt string to Date if provided
+      const data = {
+        ...updateData,
+        examinedAt: updateData.examinedAt ? new Date(updateData.examinedAt) : undefined,
+      };
+
+      const { medicalRecord } = await updateMedicalRecordAction.execute({
+        userId,
+        medicalRecordId,
+        data,
+      });
 
       return mapMedicalRecordToResponse(medicalRecord);
     },
