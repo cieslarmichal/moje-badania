@@ -1,3 +1,4 @@
+import { createReadStream } from 'node:fs';
 import path from 'node:path';
 import { beforeEach, afterEach, describe, expect, it } from 'vitest';
 
@@ -68,7 +69,9 @@ describe('UploadMedicalFileAction', () => {
 
       const result = await action.execute({
         userId: user.id,
-        filePath: sampleFilePath,
+        fileData: createReadStream(sampleFilePath),
+        fileName: 'sample_image.jpg',
+        fileSize: 38200,
         contentType: 'image/jpeg',
       });
 
@@ -89,7 +92,9 @@ describe('UploadMedicalFileAction', () => {
       await expect(
         action.execute({
           userId: nonExistentUserId,
-          filePath: sampleFilePath,
+          fileData: createReadStream(sampleFilePath),
+          fileName: 'sample_image.jpg',
+          fileSize: 38200,
           contentType: 'image/jpeg',
         }),
       ).rejects.toThrow(ResourceNotFoundError);

@@ -1,8 +1,7 @@
 import type { Static, TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import { Type } from '@sinclair/typebox';
 import type { FastifyInstance } from 'fastify';
-import { createWriteStream } from 'node:fs';
-import { pipeline } from 'node:stream/promises';
+import { Readable } from 'node:stream';
 
 import { createAuthenticationMiddleware, createAuthorizationMiddleware } from '../../../common/auth/authMiddleware.ts';
 import type { TokenService } from '../../../common/auth/tokenService.ts';
@@ -77,11 +76,6 @@ const labResultSchema = Type.Intersect([
   }),
 ]);
 
-type AttachedFile = {
-  readonly filePath: string;
-  readonly contentType: string;
-};
-
 export async function medicalRoutes(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   fastify: FastifyInstance<any, any, any, any, TypeBoxTypeProvider>,
@@ -130,9 +124,6 @@ export async function medicalRoutes(
   const findLabParametersAction = new FindLabParametersAction(labParameterRepository);
   const findLabResultsAction = new FindLabResultsAction(labResultRepository);
 
-  // TODO: consider automatic name generation strategies
-  // e.g., based on record name and date, with option to customize
-  // Idea: switch when uploading - to use original name or auto-generated one
   fastify.post('/medical-files', {
     schema: {
       consumes: ['multipart/form-data'],
@@ -144,47 +135,65 @@ export async function medicalRoutes(
     },
     preHandler: [authenticationMiddleware],
     handler: async (request, reply) => {
-      let attachedFiles: AttachedFile[] = [];
-
-      if (request.isMultipart()) {
-        attachedFiles = [];
-
-        const files = request.files();
-
-        for await (const file of files) {
-          const { filename, file: data } = file;
-
-          const filePath = `/tmp/${filename}`;
-
-          const writer = createWriteStream(filePath);
-
-          await pipeline(data, writer);
-
-          attachedFiles.push({
-            filePath,
-            contentType: file.mimetype,
-          });
-        }
+      if (!request.isMultipart()) {
+        throw new OperationNotValidError({
+          reason: 'Request must be multipart/form-data',
+          message: 'You must upload a file using multipart form data.',
+        });
       }
 
-      if (attachedFiles.length !== 1 || !attachedFiles[0]) {
+      const files = request.files();
+      let fileCount = 0;
+      let uploadedFileId: string | undefined;
+
+      for await (const file of files) {
+        fileCount++;
+
+        if (fileCount > 1) {
+          throw new OperationNotValidError({
+            reason: 'Too many files attached',
+            message: 'You must attach exactly one file to upload a medical record.',
+          });
+        }
+
+        const { filename, file: data, mimetype } = file;
+
+        if (!filename) {
+          throw new OperationNotValidError({
+            reason: 'Filename is required',
+            message: 'Uploaded file must have a filename.',
+          });
+        }
+
+        // Get file size by reading the entire stream into a buffer
+        const chunks: Uint8Array[] = [];
+        for await (const chunk of data) {
+          chunks.push(chunk as Uint8Array);
+        }
+        const buffer = Buffer.concat(chunks);
+        const fileSize = buffer.length;
+
+        const userId = (request as typeof request & { user: { userId: string } }).user.userId;
+
+        const { fileId } = await uploadMedicalFileAction.execute({
+          userId,
+          fileData: Readable.from(buffer),
+          fileName: filename,
+          fileSize,
+          contentType: mimetype,
+        });
+
+        uploadedFileId = fileId;
+      }
+
+      if (!uploadedFileId) {
         throw new OperationNotValidError({
-          reason: 'Invalid number of files attached',
+          reason: 'No file attached',
           message: 'You must attach exactly one file to upload a medical record.',
         });
       }
 
-      const userId = (request as typeof request & { user: { userId: string } }).user.userId;
-      const contentType = attachedFiles[0].contentType;
-      const filePath = attachedFiles[0].filePath;
-
-      const { fileId } = await uploadMedicalFileAction.execute({
-        userId,
-        filePath,
-        contentType,
-      });
-
-      return reply.status(201).send({ fileId });
+      return reply.status(201).send({ fileId: uploadedFileId });
     },
   });
 

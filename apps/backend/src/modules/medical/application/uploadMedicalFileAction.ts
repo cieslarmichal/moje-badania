@@ -1,4 +1,4 @@
-import { createReadStream, statSync } from 'node:fs';
+import { type Readable } from 'node:stream';
 
 import { ResourceNotFoundError } from '../../../common/errors/resourceNotFoundError.ts';
 import type { LoggerService } from '../../../common/logger/loggerService.ts';
@@ -8,7 +8,9 @@ import type { MedicalFileRepository } from '../domain/repositories/medicalFileRe
 
 export interface UploadMedicalFileActionPayload {
   readonly userId: string;
-  readonly filePath: string;
+  readonly fileData: Readable;
+  readonly fileName: string;
+  readonly fileSize: number;
   readonly contentType: string;
 }
 
@@ -36,13 +38,15 @@ export class UploadMedicalFileAction {
 
   public async execute({
     userId,
-    filePath,
+    fileData,
+    fileName,
+    fileSize,
     contentType,
   }: UploadMedicalFileActionPayload): Promise<UploadMedicalFileActionResult> {
     this.loggerService.debug({
       message: 'Uploading medical file...',
       userId,
-      filePath,
+      fileName,
       contentType,
     });
 
@@ -56,10 +60,6 @@ export class UploadMedicalFileAction {
       });
     }
 
-    const fileName = filePath.split('/').pop() as string;
-    const fileStats = statSync(filePath);
-    const fileSize = fileStats.size;
-
     const medicalFile = await this.medicalFileRepository.create({
       userId,
       name: fileName,
@@ -69,7 +69,7 @@ export class UploadMedicalFileAction {
     await this.s3Service.uploadFile({
       fileId: medicalFile.id,
       userId,
-      data: createReadStream(filePath),
+      data: fileData,
       contentType,
       attachmentName: fileName,
     });
