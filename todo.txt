@@ -1,0 +1,17 @@
+- pogląd pliku badania np pdf
+- zczytywac normy referencyjne z pliku
+- parametry w roznych jednostkach
+- profilaktyka: rozróżnic badania zalecane przez Towarzystwa Naukowe a profilaktyczne refundowane przez NFZ w ramach programu profilaktycznego (przez panstwo, bez skierowania)
+- mozliwe przeliczanie jednostek z badania lab - do wykresow
+- normy zmienne na wykresie
+- czy ktos przyjmuje leki w konkteksie badan np INR
+- udostepnienie lekarzowi przez plik / link ktory wygasa, zakladka dla lekarzy gdzie podaje kod w trybie tylko do odczytu
+- zaczytywanie daty i osoby wykonujacej poprzez "Wykonał: "  / dla laba wyszukiwać w pliku najpopulerniejszych labow diagnostyka, alab itp
+- najpierw zaczytuje plik i uzupelnia dane wstepnie jak najwiecej jak sie da - potem mozna edytowac
+- przeciaganie plikow
+- udostepnienie pojedynczego badania albo wiecej, z ograniczeniem czasowym
+- na karcie badania wyswietlic parametry z labow, np ALT, AST....
+- wyszukiwanie po parametrach z labow i podglad konkretnych wynikow dla danej karty badania i normy
+- przy wgrywaniu dokumentow zczytywac ich tresc i miec mozliwosc wyszukiwania tekstu
+- enkrypcja, tls dla s3 i db
+

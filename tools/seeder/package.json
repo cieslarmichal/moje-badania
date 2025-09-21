@@ -1,5 +1,5 @@
 {
-  "name": "scraper",
+  "name": "seeder",
   "type": "module",
   "scripts": {
     "seed": "npm run seed:categories && npm run seed:parameters",
