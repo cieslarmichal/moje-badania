@@ -15,7 +15,7 @@ import { uploadMedicalFile } from '../api/queries/uploadMedicalFile';
 import { createMedicalRecord } from '../api/queries/createMedicalRecord';
 import { getLabParameters } from '../api/queries/getLabParameters';
 import { toast } from 'sonner';
-import { Plus, X, Search, Check, ChevronDown, Calendar as CalendarIcon } from 'lucide-react';
+import { Plus, X, Search, Check, ChevronDown, Calendar as CalendarIcon, Upload, File as FileIcon } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { format } from 'date-fns';
 import { pl } from 'date-fns/locale';
@@ -76,6 +76,7 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
   const [labParameters, setLabParameters] = useState<LabParameter[]>([]);
   const [isLabCategory, setIsLabCategory] = useState(false);
   const [datePickerOpen, setDatePickerOpen] = useState(false);
+  const [isDragOver, setIsDragOver] = useState(false);
 
   // Default form values
   const defaultFormValues = {
@@ -235,6 +236,73 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
     }
   };
 
+  // Drag and drop handlers
+  const handleDragEnter = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragOver(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragOver(false);
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragOver(false);
+
+    const files = e.dataTransfer.files;
+    if (files && files.length > 0) {
+      const file = files[0];
+      const allowedTypes = [
+        'application/pdf',
+        'image/jpeg',
+        'image/jpg',
+        'image/gif',
+        'image/webp',
+        'image/svg+xml',
+        'image/bmp',
+        'image/tiff',
+        'image/x-icon',
+        'image/vnd.microsoft.icon',
+        'image/x-tga',
+        'image/x-pcx',
+        'image/x-png',
+        'image/x-portable-pixmap',
+        'image/x-portable-bitmap',
+        'image/x-portable-graymap',
+        'image/x-xbitmap',
+        'image/x-xpixmap',
+        'image/heic',
+        'image/heif',
+        'image/avif',
+        'image/png',
+        'application/msword',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      ];
+
+      if (allowedTypes.includes(file.type)) {
+        form.setValue('file', file);
+        form.clearErrors('file');
+        toast.success(`Plik ${file.name} został dodany`);
+      } else {
+        form.setError('file', {
+          type: 'manual',
+          message: 'Niepoprawny typ pliku. Dozwolone: PDF, JPG, PNG, DOC, DOCX',
+        });
+        toast.error('Niepoprawny typ pliku');
+      }
+    }
+  };
+
   const addLabResult = () => {
     append({
       parameterId: '',
@@ -305,6 +373,120 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
               className="space-y-8"
             >
               <div className="space-y-6">
+                {/* Drag and Drop File Upload Area */}
+                <FormField
+                  control={form.control}
+                  name="file"
+                  render={({ field: { onChange, ...field } }) => (
+                    <FormItem>
+                      <FormLabel>Plik dokumentu medycznego</FormLabel>
+                      <FormControl>
+                        <div>
+                          <div
+                            className={cn(
+                              'relative border-2 border-dashed rounded-lg p-8 text-center transition-all duration-200',
+                              isDragOver ? 'border-teal-500 bg-teal-50' : 'border-gray-300 hover:border-gray-400',
+                              'cursor-pointer',
+                            )}
+                            onDragEnter={handleDragEnter}
+                            onDragLeave={handleDragLeave}
+                            onDragOver={handleDragOver}
+                            onDrop={handleDrop}
+                            onClick={() => document.getElementById('medical-file')?.click()}
+                          >
+                            <input
+                              id="medical-file"
+                              type="file"
+                              accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
+                              className="hidden"
+                              onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                if (file) {
+                                  const allowedTypes = [
+                                    'application/pdf',
+                                    'image/jpeg',
+                                    'image/jpg',
+                                    'image/gif',
+                                    'image/webp',
+                                    'image/svg+xml',
+                                    'image/bmp',
+                                    'image/tiff',
+                                    'image/x-icon',
+                                    'image/vnd.microsoft.icon',
+                                    'image/x-tga',
+                                    'image/x-pcx',
+                                    'image/x-png',
+                                    'image/x-portable-pixmap',
+                                    'image/x-portable-bitmap',
+                                    'image/x-portable-graymap',
+                                    'image/x-xbitmap',
+                                    'image/x-xpixmap',
+                                    'image/heic',
+                                    'image/heif',
+                                    'image/avif',
+                                    'image/png',
+                                    'application/msword',
+                                    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                                  ];
+                                  if (allowedTypes.includes(file.type)) {
+                                    onChange(file);
+                                    form.clearErrors('file');
+                                    toast.success(`Plik ${file.name} został dodany`);
+                                  } else {
+                                    form.setError('file', {
+                                      type: 'manual',
+                                      message: 'Niepoprawny typ pliku. Dozwolone: PDF, JPG, PNG, DOC, DOCX',
+                                    });
+                                    toast.error('Niepoprawny typ pliku');
+                                  }
+                                }
+                              }}
+                              name={field.name}
+                              ref={field.ref}
+                              onBlur={field.onBlur}
+                              disabled={field.disabled}
+                            />
+
+                            <div className="flex flex-col items-center space-y-4">
+                              {form.watch('file') ? (
+                                <>
+                                  <div className={cn('p-3 rounded-full', isDragOver ? 'bg-teal-100' : 'bg-green-100')}>
+                                    <FileIcon
+                                      className={cn('h-8 w-8', isDragOver ? 'text-teal-600' : 'text-green-600')}
+                                    />
+                                  </div>
+                                  <div className="space-y-2">
+                                    <p className="text-sm font-medium text-gray-900">{form.watch('file')?.name}</p>
+                                    <p className="text-xs text-gray-500">
+                                      Kliknij lub przeciągnij nowy plik, aby zastąpić
+                                    </p>
+                                  </div>
+                                </>
+                              ) : (
+                                <>
+                                  <div className={cn('p-3 rounded-full', isDragOver ? 'bg-teal-100' : 'bg-gray-100')}>
+                                    <Upload className={cn('h-8 w-8', isDragOver ? 'text-teal-600' : 'text-gray-600')} />
+                                  </div>
+                                  <div className="space-y-2">
+                                    <p className="text-base font-medium text-gray-900">
+                                      {isDragOver ? 'Upuść plik tutaj' : 'Przeciągnij i upuść plik'}
+                                    </p>
+                                    <p className="text-sm text-gray-500">lub kliknij, aby wybrać plik</p>
+                                    <p className="text-xs text-gray-400">
+                                      Obsługiwane formaty: PDF, JPG, PNG, DOC, DOCX
+                                    </p>
+                                  </div>
+                                </>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
                   <FormField
                     control={form.control}
@@ -356,82 +538,6 @@ export const AddMedicalRecordDialog: React.FC<AddMedicalRecordDialogProps> = ({ 
                     )}
                   />
                 </div>
-
-                <FormField
-                  control={form.control}
-                  name="file"
-                  render={({ field: { onChange, ...field } }) => (
-                    <FormItem>
-                      <FormLabel>Plik</FormLabel>
-                      <FormControl>
-                        <div>
-                          <div className="flex items-center gap-4">
-                            <label
-                              htmlFor="medical-file"
-                              className="px-7 py-2.5 bg-teal-600 text-white text-sm font-medium rounded-lg cursor-pointer hover:bg-teal-700 transition-colors duration-200 shadow-sm"
-                            >
-                              Wybierz plik
-                            </label>
-                            <span className="text-sm text-gray-600 flex-1">
-                              {form.watch('file')?.name || 'Nie wybrano pliku'}
-                            </span>
-                          </div>
-                          <Input
-                            id="medical-file"
-                            type="file"
-                            accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
-                            className="hidden"
-                            onChange={(e) => {
-                              const file = e.target.files?.[0];
-                              if (file) {
-                                const allowedTypes = [
-                                  'application/pdf',
-                                  'image/jpeg',
-                                  'image/jpg',
-                                  'image/gif',
-                                  'image/webp',
-                                  'image/svg+xml',
-                                  'image/bmp',
-                                  'image/tiff',
-                                  'image/x-icon',
-                                  'image/vnd.microsoft.icon',
-                                  'image/x-tga',
-                                  'image/x-pcx',
-                                  'image/x-png',
-                                  'image/x-portable-pixmap',
-                                  'image/x-portable-bitmap',
-                                  'image/x-portable-graymap',
-                                  'image/x-xbitmap',
-                                  'image/x-xpixmap',
-                                  'image/heic',
-                                  'image/heif',
-                                  'image/avif',
-                                  'image/png',
-                                  'application/msword',
-                                  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-                                ];
-                                if (allowedTypes.includes(file.type)) {
-                                  onChange(file);
-                                  form.clearErrors('file');
-                                } else {
-                                  form.setError('file', {
-                                    type: 'manual',
-                                    message: 'Niepoprawny typ pliku. Dozwolone: PDF, JPG, PNG, DOC, DOCX',
-                                  });
-                                }
-                              }
-                            }}
-                            name={field.name}
-                            ref={field.ref}
-                            onBlur={field.onBlur}
-                            disabled={field.disabled}
-                          />
-                        </div>
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
                   <FormField
