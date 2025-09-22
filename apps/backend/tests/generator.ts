@@ -72,15 +72,15 @@ export class Generator {
   }
 
   public static password(): string {
-    let password = faker.internet.password({
-      length: 13,
-    });
+    let password = faker.internet.password({ length: 13 });
 
     password += Generator.alphaString(1, 'upper');
 
     password += Generator.alphaString(1, 'lower');
 
     password += Generator.numericString(1);
+
+    password += '!';
 
     return password;
   }

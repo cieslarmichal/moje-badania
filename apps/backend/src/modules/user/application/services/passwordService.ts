@@ -50,5 +50,11 @@ export class PasswordService {
         reason: 'Password must contain at least one number.',
       });
     }
+
+    if (!/[!@#$%^&*(),.?":{}|<>]/.test(password)) {
+      throw new OperationNotValidError({
+        reason: 'Password must contain at least one special character.',
+      });
+    }
   }
 }
