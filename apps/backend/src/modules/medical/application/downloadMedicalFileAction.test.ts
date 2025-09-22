@@ -26,7 +26,8 @@ describe('DownloadMedicalFileAction', () => {
 
   const config = createConfig();
 
-  const sampleFilePath = path.join(path.resolve(__dirname, '../../../../../../resources'), 'sample_image.jpg');
+  const fileName = 'sample_image.jpg';
+  const sampleFilePath = path.join(path.resolve(__dirname, '../../../../../../resources'), fileName);
 
   beforeEach(async () => {
     database = new Database({ url: config.database.url });
@@ -64,17 +65,22 @@ describe('DownloadMedicalFileAction', () => {
 
       const user = await userRepository.create(userData);
 
-      const fileId = Generator.uuid();
-      const objectKey = `users/${user.id}/${fileId}`;
+      const medicalFile = await medicalFileRepository.create({
+        name: fileName,
+        size: 12345,
+        userId: user.id,
+      });
+
+      const objectKey = `users/${user.id}/${medicalFile.id}`;
 
       await s3TestUtils.uploadObject(config.aws.bucketName, objectKey, sampleFilePath, 'image/jpeg');
 
-      const result = await action.execute({ userId: user.id, fileId });
+      const result = await action.execute({ userId: user.id, fileId: medicalFile.id });
 
       expect(result).toBeDefined();
       expect(result.downloadUrl).toBeDefined();
       expect(typeof result.downloadUrl).toBe('string');
-      expect(result.downloadUrl).toContain(`users/${user.id}/${fileId}`);
+      expect(result.downloadUrl).toContain(`users/${user.id}/${medicalFile.id}`);
     });
 
     it('throws ResourceNotFoundError when user does not exist', async () => {

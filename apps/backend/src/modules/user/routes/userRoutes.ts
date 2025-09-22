@@ -29,7 +29,7 @@ import { UserRepositoryImpl } from '../infrastructure/repositories/userRepositor
 const userSchema = Type.Object({
   id: Type.String(),
   email: Type.String(),
-  birthDate: Type.String({ format: 'date-time' }),
+  birthYear: Type.Number(),
   sex: Type.Union([Type.Literal('male'), Type.Literal('female')]),
   isVerified: Type.Boolean(),
   isDeleted: Type.Boolean(),
@@ -57,7 +57,7 @@ export async function userRoutes(
     const userResponse: Static<typeof userSchema> = {
       id: user.id,
       email: user.email,
-      birthDate: user.birthDate.toISOString(),
+      birthYear: user.birthYear,
       sex: user.sex,
       isVerified: user.isVerified,
       isDeleted: user.isDeleted,
@@ -136,7 +136,7 @@ export async function userRoutes(
       body: Type.Object({
         email: Type.String({ format: 'email' }),
         password: Type.String({ minLength: 8, maxLength: 64 }),
-        birthDate: Type.String({ format: 'date-time' }),
+        birthYear: Type.Number(),
         sex: Type.Union([Type.Literal('male'), Type.Literal('female')]),
       }),
       response: {
@@ -147,7 +147,7 @@ export async function userRoutes(
       const user = await createUserAction.execute({
         email: request.body.email,
         password: request.body.password,
-        birthDate: new Date(request.body.birthDate),
+        birthYear: request.body.birthYear,
         sex: request.body.sex,
       });
 
@@ -177,7 +177,7 @@ export async function userRoutes(
         id: Type.String({ format: 'uuid' }),
       }),
       body: Type.Object({
-        birthDate: Type.Optional(Type.String({ format: 'date-time' })),
+        birthYear: Type.Optional(Type.Number()),
         sex: Type.Optional(Type.Union([Type.Literal('male'), Type.Literal('female')])),
       }),
       response: {
@@ -187,11 +187,13 @@ export async function userRoutes(
     preHandler: [authenticationMiddleware, authorizationMiddleware],
     handler: async (request, reply) => {
       const { id } = request.params;
-      const { birthDate, sex } = request.body;
+      const { birthYear, sex } = request.body;
 
-      const userData: { birthDate?: Date; sex?: Sex } = {};
+      const userData: { birthYear?: number; sex?: Sex } = {};
 
-      if (birthDate !== undefined) userData.birthDate = new Date(birthDate);
+      if (birthYear !== undefined) {
+        userData.birthYear = birthYear;
+      }
       if (sex !== undefined) userData.sex = sex;
 
       const user = await updateUserAction.execute({ id, ...userData });

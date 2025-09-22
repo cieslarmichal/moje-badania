@@ -27,31 +27,16 @@ import { toast } from 'sonner';
 import { useNavigate } from 'react-router-dom';
 
 const profileSchema = z.object({
-  birthDate: z
+  birthYear: z
     .string()
-    .min(1, 'Data urodzenia jest wymagana')
-    .regex(/^\d{2}-\d{2}-\d{4}$/, 'Data musi być w formacie DD-MM-YYYY')
+    .min(1, 'Rok urodzenia jest wymagany')
+    .regex(/^\d{4}$/, 'Rok musi być w formacie YYYY')
     .refine((val) => {
-      const [day, month, year] = val.split('-').map(Number);
+      const year = parseInt(val, 10);
+      const currentYear = new Date().getFullYear();
 
-      // Basic range checks first
-      if (day < 1 || day > 31 || month < 1 || month > 12 || year < 1900) {
-        return false;
-      }
-
-      const date = new Date(year, month - 1, day);
-
-      // Check if date is valid (this catches invalid dates like 31st Feb)
-      if (date.getDate() !== day || date.getMonth() !== month - 1 || date.getFullYear() !== year) {
-        return false;
-      }
-
-      // Check if date is not in the future and not too old (125 years)
-      const today = new Date();
-      const minDate = new Date(today.getFullYear() - 125, today.getMonth(), today.getDate());
-
-      return date <= today && date >= minDate;
-    }, 'Niepoprawna data urodzenia'),
+      return year >= 1900 && year <= currentYear;
+    }, 'Niepoprawny rok urodzenia'),
   sex: z.enum(['male', 'female'], {
     errorMap: () => ({ message: 'Płeć jest wymagana' }),
   }),
@@ -95,8 +80,8 @@ export default function MyProfilePage() {
     resolver: zodResolver(profileSchema),
     mode: 'onTouched',
     defaultValues: {
-      birthDate: userData?.birthDate ? formatDateForInput(userData.birthDate) : '',
-      sex: userData?.sex as 'male' | 'female' | undefined,
+      birthYear: '',
+      sex: undefined as 'male' | 'female' | undefined,
     },
   });
 
@@ -113,61 +98,26 @@ export default function MyProfilePage() {
   useEffect(() => {
     if (userData) {
       profileForm.reset({
-        birthDate: userData.birthDate ? formatDateForInput(userData.birthDate) : '',
+        birthYear: userData.birthYear ? userData.birthYear.toString() : '',
         sex: userData.sex as 'male' | 'female' | undefined,
       });
     }
   }, [userData, profileForm]);
 
-  function formatDateForInput(isoDate: string): string {
-    const date = new Date(isoDate);
-    const day = date.getDate().toString().padStart(2, '0');
-    const month = (date.getMonth() + 1).toString().padStart(2, '0');
-    const year = date.getFullYear();
-    return `${day}-${month}-${year}`;
-  }
-
-  function formatDateForApi(dateString: string): string {
-    const [day, month, year] = dateString.split('-').map(Number);
-    return new Date(year, month - 1, day).toISOString();
-  }
-
-  const handleDateChange = (value: string, onChange: (value: string) => void) => {
-    // Handle the case where user deletes a dash - we should delete the digit before it
-    const currentValue = profileForm.getValues('birthDate') || '';
-
-    // If the new value is shorter and ends with a dash, remove the dash and the preceding digit
-    if (value.length < currentValue.length && value.endsWith('-')) {
-      value = value.slice(0, -1); // Remove the trailing dash
-      if (value.length > 0) {
-        value = value.slice(0, -1); // Remove the last digit too
-      }
-    }
-
-    // Remove all non-digits
-    const digits = value.replace(/\D/g, '');
-
-    // Apply formatting with dashes
-    let formatted = digits;
-
-    if (digits.length >= 2) {
-      formatted = digits.slice(0, 2) + '-' + digits.slice(2);
-    }
-
-    if (digits.length >= 4) {
-      formatted = digits.slice(0, 2) + '-' + digits.slice(2, 4) + '-' + digits.slice(4, 8);
-    }
-
-    onChange(formatted);
+  // Simple year input validation
+  const handleYearChange = (value: string, onChange: (value: string) => void) => {
+    // Only allow digits and limit to 4 characters
+    const digits = value.replace(/\D/g, '').slice(0, 4);
+    onChange(digits);
   };
 
   async function onProfileSubmit(values: ProfileFormValues) {
     if (!userData) return;
 
     try {
-      const updateData: { birthDate?: string; sex?: 'male' | 'female' } = {};
-      if (values.birthDate) {
-        updateData.birthDate = formatDateForApi(values.birthDate);
+      const updateData: { birthYear?: number; sex?: 'male' | 'female' } = {};
+      if (values.birthYear) {
+        updateData.birthYear = parseInt(values.birthYear, 10);
       }
       if (values.sex) {
         updateData.sex = values.sex;
@@ -280,11 +230,11 @@ export default function MyProfilePage() {
 
                     <FormField
                       control={profileForm.control}
-                      name="birthDate"
+                      name="birthYear"
                       render={({ field }) => (
                         <FormItem>
                           <div className="flex items-center gap-2">
-                            <FormLabel className="text-sm font-medium text-gray-700">Data urodzenia</FormLabel>
+                            <FormLabel className="text-sm font-medium text-gray-700">Rok urodzenia</FormLabel>
                             <Tooltip>
                               <TooltipTrigger asChild>
                                 <HelpCircle className="w-4 h-4 text-gray-400 hover:text-gray-600 cursor-help" />
@@ -293,18 +243,18 @@ export default function MyProfilePage() {
                                 side="top"
                                 className="max-w-xs"
                               >
-                                <p>Data urodzenia jest potrzebna do sugerowania odpowiednich badań profilaktycznych.</p>
+                                <p>Rok urodzenia jest potrzebny do sugerowania odpowiednich badań profilaktycznych.</p>
                               </TooltipContent>
                             </Tooltip>
                           </div>
                           <FormControl>
                             <Input
-                              placeholder="DD-MM-YYYY"
+                              placeholder="YYYY"
                               className="h-11 border-gray-200 focus:border-teal-500 focus:ring-teal-500/20 placeholder:text-gray-400"
                               value={field.value || ''}
-                              onChange={(e) => handleDateChange(e.target.value, field.onChange)}
+                              onChange={(e) => handleYearChange(e.target.value, field.onChange)}
                               onBlur={field.onBlur}
-                              maxLength={10}
+                              maxLength={4}
                             />
                           </FormControl>
                           <FormMessage />

@@ -24,31 +24,16 @@ const formSchema = z
       .regex(/\d/, 'Hasło musi zawierać co najmniej jedną cyfrę')
       .regex(/[!@#$%^&*(),.?":{}|<>]/, 'Hasło musi zawierać co najmniej jeden znak specjalny.'),
     passwordConfirmation: z.string(),
-    birthDate: z
+    birthYear: z
       .string()
-      .min(1, 'Data urodzenia jest wymagana')
-      .regex(/^\d{2}-\d{2}-\d{4}$/, 'Data musi być w formacie DD-MM-YYYY')
+      .min(1, 'Rok urodzenia jest wymagany')
+      .regex(/^\d{4}$/, 'Rok musi być w formacie YYYY')
       .refine((val) => {
-        const [day, month, year] = val.split('-').map(Number);
+        const year = parseInt(val, 10);
+        const currentYear = new Date().getFullYear();
 
-        // Basic range checks first
-        if (day < 1 || day > 31 || month < 1 || month > 12 || year < 1900) {
-          return false;
-        }
-
-        const date = new Date(year, month - 1, day);
-
-        // Check if date is valid (this catches invalid dates like 31st Feb)
-        if (date.getDate() !== day || date.getMonth() !== month - 1 || date.getFullYear() !== year) {
-          return false;
-        }
-
-        // Check if date is not in the future and not too old (125 years)
-        const today = new Date();
-        const minDate = new Date(today.getFullYear() - 125, today.getMonth(), today.getDate());
-
-        return date <= today && date >= minDate;
-      }, 'Niepoprawna data urodzenia'),
+        return year >= 1900 && year <= currentYear;
+      }, 'Niepoprawny rok urodzenia'),
     sex: z.enum(['male', 'female'], {
       errorMap: () => ({ message: 'Płeć jest wymagana' }),
     }),
@@ -75,51 +60,27 @@ export default function RegisterForm({ onSuccess }: Props) {
       email: '',
       password: '',
       passwordConfirmation: '',
-      birthDate: '',
+      birthYear: '',
       sex: undefined as 'male' | 'female' | undefined,
     },
   });
 
-  // Smart date input formatting with proper backspace handling
-  const handleDateChange = (value: string, onChange: (value: string) => void) => {
-    // Handle the case where user deletes a dash - we should delete the digit before it
-    const currentValue = form.getValues('birthDate') || '';
-
-    // If the new value is shorter and ends with a dash, remove the dash and the preceding digit
-    if (value.length < currentValue.length && value.endsWith('-')) {
-      value = value.slice(0, -1); // Remove the trailing dash
-      if (value.length > 0) {
-        value = value.slice(0, -1); // Remove the last digit too
-      }
-    }
-
-    // Remove all non-digits
-    const digits = value.replace(/\D/g, '');
-
-    // Apply formatting with dashes
-    let formatted = digits;
-
-    if (digits.length >= 2) {
-      formatted = digits.slice(0, 2) + '-' + digits.slice(2);
-    }
-
-    if (digits.length >= 4) {
-      formatted = digits.slice(0, 2) + '-' + digits.slice(2, 4) + '-' + digits.slice(4, 8);
-    }
-
-    onChange(formatted);
+  // Simple year input validation
+  const handleYearChange = (value: string, onChange: (value: string) => void) => {
+    // Only allow digits and limit to 4 characters
+    const digits = value.replace(/\D/g, '').slice(0, 4);
+    onChange(digits);
   };
 
   async function onSubmit(values: FormValues) {
     try {
-      // Convert DD-MM-YYYY to ISO date format
-      const [day, month, year] = values.birthDate.split('-').map(Number);
-      const birthDateISO = new Date(year, month - 1, day).toISOString();
+      // Convert year string to number
+      const birthYear = parseInt(values.birthYear, 10);
 
       await registerUser({
         email: values.email,
         password: values.password,
-        birthDate: birthDateISO,
+        birthYear: birthYear,
         sex: values.sex,
       });
 
@@ -158,11 +119,11 @@ export default function RegisterForm({ onSuccess }: Props) {
 
           <FormField
             control={form.control}
-            name="birthDate"
+            name="birthYear"
             render={({ field }) => (
               <FormItem>
                 <div className="flex items-center gap-2">
-                  <FormLabel className="text-sm font-medium text-gray-700">Data urodzenia</FormLabel>
+                  <FormLabel className="text-sm font-medium text-gray-700">Rok urodzenia</FormLabel>
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <HelpCircle className="w-4 h-4 text-gray-400 hover:text-gray-600 cursor-help" />
@@ -171,18 +132,18 @@ export default function RegisterForm({ onSuccess }: Props) {
                       side="top"
                       className="max-w-xs"
                     >
-                      <p>Data urodzenia jest potrzebna do sugerowania odpowiednich badań profilaktycznych.</p>
+                      <p>Rok urodzenia jest potrzebny do sugerowania odpowiednich badań profilaktycznych.</p>
                     </TooltipContent>
                   </Tooltip>
                 </div>
                 <FormControl>
                   <Input
-                    placeholder="DD-MM-YYYY"
+                    placeholder="YYYY"
                     className="h-11 border-gray-200 focus:border-teal-500 focus:ring-teal-500/20 placeholder:text-gray-400"
                     value={field.value || ''}
-                    onChange={(e) => handleDateChange(e.target.value, field.onChange)}
+                    onChange={(e) => handleYearChange(e.target.value, field.onChange)}
                     onBlur={field.onBlur}
-                    maxLength={10}
+                    maxLength={4}
                   />
                 </FormControl>
                 <FormMessage />

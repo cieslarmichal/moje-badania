@@ -5,7 +5,7 @@ import type { Sex, User } from '../../domain/types/user.ts';
 
 export interface UpdateUserActionPayload {
   readonly id: string;
-  readonly birthDate?: Date;
+  readonly birthYear?: number;
   readonly sex?: Sex;
 }
 

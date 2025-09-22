@@ -38,7 +38,7 @@ describe('FindUserAction', () => {
       expect(result.id).toBe(createdUser.id);
       expect(result.email).toBe(userData.email);
       expect(result.sex).toBe(userData.sex);
-      expect(result.birthDate).toEqual(userData.birthDate);
+      expect(result.birthYear).toEqual(userData.birthYear);
     });
 
     it('throws ResourceNotFoundError when user does not exist', async () => {

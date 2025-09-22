@@ -4,7 +4,7 @@ import { User } from '../types/user';
 type RegisterUserRequest = {
   email: string;
   password: string;
-  birthDate: string;
+  birthYear: number;
   sex: 'male' | 'female';
 };
 
@@ -16,7 +16,7 @@ export const registerUser = async (input: RegisterUserRequest): Promise<User> =>
       body: {
         email: input.email,
         password: input.password,
-        birthDate: input.birthDate,
+        birthYear: input.birthYear,
         sex: input.sex,
       },
     });

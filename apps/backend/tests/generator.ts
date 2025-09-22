@@ -108,11 +108,12 @@ export class Generator {
     return faker.date.past();
   }
 
-  public static birthDate(): Date {
-    return faker.date.between({
+  public static birthYear(): number {
+    const date = faker.date.between({
       from: '1970-01-01',
       to: '2006-01-01',
     });
+    return date.getFullYear();
   }
 
   public static sex(): Sex {
@@ -218,7 +219,7 @@ export class Generator {
     return {
       email: Generator.email(),
       password: Generator.password(),
-      birthDate: Generator.birthDate(),
+      birthYear: Generator.birthYear(),
       sex: Generator.sex(),
       ...input,
     };

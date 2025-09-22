@@ -9,7 +9,7 @@ export interface User {
   readonly id: string;
   readonly email: string;
   readonly password: string;
-  readonly birthDate: Date;
+  readonly birthYear: number;
   readonly sex: Sex;
   readonly isVerified: boolean;
   readonly isDeleted: boolean;

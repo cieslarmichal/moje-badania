@@ -2,7 +2,7 @@ import { apiRequest } from '../apiRequest';
 import { User } from '../types/user';
 
 type UpdateUserProfileRequest = {
-  birthDate?: string;
+  birthYear?: number;
   sex?: 'male' | 'female';
 };
 

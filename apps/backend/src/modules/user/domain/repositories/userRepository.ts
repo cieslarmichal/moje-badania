@@ -3,12 +3,12 @@ import type { Sex, User } from '../types/user.ts';
 export interface CreateUserData {
   readonly email: string;
   readonly password: string;
-  readonly birthDate: Date;
+  readonly birthYear: number;
   readonly sex: Sex;
 }
 
 export interface UpdateUserData {
-  readonly birthDate?: Date;
+  readonly birthYear?: number;
   readonly sex?: Sex;
   readonly isVerified?: boolean;
   readonly password?: string;

@@ -47,7 +47,6 @@ export class DownloadMedicalFileAction {
       });
     }
 
-    // Verify that the file belongs to this user
     const medicalFile = await this.medicalFileRepository.findById(fileId);
 
     if (!medicalFile) {

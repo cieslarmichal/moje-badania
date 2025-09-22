@@ -4,7 +4,7 @@ export const users = pgTable('users', {
   id: uuid('id').primaryKey(),
   email: varchar('email', { length: 255 }).notNull().unique(),
   password: text('password').notNull(),
-  birthDate: timestamp('birth_date').notNull(),
+  birthYear: integer('birth_year').notNull(),
   sex: varchar('sex', { length: 10 }).notNull(),
   isVerified: boolean('is_verified').notNull().default(false),
   isDeleted: boolean('is_deleted').notNull().default(false),

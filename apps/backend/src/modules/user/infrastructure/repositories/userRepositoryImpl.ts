@@ -20,7 +20,7 @@ export class UserRepositoryImpl implements UserRepository {
         id: UuidService.generateUuid(),
         email: userData.email,
         password: userData.password,
-        birthDate: userData.birthDate,
+        birthYear: userData.birthYear,
         sex: userData.sex,
       })
       .returning();
@@ -70,7 +70,7 @@ export class UserRepositoryImpl implements UserRepository {
       password: dbUser.password,
       isVerified: dbUser.isVerified,
       isDeleted: dbUser.isDeleted,
-      birthDate: dbUser.birthDate,
+      birthYear: dbUser.birthYear,
       sex: dbUser.sex as Sex,
       createdAt: dbUser.createdAt,
     };

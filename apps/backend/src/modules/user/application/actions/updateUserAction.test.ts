@@ -46,7 +46,7 @@ describe('UpdateUserAction', () => {
 
       const updateData: UpdateUserData = {
         sex: Generator.sex(),
-        birthDate: Generator.birthDate(),
+        birthYear: Generator.birthYear(),
       };
 
       const result = await updateUserAction.execute({ id: user.id, ...updateData });
@@ -54,7 +54,7 @@ describe('UpdateUserAction', () => {
       expect(result.id).toBe(user.id);
       expect(result.sex).toBe(updateData.sex);
       expect(result.email).toBe(userData.email);
-      expect(result.birthDate).toEqual(updateData.birthDate);
+      expect(result.birthYear).toEqual(updateData.birthYear);
     });
 
     it('throws ResourceNotFoundError when user does not exist', async () => {

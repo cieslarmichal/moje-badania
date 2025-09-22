@@ -11,7 +11,7 @@ import type { PasswordService } from '../services/passwordService.ts';
 export interface CreateUserActionPayload {
   readonly email: string;
   readonly password: string;
-  readonly birthDate: Date;
+  readonly birthYear: number;
   readonly sex: Sex;
 }
 
@@ -40,7 +40,7 @@ export class CreateUserAction {
   }
 
   public async execute(payload: CreateUserActionPayload): Promise<User> {
-    const { email: emailRaw, password, birthDate, sex } = payload;
+    const { email: emailRaw, password, birthYear, sex } = payload;
 
     const email = emailRaw.toLowerCase();
 
@@ -66,7 +66,7 @@ export class CreateUserAction {
     const user = await this.userRepository.create({
       email,
       password: hashedPassword,
-      birthDate,
+      birthYear,
       sex,
     });
 
