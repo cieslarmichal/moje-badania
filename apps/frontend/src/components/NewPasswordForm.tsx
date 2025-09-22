@@ -22,7 +22,8 @@ const formSchema = z
       .max(64)
       .regex(/[a-z]/, 'Hasło musi zawierać co najmniej jedną małą literę')
       .regex(/[A-Z]/, 'Hasło musi zawierać co najmniej jedną wielką literę')
-      .regex(/\d/, 'Hasło musi zawierać co najmniej jedną cyfrę'),
+      .regex(/\d/, 'Hasło musi zawierać co najmniej jedną cyfrę')
+      .regex(/[!@#$%^&*(),.?":{}|<>]/, 'Hasło musi zawierać co najmniej jeden znak specjalny.'),
     passwordConfirmation: z.string(),
   })
   .refine((data) => data.password === data.passwordConfirmation, {
@@ -86,7 +87,8 @@ export default function NewPasswordForm() {
                     </TooltipTrigger>
                     <TooltipContent>
                       <p>
-                        Hasło musi zawierać co najmniej 8 znaków, jedną małą literę, jedną wielką literę i jedną cyfrę.
+                        Hasło musi zawierać co najmniej 8 znaków, jedną małą literę, jedną wielką literę, jedną cyfrę i
+                        jeden znak specjalny.
                       </p>
                     </TooltipContent>
                   </Tooltip>

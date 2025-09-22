@@ -10,7 +10,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/Tooltip
 import { registerUser } from '../api/queries/register';
 import { useState } from 'react';
 import { z } from '../common/zod';
-import { EyeIcon, EyeOffIcon, HelpCircle } from 'lucide-react';
+import { EyeIcon, EyeOffIcon, HelpCircle, InfoIcon } from 'lucide-react';
 
 const formSchema = z
   .object({
@@ -21,7 +21,8 @@ const formSchema = z
       .max(64)
       .regex(/[a-z]/, 'Hasło musi zawierać co najmniej jedną małą literę')
       .regex(/[A-Z]/, 'Hasło musi zawierać co najmniej jedną wielką literę')
-      .regex(/\d/, 'Hasło musi zawierać co najmniej jedną cyfrę'),
+      .regex(/\d/, 'Hasło musi zawierać co najmniej jedną cyfrę')
+      .regex(/[!@#$%^&*(),.?":{}|<>]/, 'Hasło musi zawierać co najmniej jeden znak specjalny.'),
     passwordConfirmation: z.string(),
     birthDate: z
       .string()
@@ -235,7 +236,23 @@ export default function RegisterForm({ onSuccess }: Props) {
             name="password"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-sm font-medium text-gray-700">Hasło</FormLabel>
+                <div className="flex items-center gap-2">
+                  <FormLabel className="text-sm font-medium text-gray-700">Hasło</FormLabel>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <InfoIcon className="w-4 h-4 text-gray-400 hover:text-gray-600 cursor-help" />
+                    </TooltipTrigger>
+                    <TooltipContent
+                      side="top"
+                      className="max-w-xs"
+                    >
+                      <p>
+                        Hasło musi zawierać co najmniej 8 znaków, jedną małą literę, jedną wielką literę, jedną cyfrę i
+                        jeden znak specjalny.
+                      </p>
+                    </TooltipContent>
+                  </Tooltip>
+                </div>
                 <FormControl>
                   <div className="relative">
                     <Input

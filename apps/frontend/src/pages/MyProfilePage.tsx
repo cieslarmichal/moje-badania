@@ -22,7 +22,7 @@ import { AuthContext } from '../context/AuthContext';
 import { updateUserProfile } from '../api/queries/updateUserProfile';
 import { updateUserPassword } from '../api/queries/updateUserPassword';
 import { deleteUser } from '../api/queries/deleteUser';
-import { EyeIcon, EyeOffIcon, HelpCircle, User, Lock } from 'lucide-react';
+import { EyeIcon, EyeOffIcon, HelpCircle, User, Lock, InfoIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { useNavigate } from 'react-router-dom';
 
@@ -66,7 +66,8 @@ const passwordSchema = z
       .max(64)
       .regex(/[a-z]/, 'Hasło musi zawierać co najmniej jedną małą literę')
       .regex(/[A-Z]/, 'Hasło musi zawierać co najmniej jedną wielką literę')
-      .regex(/\d/, 'Hasło musi zawierać co najmniej jedną cyfrę'),
+      .regex(/\d/, 'Hasło musi zawierać co najmniej jedną cyfrę')
+      .regex(/[!@#$%^&*(),.?":{}|<>]/, 'Hasło musi zawierać co najmniej jeden znak specjalny.'),
     confirmPassword: z.string(),
   })
   .refine((data) => data.newPassword === data.confirmPassword, {
@@ -431,7 +432,23 @@ export default function MyProfilePage() {
                       name="newPassword"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel className="text-sm font-medium text-gray-700">Nowe hasło</FormLabel>
+                          <div className="flex items-center gap-2">
+                            <FormLabel className="text-sm font-medium text-gray-700">Nowe hasło</FormLabel>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <InfoIcon className="w-4 h-4 text-gray-400 hover:text-gray-600 cursor-help" />
+                              </TooltipTrigger>
+                              <TooltipContent
+                                side="top"
+                                className="max-w-xs"
+                              >
+                                <p>
+                                  Hasło musi zawierać co najmniej 8 znaków, jedną małą literę, jedną wielką literę,
+                                  jedną cyfrę i jeden znak specjalny.
+                                </p>
+                              </TooltipContent>
+                            </Tooltip>
+                          </div>
                           <FormControl>
                             <div className="relative">
                               <Input
