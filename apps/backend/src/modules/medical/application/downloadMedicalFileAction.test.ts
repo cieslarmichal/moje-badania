@@ -11,6 +11,7 @@ import { createConfig } from '../../../core/config.ts';
 import { Database } from '../../../infrastructure/database/database.ts';
 import { users } from '../../../infrastructure/database/schema.ts';
 import { UserRepositoryImpl } from '../../user/infrastructure/repositories/userRepositoryImpl.ts';
+import { MedicalFileRepositoryImpl } from '../infrastructure/repositories/medicalFileRepositoryImpl.ts';
 
 import { DownloadMedicalFileAction } from './downloadMedicalFileAction.ts';
 
@@ -19,6 +20,7 @@ describe('DownloadMedicalFileAction', () => {
   let s3TestUtils: S3TestUtils;
   let database: Database;
   let userRepository: UserRepositoryImpl;
+  let medicalFileRepository: MedicalFileRepositoryImpl;
   let action: DownloadMedicalFileAction;
   let loggerService: LoggerService;
 
@@ -29,6 +31,7 @@ describe('DownloadMedicalFileAction', () => {
   beforeEach(async () => {
     database = new Database({ url: config.database.url });
     userRepository = new UserRepositoryImpl(database);
+    medicalFileRepository = new MedicalFileRepositoryImpl(database);
 
     loggerService = {
       debug: () => {},
@@ -42,7 +45,7 @@ describe('DownloadMedicalFileAction', () => {
     s3Service = new S3Service(s3Client, config.aws.bucketName);
     s3TestUtils = new S3TestUtils(s3Client);
 
-    action = new DownloadMedicalFileAction(userRepository, loggerService, s3Service);
+    action = new DownloadMedicalFileAction(userRepository, medicalFileRepository, loggerService, s3Service);
 
     await database.db.delete(users);
     await s3TestUtils.deleteBucket(config.aws.bucketName);

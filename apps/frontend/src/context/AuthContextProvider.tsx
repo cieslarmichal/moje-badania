@@ -1,18 +1,16 @@
 import { useEffect, useState, useCallback } from 'react';
-import { useCookies } from 'react-cookie';
 import { ReactNode } from 'react';
 import { AuthContext } from './AuthContext';
 import { User } from '../api/types/user';
 import { getMyUser } from '../api/queries/getMyUser';
 import { logoutUser } from '../api/queries/logout';
+import { refreshToken } from '../api/queries/refreshToken';
 import { setTokenRefreshCallback, setAccessTokenGetter } from '../api/apiRequest';
 
 export const AuthContextProvider = ({ children }: { children: ReactNode }) => {
-  const [cookies, setCookie, removeCookie] = useCookies(['moje-badania-token']);
-
   const [userData, setUserData] = useState<User | null>(null);
   const [userDataInitialized, setUserDataInitialized] = useState<boolean>(false);
-  const [accessToken, setAccessToken] = useState(cookies['moje-badania-token'] || null);
+  const [accessToken, setAccessToken] = useState<string | null>(null);
 
   const refreshUserData = useCallback(async () => {
     if (accessToken) {
@@ -30,26 +28,37 @@ export const AuthContextProvider = ({ children }: { children: ReactNode }) => {
 
     setUserData(null);
     setAccessToken(null);
-    removeCookie('moje-badania-token');
-  }, [removeCookie]);
+  }, []);
 
-  const updateAccessToken = useCallback(
-    (newAccessToken: string) => {
-      setAccessToken(newAccessToken);
+  const updateAccessToken = useCallback((newAccessToken: string) => {
+    setAccessToken(newAccessToken);
+  }, []);
 
-      if (newAccessToken) {
-        setCookie('moje-badania-token', newAccessToken, {
-          expires: new Date(Date.now() + 12 * 60 * 60 * 1000),
-          sameSite: 'strict',
-          secure: true,
-          maxAge: 12 * 60 * 60,
-        });
-      } else {
-        removeCookie('moje-badania-token');
+  // Silent refresh - refresh token every 5 minutes to prevent expiration
+  useEffect(() => {
+    let refreshInterval: NodeJS.Timeout | null = null;
+
+    if (accessToken) {
+      refreshInterval = setInterval(
+        async () => {
+          try {
+            console.log('Silent token refresh...');
+            const tokenResponse = await refreshToken();
+            setAccessToken(tokenResponse.accessToken);
+          } catch (error) {
+            console.error('Silent refresh failed:', error);
+          }
+        },
+        5 * 60 * 1000,
+      );
+    }
+
+    return () => {
+      if (refreshInterval) {
+        clearInterval(refreshInterval);
       }
-    },
-    [setCookie, removeCookie],
-  );
+    };
+  }, [accessToken]);
 
   useEffect(() => {
     setTokenRefreshCallback((newToken: string) => {
@@ -58,6 +67,23 @@ export const AuthContextProvider = ({ children }: { children: ReactNode }) => {
 
     setAccessTokenGetter(() => accessToken);
   }, [updateAccessToken, accessToken]);
+
+  // Try to refresh token on app initialization
+  useEffect(() => {
+    const initializeAuth = async () => {
+      if (!accessToken) {
+        try {
+          const tokenResponse = await refreshToken();
+          setAccessToken(tokenResponse.accessToken);
+        } catch {
+          console.log('No valid refresh token available - user needs to log in');
+          setUserDataInitialized(true);
+        }
+      }
+    };
+
+    initializeAuth();
+  }, [accessToken]);
 
   useEffect(() => {
     const fetchUserData = async () => {
@@ -72,7 +98,7 @@ export const AuthContextProvider = ({ children }: { children: ReactNode }) => {
           setUserData(null);
           setUserDataInitialized(true);
         }
-      } else {
+      } else if (!accessToken) {
         setUserDataInitialized(true);
       }
     };

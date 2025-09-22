@@ -1,4 +1,3 @@
-- pogląd pliku badania np pdf
 - zczytywac normy referencyjne z pliku
 - parametry w roznych jednostkach
 - profilaktyka: rozróżnic badania zalecane przez Towarzystwa Naukowe a profilaktyczne refundowane przez NFZ w ramach programu profilaktycznego (przez panstwo, bez skierowania)
@@ -14,4 +13,159 @@
 - wyszukiwanie po parametrach z labow i podglad konkretnych wynikow dla danej karty badania i normy
 - przy wgrywaniu dokumentow zczytywac ich tresc i miec mozliwosc wyszukiwania tekstu
 - enkrypcja, tls dla s3 i db
+- zamazywanie danych przy wrzucaniu plików, możliwość zamazywania samemu ?
+- MFA dla wszystkich kont
+- krotkie signed URL
+- RBAC i least privilege: skonfiguruj role w DB i w AWS (nie daj pełnych praw każdemu serwisowi).
+- Rate limiting / lockouts: blokuj brute-force przy logowaniu.
+- silne hasła
+- blokada kont przy podejrzanych próbach logowania (rate limit, CAPTCHA),
+- walidacja plików czy nie są szkodliwe?
 
+
+//////////////////////////////////////////////////////////////////////////////////
+
+Co zrobić natychmiast — praktyczne, priorytetowe kroki (bezpieczne)
+
+Nie renderuj PDF inline w iframe/webview bez kontroli. Serwuj je jako Content-Disposition: attachment (pobierz zamiast renderować).
+
+Preview -> używaj bezpiecznego renderer’a: jeśli musisz mieć podgląd w przeglądarce, użyj narzędzia, które nie wykonuje Acrobat JS (np. biblioteki renderujące, które ignorują/nie wspierają JS), zamiast wbudowanego native viewera.
+
+Quarantine na upload: wszystkie nowe PDF-y -> kwarantanna -> skan AV -> sanitizacja -> oznaczenie safe przed udostępnieniem.
+
+Sanitizuj / usuń JavaScript z PDF przed pokazaniem. Są narzędzia, które potrafią usunąć osadzone skrypty i załączniki (różne implementacje — wybierz zaufane).
+
+Przetwarzaj w izolacji: OCR, konwersje, generowanie miniatur — w osobnych sandboxowanych kontenerach z ograniczonym czasem/zasobami i bez dostępu do produkcyjnych kluczy.
+
+Aktualizuj biblioteki używane do parsowania PDF i monitoruj CVE; nie używaj przestarzałych czy nierozwijanych parserów.
+
+Skanuj pod kątem PII i załączników — jeśli plik zawiera wrażliwe dane, dodatkowe procedury obsługi.
+
+Loguj i alertuj: każde pobranie/preview pliku loguj z userid/IP; alertuj przy masowych pobraniach lub preview z nietypowych lokalizacji.
+
+Dodatkowe, konkretnie użyteczne praktyki
+
+Waliduj typ pliku po magic bytes, nie po rozszerzeniu. Jeśli rozszerzenie .pdf ale magic bytes inne → odrzuć.
+
+Odrzucaj/kwarantannuj hasłowane archiwa/załączniki — trudno je automatycznie skanować.
+
+Usuń/zakazuj osadzonych załączników wykonywalnych (np. exe w attachments).
+
+Użyj narzędzia, które ignoruje Acrobat JS do tworzenia miniatur (np. renderowanie stron jako obrazy w bezpiecznym środowisku).
+
+Ustaw polityki Content-Security-Policy i X-Frame-Options tam, gdzie preview jest osadzone, aby ograniczyć możliwość ataku XSS/klonowania UI.
+
+Rozważ konwersję PDF→PNG w sandboxie i wyświetlanie tylko obrazów (bez JS czy formularzy) jako najbezpieczniejszy podgląd. To kosztuje CPU, ale eliminuje większość ryzyk.
+
+Przykładowy bezpieczny flow upload → serwowanie (skrót)
+
+Upload → zapisz do prywatnego S3 (bucket private).
+
+Trigger worker → validate magic bytes → AV-scan.
+
+Jeśli OK → worker sanitizes (usuwa JS / attachmenty) i/lub tworzy PNG-miniaturę w sandboxie.
+
+Zapisz sanitized copy / thumbnail → oznacz safe.
+
+Serwuj użytkownikowi tylko signed URL do sanitized copy lub do attachmentu z krótkim TTL. Preview pokazuj obrazek/HTML wygenerowany w kontrolowany sposób.
+
+Co możesz zrobić teraz w 10–30 minut
+
+Upewnij się, że wszystkie PDF-y są w private bucket i że domyślnie serwujesz je przez signed URLs.
+
+Wyłącz inline-rendering w Twoim frontendzie (podgląd jako „pobierz” zamiast natychmiastowego otwarcia).
+
+Dodaj krok „quarantine” dla nowych uploadów i prosty AV-scan (np. ClamAV w workerze) — to już znacząco podnosi bezpieczeństwo.
+
+
+
+
+
+
+
+
+//////////////////////////////////////////////////////////
+
+
+1 — Bezpieczny flow (skrót)
+
+Użytkownik żąda upload → backend daje presigned PUT URL do S3 (bucket private).
+
+Klient wysyła plik bezpośrednio do S3.
+
+S3 trigger / webhook → enqueue job do worker’a (np. SQS / Lambda / sidekiq).
+
+Worker (izolowany kontener, minimalne uprawnienia):
+
+pobiera plik z S3,
+
+weryfikuje magic bytes / typ (np. file-type), odrzuca „fałszywe” .pdf,
+
+skanuje AV (ClamAV lub komercyjne engine),
+
+sanitizuje PDF (usuwa JavaScript i załączniki) za pomocą narzędzia typu mutool clean lub dedykowanego sanitizer’a (sandboxed),
+
+generuje thumbnail/preview (konwersja PDF→PNG) przy pomocy pdftoppm / ghostscript w sandboxie,
+
+uploaduje sanitized PDF i thumbnail do oddzielnego folderu S3 (np. safe/ i thumbs/) i oznacza w DB jako safe lub quarantine.
+
+Frontend zamiast renderować surowy PDF inline używa signed URL do miniatury (PNG) do bezpiecznego podglądu.
+
+Jeśli użytkownik chce pobrać pełny PDF → serwuj signed URL do sanitized PDF (Content-Disposition: attachment), krótkie TTL.
+
+///////////////////////////////////////////////////////
+
+
+🔄 Jak zminimalizować czekanie
+1. Rozdziel kroki: bezpieczeństwo vs sugestie
+
+Szybka ścieżka bezpieczeństwa
+
+Sprawdź nagłówek/magic bytes pliku → natychmiast odrzucasz nie-PDF/JPG.
+
+Szybki AV scan (ClamAV potrafi przeskanować kilkuset KB–parę MB w <1s).
+
+Wolniejsza ścieżka (OCR/parsowanie)
+
+Rusza dopiero, gdy plik przejdzie wstępny check.
+
+Może trwać dłużej, ale użytkownik już widzi, że plik jest przyjęty i „analizowany”.
+
+2. Asynchroniczny polling
+
+Frontend po uploadzie od razu wyświetla formularz:
+
+Nazwa badania: [____] (czekamy na sugestie…)
+Data badania:  [____] (czekamy…)
+Wykonał:       [____]
+
+
+→ Worker w tle generuje suggested_metadata.
+→ Frontend co 2–3s pyta /files/:id/suggestions.
+→ Gdy dane się pojawią, uzupełnia pola (użytkownik może je nadpisać).
+
+3. Progress UI
+
+Zamiast pustego ekranu, pokaż progres:
+
+✅ Plik zapisany
+
+✅ Sprawdzony antywirus
+
+🔄 Analizujemy treść (OCR)
+
+…podpowiedzi za chwilę
+
+Użytkownik czuje, że system działa, nawet jeśli musi poczekać kilka sekund.
+
+4. Cache i heurystyka
+
+Często w raporcie medycznym data badania = pierwsza data w dokumencie.
+
+Możesz dać szybką heurystyczną sugestię od razu po wstępnym parsowaniu (bez pełnego OCR), a potem doprecyzować, gdy worker skończy.
+
+5. Opcja „manualnie teraz, sugestie później”
+
+Użytkownik może od razu wpisać dane sam i zapisać.
+
+Jeśli worker później znajdzie sugestie, możesz je zaproponować przy podglądzie („Wydaje się, że data to jednak 20.09.2025 – poprawić?”).
