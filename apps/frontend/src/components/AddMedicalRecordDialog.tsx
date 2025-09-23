@@ -37,7 +37,7 @@ const createMedicalRecordSchema = z.object({
     .string()
     .min(1, 'Osoba wykonująca badanie jest wymagana')
     .max(64, 'Maksymalnie 64 znaki')
-    .regex(/^[a-zA-Z0-9\s.,-ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]*$/, 'Pole zawiera niedozwolone znaki'),
+    .regex(/^[a-zA-ZąćęłńóśźżĄĆĘŁŃÓŚŹŻ\s]*$/, 'Pole może zawierać tylko litery i spacje'),
   examinedAt: z.date({ required_error: 'Data badania jest wymagana' }),
   labResults: z
     .array(

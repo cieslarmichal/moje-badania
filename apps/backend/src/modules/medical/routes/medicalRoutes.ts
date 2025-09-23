@@ -30,7 +30,7 @@ import { MedicalRecordCategoryRepositoryImpl } from '../infrastructure/repositor
 import { MedicalRecordRepositoryImpl } from '../infrastructure/repositories/medicalRecordRepositoryImpl.ts';
 
 const safeNotesPattern = '^[^<>"\'&]*$';
-const safeExaminedByPattern = '^[a-zA-Z0-9\\s\\.,\\-ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]*$';
+const safeExaminedByPattern = '^[a-zA-ZąćęłńóśźżĄĆĘŁŃÓŚŹŻ\\s]*$';
 const safeNamePattern = '^[^<>"\'&]*$';
 
 const medicalRecordCategorySchema = Type.Object({
