@@ -11,6 +11,8 @@ export interface CreateMedicalRecordData {
 }
 
 export interface UpdateMedicalRecordData {
+  readonly name?: string | undefined;
+  readonly categoryId?: string | undefined;
   readonly notes?: string | undefined;
   readonly examinedAt?: Date | undefined;
   readonly examinedBy?: string | undefined;

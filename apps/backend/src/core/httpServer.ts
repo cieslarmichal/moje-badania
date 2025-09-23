@@ -3,6 +3,7 @@ import fastifyCookie from '@fastify/cookie';
 import fastifyCors from '@fastify/cors';
 import fastifyHelmet from '@fastify/helmet';
 import fastifyMultipart from '@fastify/multipart';
+import fastifyRateLimit from '@fastify/rate-limit';
 import { type TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import crypto from 'crypto';
 import { fastify, type FastifyInstance } from 'fastify';
@@ -57,9 +58,39 @@ export class HttpServer {
       },
     });
 
-    await this.fastifyServer.register(fastifyCookie, { secret: this.config.cookie.secret });
+    await this.fastifyServer.register(fastifyCookie, {
+      secret: this.config.cookie.secret,
+      parseOptions: {
+        httpOnly: true,
+        secure: process.env['NODE_ENV'] === 'production',
+        sameSite: 'strict',
+      },
+    });
 
-    await this.fastifyServer.register(fastifyHelmet);
+    await this.fastifyServer.register(fastifyRateLimit, {
+      global: false,
+      max: 5,
+      timeWindow: '1 minute',
+      ban: 3,
+      keyGenerator: (req) => req.ip,
+      skipOnError: false,
+    });
+
+    await this.fastifyServer.register(fastifyHelmet, {
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'self'"],
+          scriptSrc: ["'self'"],
+          styleSrc: ["'self'", "'unsafe-inline'"],
+          imgSrc: ["'self'", 'data:', 'https:'],
+          objectSrc: ["'none'"],
+          fontSrc: ["'self'"],
+        },
+      },
+      frameguard: { action: 'deny' },
+      noSniff: true,
+      xssFilter: true,
+    });
 
     await this.fastifyServer.register(fastifyCors, {
       origin: this.config.frontendUrl,

@@ -29,24 +29,28 @@ import { MedicalFileRepositoryImpl } from '../infrastructure/repositories/medica
 import { MedicalRecordCategoryRepositoryImpl } from '../infrastructure/repositories/medicalRecordCategoryRepositoryImpl.ts';
 import { MedicalRecordRepositoryImpl } from '../infrastructure/repositories/medicalRecordRepositoryImpl.ts';
 
+const safeNotesPattern = '^[^<>"\'&]*$';
+const safeExaminedByPattern = '^[a-zA-Z0-9\\s\\.,\\-ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]*$';
+const safeNamePattern = '^[^<>"\'&]*$';
+
 const medicalRecordCategorySchema = Type.Object({
   id: Type.String({ format: 'uuid' }),
-  name: Type.String({ minLength: 1 }),
-  slug: Type.String({ minLength: 1 }),
+  name: Type.String({ minLength: 1, maxLength: 64 }),
+  slug: Type.String({ minLength: 1, maxLength: 64 }),
   priority: Type.Number({ minimum: 0 }),
 });
 
 const labParameterSchema = Type.Object({
   id: Type.String({ format: 'uuid' }),
-  name: Type.String({ minLength: 1 }),
-  unit: Type.String({ minLength: 1 }),
+  name: Type.String({ minLength: 1, maxLength: 64 }),
+  unit: Type.String({ minLength: 1, maxLength: 64 }),
 });
 
 const medicalFileSchema = Type.Object({
   id: Type.String({ format: 'uuid' }),
   userId: Type.String({ format: 'uuid' }),
-  name: Type.String({ minLength: 1 }),
-  size: Type.Number({ minimum: 0 }),
+  name: Type.String({ minLength: 1, maxLength: 255 }),
+  size: Type.Number({ minimum: 1 }),
   createdAt: Type.String({ format: 'date-time' }),
 });
 
@@ -54,18 +58,18 @@ const medicalRecordSchema = Type.Object({
   id: Type.String({ format: 'uuid' }),
   userId: Type.String({ format: 'uuid' }),
   fileId: Type.String({ format: 'uuid' }),
-  name: Type.String({ minLength: 1 }),
+  name: Type.String({ minLength: 1, maxLength: 64, pattern: safeNamePattern }),
   categoryId: Type.String({ format: 'uuid' }),
   category: Type.Optional(medicalRecordCategorySchema),
   file: Type.Optional(medicalFileSchema),
-  notes: Type.Optional(Type.String({ minLength: 1 })),
-  examinedBy: Type.String({ minLength: 1 }),
+  notes: Type.Optional(Type.String({ maxLength: 255, pattern: safeNotesPattern })),
+  examinedBy: Type.String({ minLength: 1, maxLength: 64, pattern: safeExaminedByPattern }),
   examinedAt: Type.String({ format: 'date-time' }),
   createdAt: Type.String({ format: 'date-time' }),
 });
 
 const labResultInputSchema = Type.Object({
-  parameterId: Type.String({ minLength: 1 }),
+  parameterId: Type.String({ format: 'uuid' }),
   value: Type.Number({ minimum: 0 }),
   normalMin: Type.Optional(Type.Number({ minimum: 0 })),
   normalMax: Type.Optional(Type.Number({ minimum: 0 })),
@@ -74,7 +78,7 @@ const labResultInputSchema = Type.Object({
 const labResultSchema = Type.Intersect([
   labResultInputSchema,
   Type.Object({
-    examinedAt: Type.String({ minLength: 1 }),
+    examinedAt: Type.String({ format: 'date-time' }),
   }),
 ]);
 
@@ -263,10 +267,10 @@ export async function medicalRoutes(
     schema: {
       body: Type.Object({
         fileId: Type.String({ format: 'uuid' }),
-        name: Type.String({ minLength: 1 }),
+        name: Type.String({ minLength: 1, maxLength: 64, pattern: safeNamePattern }),
         categoryId: Type.String({ format: 'uuid' }),
-        notes: Type.Optional(Type.String({ minLength: 1 })),
-        examinedBy: Type.String({ minLength: 1 }),
+        notes: Type.Optional(Type.String({ maxLength: 255, pattern: safeNotesPattern })),
+        examinedBy: Type.String({ minLength: 1, maxLength: 64, pattern: safeExaminedByPattern }),
         examinedAt: Type.String({ format: 'date-time' }),
         labResults: Type.Optional(Type.Array(labResultInputSchema)),
       }),
@@ -292,6 +296,43 @@ export async function medicalRoutes(
       });
 
       return reply.status(201).send(mapMedicalRecordToResponse(medicalRecord));
+    },
+  });
+
+  fastify.patch('/medical-records/:medicalRecordId', {
+    schema: {
+      params: Type.Object({
+        medicalRecordId: Type.String({ format: 'uuid' }),
+      }),
+      body: Type.Object({
+        name: Type.Optional(Type.String({ minLength: 1, maxLength: 64, pattern: safeNamePattern })),
+        categoryId: Type.Optional(Type.String({ format: 'uuid' })),
+        notes: Type.Optional(Type.String({ maxLength: 255, pattern: safeNotesPattern })),
+        examinedBy: Type.Optional(Type.String({ minLength: 1, maxLength: 64, pattern: safeExaminedByPattern })),
+        examinedAt: Type.Optional(Type.String({ format: 'date-time' })),
+      }),
+      response: {
+        200: medicalRecordSchema,
+      },
+    },
+    preHandler: [authenticationMiddleware],
+    handler: async (request) => {
+      const userId = (request as typeof request & { user: { userId: string } }).user.userId;
+      const { medicalRecordId } = request.params;
+      const updateData = request.body;
+
+      const data = {
+        ...updateData,
+        examinedAt: updateData.examinedAt ? new Date(updateData.examinedAt) : undefined,
+      };
+
+      const { medicalRecord } = await updateMedicalRecordAction.execute({
+        userId,
+        medicalRecordId,
+        data,
+      });
+
+      return mapMedicalRecordToResponse(medicalRecord);
     },
   });
 
@@ -350,42 +391,6 @@ export async function medicalRoutes(
       const { medicalRecordId } = request.params;
 
       const medicalRecord = await findMedicalRecordAction.execute({ medicalRecordId, userId });
-
-      return mapMedicalRecordToResponse(medicalRecord);
-    },
-  });
-
-  fastify.patch('/medical-records/:medicalRecordId', {
-    schema: {
-      params: Type.Object({
-        medicalRecordId: Type.String({ format: 'uuid' }),
-      }),
-      body: Type.Object({
-        notes: Type.Optional(Type.String({ minLength: 1 })),
-        examinedBy: Type.Optional(Type.String({ minLength: 1 })),
-        examinedAt: Type.Optional(Type.String({ format: 'date-time' })),
-      }),
-      response: {
-        200: medicalRecordSchema,
-      },
-    },
-    preHandler: [authenticationMiddleware],
-    handler: async (request) => {
-      const userId = (request as typeof request & { user: { userId: string } }).user.userId;
-      const { medicalRecordId } = request.params;
-      const updateData = request.body;
-
-      // Convert examinedAt string to Date if provided
-      const data = {
-        ...updateData,
-        examinedAt: updateData.examinedAt ? new Date(updateData.examinedAt) : undefined,
-      };
-
-      const { medicalRecord } = await updateMedicalRecordAction.execute({
-        userId,
-        medicalRecordId,
-        data,
-      });
 
       return mapMedicalRecordToResponse(medicalRecord);
     },

@@ -22,10 +22,22 @@ import { pl } from 'date-fns/locale';
 
 const createMedicalRecordSchema = z.object({
   file: z.instanceof(File, { message: 'Plik jest wymagany' }),
-  name: z.string().min(1, 'Nazwa jest wymagana'),
+  name: z
+    .string()
+    .min(1, 'Nazwa jest wymagana')
+    .max(64, 'Maksymalnie 64 znaki')
+    .regex(/^[^<>"'&]*$/, 'Nazwa zawiera niedozwolone znaki'),
   categoryId: z.string().min(1, 'Kategoria jest wymagana'),
-  notes: z.string().optional(),
-  examinedBy: z.string().min(1, 'Osoba wykonująca badanie jest wymagana'),
+  notes: z
+    .string()
+    .max(255, 'Maksymalnie 255 znaków')
+    .regex(/^[^<>"'&]*$/, 'Notatki zawierają niedozwolone znaki')
+    .optional(),
+  examinedBy: z
+    .string()
+    .min(1, 'Osoba wykonująca badanie jest wymagana')
+    .max(64, 'Maksymalnie 64 znaki')
+    .regex(/^[a-zA-Z0-9\s.,-ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]*$/, 'Pole zawiera niedozwolone znaki'),
   examinedAt: z.date({ required_error: 'Data badania jest wymagana' }),
   labResults: z
     .array(

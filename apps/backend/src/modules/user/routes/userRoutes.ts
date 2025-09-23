@@ -26,10 +26,12 @@ import { BlacklistTokenRepositoryImpl } from '../infrastructure/repositories/bla
 import { EmailRepositoryImpl } from '../infrastructure/repositories/emailRepositoryImpl.ts';
 import { UserRepositoryImpl } from '../infrastructure/repositories/userRepositoryImpl.ts';
 
+const maxYear = new Date().getFullYear();
+
 const userSchema = Type.Object({
-  id: Type.String(),
-  email: Type.String(),
-  birthYear: Type.Number(),
+  id: Type.String({ format: 'uuid' }),
+  email: Type.String({ minLength: 1, maxLength: 255, format: 'email' }),
+  birthYear: Type.Number({ minimum: 1900, maximum: maxYear }),
   sex: Type.Union([Type.Literal('male'), Type.Literal('female')]),
   isVerified: Type.Boolean(),
   isDeleted: Type.Boolean(),
@@ -134,9 +136,9 @@ export async function userRoutes(
   fastify.post('/users/register', {
     schema: {
       body: Type.Object({
-        email: Type.String({ format: 'email' }),
+        email: Type.String({ minLength: 1, maxLength: 255, format: 'email' }),
         password: Type.String({ minLength: 8, maxLength: 64 }),
-        birthYear: Type.Number(),
+        birthYear: Type.Number({ minimum: 1900, maximum: maxYear }),
         sex: Type.Union([Type.Literal('male'), Type.Literal('female')]),
       }),
       response: {
@@ -177,7 +179,7 @@ export async function userRoutes(
         id: Type.String({ format: 'uuid' }),
       }),
       body: Type.Object({
-        birthYear: Type.Optional(Type.Number()),
+        birthYear: Type.Optional(Type.Number({ minimum: 1900, maximum: maxYear })),
         sex: Type.Optional(Type.Union([Type.Literal('male'), Type.Literal('female')])),
       }),
       response: {
@@ -210,6 +212,12 @@ export async function userRoutes(
       }),
       response: {
         200: Type.Object({ accessToken: Type.String() }),
+      },
+    },
+    config: {
+      rateLimit: {
+        max: 5,
+        timeWindow: '1 minute',
       },
     },
     handler: async (request, reply) => {
@@ -283,10 +291,16 @@ export async function userRoutes(
   fastify.post('/users/reset-password', {
     schema: {
       body: Type.Object({
-        email: Type.String({ format: 'email' }),
+        email: Type.String({ format: 'email', minLength: 1, maxLength: 255 }),
       }),
       response: {
         204: Type.Null(),
+      },
+    },
+    config: {
+      rateLimit: {
+        max: 5,
+        timeWindow: '1 hour',
       },
     },
     handler: async (request, reply) => {
@@ -362,7 +376,7 @@ export async function userRoutes(
   fastify.post('/users/resend-verification-email', {
     schema: {
       body: Type.Object({
-        email: Type.String({ format: 'email' }),
+        email: Type.String({ format: 'email', minLength: 1, maxLength: 255 }),
       }),
       response: {
         204: Type.Null(),

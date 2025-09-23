@@ -31,8 +31,8 @@ export const emails = pgTable('emails', {
 
 export const medicalRecordCategories = pgTable('medical_record_categories', {
   id: uuid('id').primaryKey(),
-  name: varchar('name', { length: 255 }).notNull().unique(),
-  slug: varchar('slug', { length: 255 }).notNull().unique(),
+  name: varchar('name', { length: 64 }).notNull().unique(),
+  slug: varchar('slug', { length: 64 }).notNull().unique(),
   priority: integer('priority').notNull(),
 });
 
@@ -56,12 +56,12 @@ export const medicalRecords = pgTable(
     categoryId: uuid('category_id')
       .notNull()
       .references(() => medicalRecordCategories.id, { onDelete: 'restrict' }),
-    name: varchar('name', { length: 255 }).notNull(),
+    name: varchar('name', { length: 64 }).notNull(),
     fileId: uuid('file_id')
       .notNull()
       .unique()
       .references(() => medicalFiles.id, { onDelete: 'cascade' }),
-    notes: text('notes'),
+    notes: varchar('notes', { length: 255 }),
     examinedBy: varchar('examined_by', { length: 64 }).notNull(),
     examinedAt: timestamp('examined_at').notNull(),
     createdAt: timestamp('created_at').notNull().defaultNow(),
@@ -76,7 +76,7 @@ export const medicalRecords = pgTable(
 export const labParameters = pgTable('lab_parameters', {
   id: uuid('id').primaryKey(),
   // TODO: add trigram index for name in migration
-  name: varchar('name', { length: 255 }).notNull(),
+  name: varchar('name', { length: 64 }).notNull(),
   unit: varchar('unit', { length: 16 }).notNull(),
 });
 
