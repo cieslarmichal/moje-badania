@@ -60,6 +60,7 @@ export class S3Service {
       params: putObjectInput,
     });
 
+    // TODO: return upload signed url
     const { Location } = await upload.done();
 
     return Location as string;
@@ -87,7 +88,7 @@ export class S3Service {
       commandInput.ResponseContentDisposition = 'inline';
     }
 
-    const url = await getSignedUrl(this.s3Client, new GetObjectCommand(commandInput), { expiresIn: 1800 });
+    const url = await getSignedUrl(this.s3Client, new GetObjectCommand(commandInput), { expiresIn: 120 });
 
     return url;
   }

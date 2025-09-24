@@ -98,7 +98,148 @@ const MedicalRecordDetailPage: React.FC = () => {
   const getFileIcon = () => {
     if (!record?.file?.name) return File;
     const extension = record.file.name.split('.').pop()?.toLowerCase();
-    return extension === 'pdf' ? FileText : File;
+    if (extension === 'pdf') return FileText;
+    if (['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg'].includes(extension || '')) return File;
+    return File;
+  };
+
+  const getFileType = (fileName: string): 'pdf' | 'image' | 'other' => {
+    const extension = fileName.split('.').pop()?.toLowerCase();
+
+    // Only allow specific safe file types
+    const safeImageExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'];
+    const safePdfExtensions = ['pdf'];
+
+    if (safePdfExtensions.includes(extension || '')) return 'pdf';
+    if (safeImageExtensions.includes(extension || '')) return 'image';
+
+    // Explicitly block potentially dangerous file types that could be disguised
+    const dangerousExtensions = ['svg', 'html', 'htm', 'js', 'exe', 'bat', 'scr', 'com', 'pif'];
+    if (dangerousExtensions.includes(extension || '')) {
+      console.warn(`Potentially dangerous file type detected: ${extension}`);
+      return 'other';
+    }
+
+    return 'other';
+  };
+
+  const isValidUrl = (url: string): boolean => {
+    try {
+      const urlObj = new URL(url);
+      // Only allow http and https protocols
+      return urlObj.protocol === 'http:' || urlObj.protocol === 'https:';
+    } catch {
+      return false;
+    }
+  };
+
+  const sanitizeUrl = (url: string): string => {
+    if (!isValidUrl(url)) {
+      throw new Error('Invalid URL');
+    }
+    // Additional sanitization can be added here if needed
+    return url;
+  };
+
+  const renderFilePreview = () => {
+    if (!record?.file || !previewUrl) return null;
+
+    try {
+      const sanitizedUrl = sanitizeUrl(previewUrl);
+      const fileType = getFileType(record.file.name);
+
+      switch (fileType) {
+        case 'pdf':
+          return (
+            <div className="w-full h-[700px] rounded-xl border-0 bg-gray-50">
+              <object
+                data={`${sanitizedUrl}#toolbar=0&navpanes=0&scrollbar=1&view=FitH`}
+                type="application/pdf"
+                className="w-full h-full rounded-xl"
+                title={record.file.name}
+              >
+                <iframe
+                  src={`${sanitizedUrl}#toolbar=0&navpanes=0&scrollbar=1&view=FitH`}
+                  className="w-full h-full rounded-xl border-0"
+                  title={record.file.name}
+                  sandbox=""
+                  loading="lazy"
+                  onError={() => {
+                    console.error('PDF iframe fallback failed');
+                  }}
+                >
+                  <div className="flex flex-col items-center justify-center h-[700px] bg-gray-50">
+                    <div className="text-center">
+                      <div className="mx-auto w-16 h-16 bg-teal-100 rounded-full flex items-center justify-center mb-4">
+                        <FileText className="h-8 w-8 text-teal-600" />
+                      </div>
+                      <h3 className="text-lg font-medium text-gray-900 mb-2">Nie można wyświetlić podglądu</h3>
+                      <p className="text-gray-500 mb-4">Twoja przeglądarka nie obsługuje podglądu PDF.</p>
+                      <p className="text-sm text-gray-400">Użyj przycisku "Pobierz plik" w panelu akcji.</p>
+                    </div>
+                  </div>
+                </iframe>
+              </object>
+            </div>
+          );
+
+        case 'image':
+          return (
+            <div className="flex items-center justify-center h-[700px] bg-gray-50 p-4">
+              <img
+                src={sanitizedUrl}
+                alt={record.file.name}
+                className="max-w-full max-h-full object-contain rounded-lg shadow-sm"
+                loading="lazy"
+                referrerPolicy="no-referrer"
+                crossOrigin="anonymous"
+                onError={(e) => {
+                  console.error('Image loading failed');
+                  const target = e.target as HTMLImageElement;
+                  target.style.display = 'none';
+                }}
+              />
+            </div>
+          );
+
+        default:
+          return (
+            <div className="flex flex-col items-center justify-center h-[700px] bg-gray-50">
+              <div className="text-center">
+                <div className="mx-auto w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mb-4">
+                  <File className="h-8 w-8 text-blue-600" />
+                </div>
+                <h3 className="text-lg font-medium text-gray-900 mb-2">Podgląd niedostępny</h3>
+                <p className="text-gray-500 mb-4">Ten typ pliku nie obsługuje podglądu w przeglądarce.</p>
+                <p className="text-sm text-gray-400 mb-4">
+                  Typ pliku: {record.file.name.split('.').pop()?.toUpperCase()}
+                </p>
+                <Button
+                  onClick={handleDownload}
+                  className="bg-teal-600 hover:bg-teal-700 text-white"
+                >
+                  <Download className="h-4 w-4 mr-2" />
+                  Pobierz plik
+                </Button>
+              </div>
+            </div>
+          );
+      }
+    } catch (error) {
+      console.error('Invalid preview URL:', error);
+      return (
+        <div className="flex flex-col items-center justify-center h-[700px] bg-gray-50">
+          <div className="text-center">
+            <div className="mx-auto w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mb-4">
+              <FileText className="h-8 w-8 text-red-600" />
+            </div>
+            <h3 className="text-lg font-medium text-gray-900 mb-2">Błąd bezpieczeństwa</h3>
+            <p className="text-gray-500 mb-4">Nieprawidłowy adres URL podglądu.</p>
+            <p className="text-sm text-gray-400">Użyj przycisku "Pobierz plik" w panelu akcji.</p>
+          </div>
+        </div>
+      );
+    }
   };
 
   const FileIcon = getFileIcon();
@@ -221,23 +362,7 @@ const MedicalRecordDetailPage: React.FC = () => {
                         <p className="text-gray-500">Ładowanie podglądu...</p>
                       </div>
                     ) : previewUrl ? (
-                      <object
-                        data={`${previewUrl}#toolbar=0&navpanes=0&scrollbar=1&view=FitH`}
-                        type="application/pdf"
-                        className="w-full h-[700px] rounded-xl"
-                        title={record.file.name}
-                      >
-                        <div className="flex flex-col items-center justify-center h-[700px] bg-gray-50">
-                          <div className="text-center">
-                            <div className="mx-auto w-16 h-16 bg-teal-100 rounded-full flex items-center justify-center mb-4">
-                              <FileText className="h-8 w-8 text-teal-600" />
-                            </div>
-                            <h3 className="text-lg font-medium text-gray-900 mb-2">Nie można wyświetlić podglądu</h3>
-                            <p className="text-gray-500 mb-4">Twoja przeglądarka nie obsługuje podglądu PDF.</p>
-                            <p className="text-sm text-gray-400">Użyj przycisku "Pobierz plik" w panelu akcji.</p>
-                          </div>
-                        </div>
-                      </object>
+                      renderFilePreview()
                     ) : (
                       <div className="flex flex-col items-center justify-center h-[700px] bg-gray-50">
                         <div className="text-center">

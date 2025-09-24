@@ -1,5 +1,5 @@
 - zczytywac normy referencyjne z pliku
-- parametry w roznych jednostkach
+- parametry w roznych jednostkach -> wspólny wykres ?
 - profilaktyka: rozróżnic badania zalecane przez Towarzystwa Naukowe a profilaktyczne refundowane przez NFZ w ramach programu profilaktycznego (przez panstwo, bez skierowania)
 - mozliwe przeliczanie jednostek z badania lab - do wykresow
 - normy zmienne na wykresie
@@ -14,11 +14,7 @@
 - enkrypcja, tls dla s3 i db
 - zamazywanie danych przy wrzucaniu plików, możliwość zamazywania samemu ?
 - MFA dla wszystkich kont
-- krotkie signed URL
 - RBAC i least privilege: skonfiguruj role w DB i w AWS (nie daj pełnych praw każdemu serwisowi).
-- Rate limiting / lockouts: blokuj brute-force przy logowaniu.
-- silne hasła
-- blokada kont przy podejrzanych próbach logowania (rate limit, CAPTCHA),
 - walidacja plików czy nie są szkodliwe?
 
 
