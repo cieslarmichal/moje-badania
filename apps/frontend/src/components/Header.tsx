@@ -37,7 +37,7 @@ export default function Header() {
       <div className="flex items-center px-4 sm:px-6 lg:px-8 py-2">
         <div className="w-48 flex items-center">
           <Link
-            to="/"
+            to={userData ? '/documents' : '/'}
             className="flex items-center gap-2"
           >
             <div className="h-9 w-9 bg-gradient-to-br from-teal-600 to-emerald-600 rounded-lg flex items-center justify-center shadow-md">
