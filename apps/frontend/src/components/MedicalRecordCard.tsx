@@ -9,7 +9,7 @@ import { downloadMedicalFile } from '../api/queries/downloadMedicalFile';
 import { EditMedicalRecordDialog } from './EditMedicalRecordDialog';
 import { DeleteMedicalRecordDialog } from './DeleteMedicalRecordDialog';
 import { toast } from 'sonner';
-import { Download, Calendar, ArrowRight, Building } from 'lucide-react';
+import { Download, Calendar, ArrowRight, Stethoscope } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipTrigger } from './ui/Tooltip';
 import { formatFileSize, getFileIcon } from '../common/file';
 
@@ -133,7 +133,7 @@ export const MedicalRecordCard: React.FC<MedicalRecordCardProps> = ({ record, ca
             {/* Examiner information - with more professional styling */}
             <div className="flex items-center gap-3 pt-4 mt-3">
               <div className="flex items-center gap-2 text-sm text-gray-500">
-                <Building className="h-3 w-3 flex-shrink-0" />
+                <Stethoscope className="h-3 w-3 flex-shrink-0" />
                 <span className="font-medium">Wykonał:</span>
               </div>
               <span className="text-sm text-gray-900 font-semibold">
