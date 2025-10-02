@@ -4,7 +4,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "build:dev": "tsc --noEmit && vite build",
+    "build:dev": "tsc --noEmit && vite build --mode development",
     "lint": "eslint . -c ./eslint.config.mjs",
     "lint:fix": "npm run lint -- --fix"
   },

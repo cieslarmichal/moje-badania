@@ -235,6 +235,7 @@ export async function userRoutes(
     schema: {
       response: {
         200: Type.Object({ accessToken: Type.String() }),
+        401: Type.Null(),
       },
     },
     handler: async (request, reply) => {
