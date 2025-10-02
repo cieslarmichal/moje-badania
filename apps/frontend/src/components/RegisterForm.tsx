@@ -65,9 +65,7 @@ export default function RegisterForm({ onSuccess }: Props) {
     },
   });
 
-  // Simple year input validation
   const handleYearChange = (value: string, onChange: (value: string) => void) => {
-    // Only allow digits and limit to 4 characters
     const digits = value.replace(/\D/g, '').slice(0, 4);
     onChange(digits);
   };

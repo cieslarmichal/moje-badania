@@ -17,11 +17,11 @@
       "dependsOn": [],
       "cache": false
     },
-    "test:unit:run": {
+    "test": {
       "dependsOn": [],
       "cache": false
     },
-    "test:integration:run": {
+    "test:ci": {
       "dependsOn": [],
       "cache": false
     },
