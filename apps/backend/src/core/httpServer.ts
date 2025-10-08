@@ -28,7 +28,7 @@ import { userRoutes } from '../modules/user/routes/userRoutes.ts';
 import { type Config } from './config.ts';
 
 export class HttpServer {
-  public readonly fastifyServer: FastifyInstance<any, any, any, any, TypeBoxTypeProvider>;
+  public readonly fastifyServer: FastifyInstance;
   private readonly loggerService: LoggerService;
   private readonly config: Config;
   private readonly database: Database;
@@ -67,14 +67,7 @@ export class HttpServer {
       },
     });
 
-    await this.fastifyServer.register(fastifyRateLimit, {
-      global: false,
-      max: 5,
-      timeWindow: '1 minute',
-      ban: 3,
-      keyGenerator: (req) => req.ip,
-      skipOnError: false,
-    });
+    await this.fastifyServer.register(fastifyRateLimit);
 
     await this.fastifyServer.register(fastifyHelmet, {
       contentSecurityPolicy: {
@@ -153,15 +146,11 @@ export class HttpServer {
 
     this.isShuttingDown = true;
 
-    this.loggerService.info({
-      message: 'Stopping HTTP server...',
-    });
+    this.loggerService.info({ message: 'Stopping HTTP server...' });
 
     await this.fastifyServer.close();
 
-    this.loggerService.info({
-      message: 'HTTP server stopped.',
-    });
+    this.loggerService.info({ message: 'HTTP server stopped.' });
   }
 
   private setupErrorHandler(): void {
@@ -282,9 +271,7 @@ export class HttpServer {
     });
 
     this.fastifyServer.get('/health', async (_request, reply) => {
-      reply.send({
-        status: 'ok',
-      });
+      reply.send({ healthy: true });
     });
   }
 }

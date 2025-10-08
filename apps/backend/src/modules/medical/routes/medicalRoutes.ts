@@ -1,6 +1,4 @@
-import type { Static, TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import { Type } from '@sinclair/typebox';
-import type { FastifyInstance } from 'fastify';
+import { type FastifyPluginAsyncTypebox, type Static, Type } from '@fastify/type-provider-typebox';
 import { Readable } from 'node:stream';
 
 import { createAuthenticationMiddleware, createAuthorizationMiddleware } from '../../../common/auth/authMiddleware.ts';
@@ -82,16 +80,14 @@ const labResultSchema = Type.Intersect([
   }),
 ]);
 
-export async function medicalRoutes(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  fastify: FastifyInstance<any, any, any, any, TypeBoxTypeProvider>,
-  {
-    tokenService,
-    loggerService,
-    database,
-    s3Service,
-  }: { database: Database; tokenService: TokenService; loggerService: LoggerService; s3Service: S3Service },
-): Promise<void> {
+export const medicalRoutes: FastifyPluginAsyncTypebox<{
+  database: Database;
+  tokenService: TokenService;
+  loggerService: LoggerService;
+  s3Service: S3Service;
+}> = async function (fastify, opts) {
+  const { database, tokenService, loggerService, s3Service } = opts;
+
   const authenticationMiddleware = createAuthenticationMiddleware(tokenService);
   const authorizationMiddleware = createAuthorizationMiddleware();
 
@@ -521,7 +517,7 @@ export async function medicalRoutes(
       reply.code(204);
     },
   });
-}
+};
 
 const mapMedicalRecordToResponse = (record: MedicalRecord): Static<typeof medicalRecordSchema> => {
   const dto: Static<typeof medicalRecordSchema> = {

@@ -1,6 +1,5 @@
-import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import { Type, type Static } from '@sinclair/typebox';
-import type { FastifyInstance } from 'fastify';
+import { type FastifyPluginAsyncTypebox, Type, type Static } from '@fastify/type-provider-typebox';
+import {} from '@sinclair/typebox';
 
 import { createAuthenticationMiddleware, createAuthorizationMiddleware } from '../../../common/auth/authMiddleware.ts';
 import type { TokenService } from '../../../common/auth/tokenService.ts';
@@ -38,23 +37,15 @@ const userSchema = Type.Object({
   createdAt: Type.String({ format: 'date-time' }),
 });
 
-export async function userRoutes(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  fastify: FastifyInstance<any, any, any, any, TypeBoxTypeProvider>,
-  {
-    config,
-    tokenService,
-    loggerService,
-    database,
-    s3Service,
-  }: {
-    database: Database;
-    config: Config;
-    loggerService: LoggerService;
-    s3Service: S3Service;
-    tokenService: TokenService;
-  },
-): Promise<void> {
+export const userRoutes: FastifyPluginAsyncTypebox<{
+  database: Database;
+  config: Config;
+  loggerService: LoggerService;
+  s3Service: S3Service;
+  tokenService: TokenService;
+}> = async function (fastify, opts) {
+  const { database, config, loggerService, s3Service, tokenService } = opts;
+
   const mapUserToResponse = (user: User): Static<typeof userSchema> => {
     const userResponse: Static<typeof userSchema> = {
       id: user.id,
@@ -391,4 +382,4 @@ export async function userRoutes(
       return reply.status(204).send();
     },
   });
-}
+};
