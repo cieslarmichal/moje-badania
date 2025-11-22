@@ -40,9 +40,9 @@ export class CreateUserAction {
   }
 
   public async execute(payload: CreateUserActionPayload): Promise<User> {
-    const { email: emailRaw, password, birthYear, sex } = payload;
+    const { email: emailInput, password, birthYear, sex } = payload;
 
-    const email = emailRaw.toLowerCase();
+    const email = emailInput.toLowerCase().trim();
 
     this.loggerService.debug({
       message: 'Creating user...',

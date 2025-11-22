@@ -33,7 +33,7 @@ export class LoginUserAction {
   }
 
   public async execute(loginData: LoginData): Promise<LoginResult> {
-    const normalizedEmail = loginData.email.toLowerCase();
+    const normalizedEmail = loginData.email.toLowerCase().trim();
 
     this.loggerService.debug({
       message: 'Starting user login...',

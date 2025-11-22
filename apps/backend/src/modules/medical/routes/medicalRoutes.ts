@@ -176,13 +176,6 @@ export const medicalRoutes: FastifyPluginAsyncTypebox<{
 
         const { filename, file: data, mimetype } = file;
 
-        if (!filename) {
-          throw new OperationNotValidError({
-            reason: 'Filename is required',
-            message: 'Uploaded file must have a filename.',
-          });
-        }
-
         // Get file size by reading the entire stream into a buffer
         const chunks: Uint8Array[] = [];
         for await (const chunk of data) {

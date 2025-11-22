@@ -31,7 +31,7 @@ export class ResendVerificationEmailAction {
   }
 
   public async execute(payload: ResendVerificationEmailActionPayload): Promise<void> {
-    const normalizedEmail = payload.email.toLowerCase();
+    const normalizedEmail = payload.email.toLowerCase().trim();
 
     this.loggerService.debug({
       message: 'Resending verification email...',

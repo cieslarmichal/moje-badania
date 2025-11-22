@@ -31,7 +31,7 @@ export class ResetPasswordAction {
   }
 
   public async execute(resetPasswordData: ResetPasswordData): Promise<void> {
-    const normalizedEmail = resetPasswordData.email.toLowerCase();
+    const normalizedEmail = resetPasswordData.email.toLowerCase().trim();
 
     this.loggerService.debug({
       message: 'Starting password reset...',
